@@ -4,7 +4,13 @@ export const setLang = l => { state.lang = l; try { localStorage.setItem('tabar-
 export const L = o => o ? (o[state.lang] ?? o.en ?? '') : '';
 export const num = (n, d = 0) => Number(n).toLocaleString(state.lang === 'fa' ? 'fa-IR' : 'en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
 const U = {
-  brand: ['تبار', 'Tabar'], to: ['تا', 'to'], home: ['خانه', 'Home'], back: ['برگشت', 'Back'], moments: ['لحظه‌ها', 'Moments'], myths: ['باور یا واقعیت؟', 'Myth or fact?'],
+  brand: ['تبار', 'Tabar'],
+  stories: ['قصه‌های کشف', 'Discovery stories'], compare: ['مقایسه کن', 'Compare'], compareUs: ['با ما مقایسه کن', 'Compare with us'], morph: ['اسلایدر را بکش تا یکی به دیگری تبدیل شود', 'Drag the slider to turn one into the other'],
+  p_vault: ['ارتفاع کاسه‌ی سر', 'Vault height'], p_forehead: ['پیشانی راست', 'Upright forehead'], p_brow: ['برآمدگی ابرو', 'Brow ridge'], p_prognathism: ['جلوآمدگی صورت', 'Projecting face'], p_jaw: ['فک سنگین', 'Heavy jaw'], p_chin: ['چانه', 'Chin'], p_crest: ['تاج روی سر', 'Skull crest'], p_bun: ['برآمدگی پس‌سر', 'Occipital bun'],
+  shape: ['شکل جمجمه (شماتیک)', 'Skull shape (schematic)'], began: ['شروع', 'Appeared'], pick: ['انتخاب گونه', 'Choose species'],
+  knapT: ['خودت بساز', 'Make one yourself'], knap1: ['روی لبه‌ی سنگ بزن تا تراشه جدا شود', 'Tap the edge of the stone to strike off a flake'], knap1ok: ['یک لبه‌ی تیز داری. ۳٫۳ میلیون سال پیش همین کافی بود.', 'You have a sharp edge. 3.3 million years ago that was enough.'],
+  knap2: ['خط‌چین، طرحی است که در ذهن داری. آن‌قدر بزن تا سنگ به آن برسد.', 'The dashed line is the design in your mind. Strike until the stone matches it.'], knap2ok: ['تبر دستی: شکلی که پیش از ساختن، در ذهن بود.', 'A handaxe: a shape that existed in the mind before it was made.'],
+  strikes: ['ضربه', 'strikes'], match: ['شباهت به طرح', 'match'], reset: ['از نو', 'Reset'], to: ['تا', 'to'], home: ['خانه', 'Home'], back: ['برگشت', 'Back'], moments: ['لحظه‌ها', 'Moments'], myths: ['باور یا واقعیت؟', 'Myth or fact?'],
   ago: ['سال پیش', 'years ago'], mil: ['میلیون', 'million'], tho: ['هزار', 'thousand'], today: ['امروز', 'today'], years: ['سال', 'years'],
   chapter: ['فصل', 'Chapter'], aliveNow: ['در این لحظه روی زمین', 'On Earth at this moment'], nobody: ['هنوز هیچ‌کس', 'No one yet'],
   drag: ['زمان را بکش', 'Drag through time'], dragSub: ['۷ میلیون سال، زیر انگشت تو', '7 million years under your finger'],
