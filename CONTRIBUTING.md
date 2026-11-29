@@ -10,17 +10,16 @@ python3 -m http.server 8000
 
 ## Where things live
 
-- `content/*.json` is all the knowledge: species, events, sites, routes, skull parts. Every text has `fa` and `en`.
+- `content/` is generated. `content/index.json` holds the summaries every view needs; `content/species/*.json` and `content/sites/*.json` hold the long texts and load when a page opens; `content/refs.json` holds the reference list.
+- `tools/build_content.py` builds `content/` from the two exported content documents (English and Persian). Coordinates, route waypoints, colours and skull shape numbers are authored in that script and are approximate.
 - `src/scale.js` is the non-linear time scale shared by every view.
-- `src/skull.js` is the parametric skull. Its shape comes only from the `skull` numbers in `content/species.json`.
-- `src/globe.js` and `src/tree.js` are the globe and the lineage chart.
-- `src/main.js` holds the one shared state, the time rail and the cards, and wires the views together.
+- `src/main.js` is the home page, the shared state and the router. `src/pages.js` renders species, moment, site and myth pages.
+- `src/skull.js`, `src/globe.js`, `src/tree.js` are the three live views.
 - `prototype/` is the first single-file UX prototype, kept for reference.
 
-Texts in `content/` are inserted as HTML, so they are trusted input: review them in pull requests like code.
+## Rules
 
-## Content rules
-
-- Layers: `layers[0]` is one short sentence anyone can read, `layers[1]` adds the story, `layers[2]` adds the scientific caution.
-- Current content is placeholder. When you replace it, add a source for every date and number.
-- Keep surface text minimal. If something can be shown, show it.
+- Layers: a page starts with something to look at or handle and one sentence. Outline-style points come next. Long text, debates and references come last.
+- Every text exists in `fa` and `en`.
+- Texts are escaped before they reach the page; do not put HTML in content.
+- Images are hot-linked from Wikimedia Commons with their credit and licence; keep the credit when adding one.

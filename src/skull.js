@@ -58,7 +58,7 @@ export function createSkull(canvas) {
       const low = smooth(-.1, -.8, y);
       px = px * (1 - f) + f * boxy(x, .8) * fw * (1 - .25 * low) * 1.25;
       py -= f * drop * smooth(.1, -.75, y);
-      pz += f * (L * .12 * (1 - z) * 2 + .8 + 7 * p.prognathism * low);
+      pz += f * (L * .12 * (1 - z) * 2 + .8 + 5.2 * p.prognathism * low);
       pz += p.brow * 1.9 * Math.exp(-Math.pow((y - .04) / .09, 2)) * smooth(.3, .8, z);   // brow ridge
       pz -= .9 * Math.exp(-Math.pow((y + .22) / .12, 2)) * smooth(.4, .9, z) * Math.exp(-(x * x) / .5) * (0.4 + p.brow); // dip below the brow
       return [px, py, pz];

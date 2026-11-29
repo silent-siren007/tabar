@@ -4,7 +4,7 @@ import { feature } from 'topojson-client';
 import { toPos } from './scale.js';
 import { L } from './i18n.js';
 
-export function createGlobe(canvas, zoomEl, { S, D, select, css }) {
+export function createGlobe(canvas, zoomEl, { S, D, onPick, css }) {
   const ctx = canvas.getContext('2d');
   const land = feature(D.land, D.land.objects.land);
   const proj = geoOrthographic().clipAngle(90).precision(.4), path = geoPath(proj, ctx), grat = geoGraticule10();
@@ -42,17 +42,13 @@ export function createGlobe(canvas, zoomEl, { S, D, select, css }) {
     if (S.layers.ice) { ctx.globalAlpha = .8; ctx.fillStyle = c.ice;
       ctx.beginPath(); path(geoCircle().center([0, 90]).radius(iceRadius())()); ctx.fill();
       ctx.beginPath(); path(geoCircle().center([0, -90]).radius(22)()); ctx.fill(); ctx.globalAlpha = 1; }
-    if (S.layers.pop && S.T <= .3) { ctx.fillStyle = '#e2557a';
-      for (const b of D.population) { if (S.T > b[2]) continue; const g = Math.min(1, (toPos(S.T) - toPos(b[2])) / .12 + .25);
-        for (const k of [1, .6, .3]) { ctx.globalAlpha = .16; ctx.beginPath(); path(geoCircle().center([b[0], b[1]]).radius(b[3] * g * k)()); ctx.fill(); } }
-      ctx.globalAlpha = 1; }
-    const sel = S.sel, evSel = sel && sel.type === 'ev' ? D.events.find(e => e.id === sel.id) : null, spSel = sel && sel.type === 'sp' ? sp(sel.id) : null;
+    const sel = S.sel, spSel = sel && sel.type === 'sp' ? sp(sel.id) : null;
     if (spSel) { ctx.fillStyle = spSel.color; ctx.globalAlpha = .22;
       for (const r of spSel.ranges) { if (S.T > r[3] || S.T < spSel.end) continue; ctx.beginPath(); path(geoCircle().center([r[0], r[1]]).radius(r[2])()); ctx.fill(); }
       ctx.globalAlpha = 1; }
-    if (S.layers.routes) for (const r of D.routes) { const s = sp(r.sp), g = routeGeom(r); if (g.line.length < 2) continue;
-      const dim = S.T < s.end || (spSel && spSel.id !== s.id) || (evSel && !s.abilities.includes(evSel.id));
-      ctx.globalAlpha = dim ? .3 : 1; ctx.beginPath(); path({ type: 'LineString', coordinates: g.line }); ctx.strokeStyle = s.color; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.stroke();
+    if (S.layers.routes) for (const r of D.routes) { const s = sp(r.species[0]), g = routeGeom(r); if (g.line.length < 2) continue;
+      const dim = S.T < s.end || (spSel && !r.species.includes(spSel.id));
+      ctx.globalAlpha = dim ? .3 : 1; ctx.beginPath(); path({ type: 'LineString', coordinates: g.line }); ctx.strokeStyle = s.color; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.setLineDash(r.certainty.en === 'debated' ? [5, 5] : []); ctx.stroke(); ctx.setLineDash([]);
       if (g.head && vis(g.head) && S.T >= s.end) { const p = proj(g.head); ctx.beginPath(); ctx.arc(p[0], p[1], 4.5, 0, 7); ctx.fillStyle = s.color; ctx.fill(); ctx.strokeStyle = c.fg; ctx.lineWidth = 1.2; ctx.stroke(); }
       ctx.globalAlpha = 1; }
     ctx.font = '500 11px Vazirmatn, system-ui, sans-serif'; ctx.textBaseline = 'middle';
@@ -61,11 +57,10 @@ export function createGlobe(canvas, zoomEl, { S, D, select, css }) {
       ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.PI / 4); ctx.fillStyle = c.accent; ctx.globalAlpha = on || fresh ? 1 : .75; ctx.fillRect(-z, -z, 2 * z, 2 * z); ctx.strokeStyle = c.bg; ctx.lineWidth = 1; ctx.strokeRect(-z, -z, 2 * z, 2 * z); ctx.restore();
       if (lvl >= 3 || on || (lvl >= 2 && fresh)) label(L(s.name), p[0] + 9, p[1], c);
       hit.push({ x: p[0], y: p[1], sel: { type: 'site', id: s.id } }); }
-    for (const s of D.species) { if (!alive(s) || !vis(s.home)) continue; const p = proj(s.home), on = spSel && spSel.id === s.id, dim = evSel && !s.abilities.includes(evSel.id);
+    for (const s of D.species) { if (!alive(s) || !vis(s.home)) continue; const p = proj(s.home), on = spSel && spSel.id === s.id, dim = false;
       ctx.globalAlpha = dim ? .35 : 1; ctx.beginPath(); ctx.arc(p[0], p[1], on ? 9 : s.major ? 7 : 5.5, 0, 7); ctx.fillStyle = s.color; ctx.fill(); ctx.strokeStyle = c.fg; ctx.lineWidth = on ? 2.5 : 1.5; ctx.stroke();
       if (lvl >= 2 || on || s.major) label(L(s.name), p[0] + 12, p[1], c);
       ctx.globalAlpha = 1; hit.push({ x: p[0], y: p[1], sel: { type: 'sp', id: s.id } }); }
-    if (evSel && vis(evSel.place)) { const p = proj(evSel.place); ctx.beginPath(); ctx.arc(p[0], p[1], 15, 0, 7); ctx.strokeStyle = c.accent; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]); }
     if (sel && sel.type === 'probe' && vis(sel.loc)) { const p = proj(sel.loc); ctx.strokeStyle = c.fg; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], 10, 0, 7); ctx.moveTo(p[0] - 16, p[1]); ctx.lineTo(p[0] + 16, p[1]); ctx.moveTo(p[0], p[1] - 16); ctx.lineTo(p[0], p[1] + 16); ctx.stroke(); }
   }
 
@@ -81,8 +76,8 @@ export function createGlobe(canvas, zoomEl, { S, D, select, css }) {
   function up(e) { pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
     if (drag && drag.moved <= 4 && e.type === 'pointerup') { const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = null, bd = 22;
       for (const t of hit) { const d = Math.hypot(t.x - x, t.y - y); if (d < bd) { bd = d; best = t; } }
-      if (best) select(best.sel); else { const c = proj.translate(), ll = Math.hypot(x - c[0], y - c[1]) < proj.scale() ? proj.invert([x, y]) : null;
-        select(ll && geoContains(land, ll) ? { type: 'probe', loc: ll } : null); } }
+      if (best) onPick(best.sel); else { const c = proj.translate(), ll = Math.hypot(x - c[0], y - c[1]) < proj.scale() ? proj.invert([x, y]) : null;
+        onPick(ll && geoContains(land, ll) ? { type: 'probe', loc: ll } : null); } }
     drag = null; }
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoomT = clampZ(zoomT * Math.exp(-e.deltaY * .0015)); }, { passive: false });
