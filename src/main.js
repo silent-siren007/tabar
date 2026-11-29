@@ -7,6 +7,7 @@ import { renderPage } from './pages.js';
 
 const D = await fetch('content/index.json').then(r => r.json());
 D.land = await fetch('content/land-110m.json').then(r => r.json());
+D.stories = await fetch('content/stories.json').then(r => r.json());
 const FAM = D.families.map(f => f.id);
 D.tree = [...D.species].sort((a, b) => FAM.indexOf(a.family) - FAM.indexOf(b.family) || b.start - a.start);
 D.sp = id => D.species.find(s => s.id === id);
@@ -38,6 +39,7 @@ $('#home').innerHTML = `
       <div class="probe" id="probe" hidden></div></div></section>
   <section class="block"><h2 id="tT"></h2><p class="sub" id="tS"></p><div class="pane" id="treePane"><svg id="tree"></svg></div></section>
   <section class="block"><h2 id="mT"></h2><div class="strip" id="strip"></div></section>
+  <section class="block"><h2 id="sT"></h2><div class="strip" id="stories"></div></section>
   <section class="block"><div class="cta"><div><span class="eyebrow" id="yE"></span><h2 id="yT"></h2></div><a class="go" href="#myths" id="yGo"></a></div></section>
   <p class="foot" id="foot"></p>
 </div>
@@ -97,6 +99,7 @@ function chrome() {
   $('#lang').textContent = lang.lang === 'fa' ? 'EN' : 'فا';
   $('#hCue').textContent = t('rotate'); $('#hGhost').textContent = t('overlay');
   $('#gT').textContent = t('where'); $('#gS').textContent = t('whereSub'); $('#tT').textContent = t('who'); $('#tS').textContent = t('whoSub'); $('#mT').textContent = t('turning');
+  $('#sT').textContent = t('stories'); $('#stories').innerHTML = D.stories.map(x => `<a class="mcard story" href="#${x.link}"><h3>${esc(L(x.title))}</h3><p>${esc(L(x.text))}</p></a>`).join('');
   $('#yE').textContent = t('myths'); $('#yT').textContent = t('mythsTitle'); $('#yGo').textContent = t('play'); $('#foot').textContent = `${t('note')}. ${t('placeholderNote')}`;
   const LC = { routes: '#e0862f', sites: css().accent, ice: '#9fd0e0' };
   $('#legend').innerHTML = Object.keys(S.layers).map(k => `<button class="pill" data-layer="${k}" aria-pressed="${S.layers[k]}"><i style="background:${LC[k]}"></i>${t(k)}</button>`).join('');
