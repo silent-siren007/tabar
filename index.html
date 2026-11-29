@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tabar · تبار</title>
+<meta name="description" content="An interactive, layered journey through 7 million years of human evolution.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap">
+<link rel="stylesheet" href="src/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","d3-geo":"https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/+esm","topojson-client":"https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm"}}</script>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 class="brand"><span data-t="brand"></span><small data-t="sub"></small></h1>
+    <span class="sp"></span>
+    <span class="chip" id="seen"></span>
+    <div class="seg" id="viewSeg"><button data-view="skull" data-t="vSkull"></button><button data-view="globe" data-t="vGlobe"></button><button data-view="tree" data-t="vTree"></button></div>
+    <div class="seg" id="langSeg"><button data-lang="fa">فا</button><button data-lang="en">EN</button></div>
+  </header>
+  <main data-view="skull">
+    <section class="pane" id="globePane">
+      <canvas id="globe"></canvas>
+      <div class="legend" id="legend"></div>
+      <div class="zoom" id="zoom"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button></div>
+    </section>
+    <section class="pane" id="skullPane">
+      <canvas id="skull"></canvas>
+      <div class="title" id="skullTitle"></div>
+      <div class="tools"><button class="chip" id="ghostBtn" aria-pressed="false" data-t="ghost"></button><button class="chip" id="viewBtn"></button></div>
+    </section>
+    <section class="pane" id="treePane">
+      <div class="treehead"><strong id="nAlive"></strong><span data-t="together"></span></div>
+      <div id="treeWrap"><svg id="tree"></svg></div>
+    </section>
+    <aside id="card" hidden></aside>
+  </main>
+  <div class="hint" id="hint"></div>
+  <footer>
+    <div class="read">
+      <button class="play" id="play" aria-label="Play"></button>
+      <div><div id="now"></div><div id="alive"></div></div>
+    </div>
+    <div class="rail"><div class="evs" id="evs"></div><input type="range" id="time" min="0" max="1000" step="1" value="0" aria-label="Time"></div>
+    <div class="ticks" id="ticks"></div>
+    <div class="note" data-t="note"></div>
+  </footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

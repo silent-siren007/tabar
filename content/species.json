@@ -1,0 +1,916 @@
+[
+  {
+    "id": "sah",
+    "name": {
+      "fa": "ساحل‌آنتروپوس",
+      "en": "Sahelanthropus"
+    },
+    "color": "#9a8fbf",
+    "start": 7,
+    "end": 6,
+    "parent": null,
+    "home": [
+      17,
+      16
+    ],
+    "major": true,
+    "brain_cc": 360,
+    "height_cm": 115,
+    "abilities": [
+      "bip"
+    ],
+    "skull": {
+      "vault": 0.78,
+      "forehead": 0.15,
+      "brow": 0.9,
+      "prognathism": 0.75,
+      "jaw": 0.7,
+      "chin": 0,
+      "crest": 0,
+      "bun": 0
+    },
+    "body": {
+      "lean": 22,
+      "arm": 1.05
+    },
+    "layers": [
+      {
+        "fa": "از قدیمی‌ترین نامزدهای شاخه‌ی ما، کمی بعد از جدایی از تبار شامپانزه.",
+        "en": "One of the oldest candidates on our branch, soon after the split from the chimpanzee line."
+      },
+      {
+        "fa": "فقط یک جمجمه و چند استخوان از او داریم؛ بعد از آن ردش گم می‌شود.",
+        "en": "Known from one skull and a few bones; then the trail goes cold."
+      },
+      {
+        "fa": "دوپا بودنش محل بحث است. تاریخ‌ها قدیمی‌ترین شواهد فعلی‌اند.",
+        "en": "Whether it walked upright is debated. Dates mark the oldest current evidence."
+      }
+    ],
+    "ranges": [
+      [
+        17,
+        16,
+        11,
+        7
+      ]
+    ]
+  },
+  {
+    "id": "orr",
+    "name": {
+      "fa": "اورورین",
+      "en": "Orrorin"
+    },
+    "color": "#9a8fbf",
+    "start": 6.1,
+    "end": 5.7,
+    "parent": "sah",
+    "home": [
+      36,
+      0.8
+    ],
+    "major": false,
+    "brain_cc": 350,
+    "height_cm": 120,
+    "abilities": [
+      "bip"
+    ],
+    "skull": {
+      "vault": 0.78,
+      "forehead": 0.15,
+      "brow": 0.6,
+      "prognathism": 0.8,
+      "jaw": 0.7,
+      "chin": 0,
+      "crest": 0,
+      "bun": 0
+    },
+    "body": {
+      "lean": 20,
+      "arm": 1
+    },
+    "layers": [
+      {
+        "fa": "استخوان رانش شبیه موجودی است که روی دو پا راه می‌رفته.",
+        "en": "Its thigh bone looks like that of an upright walker."
+      },
+      {
+        "fa": "شواهد بسیار کم است.",
+        "en": "Evidence is very thin."
+      },
+      {
+        "fa": "جایگاهش در درخت قطعی نیست.",
+        "en": "Its place on the tree is not settled."
+      }
+    ],
+    "ranges": [
+      [
+        36,
+        0.8,
+        11,
+        6.1
+      ]
+    ]
+  },
+  {
+    "id": "ard",
+    "name": {
+      "fa": "آردیپیتکوس",
+      "en": "Ardipithecus"
+    },
+    "color": "#9a8fbf",
+    "start": 5.8,
+    "end": 4.4,
+    "parent": "orr",
+    "home": [
+      40,
+      10.5
+    ],
+    "major": false,
+    "brain_cc": 325,
+    "height_cm": 120,
+    "abilities": [
+      "bip"
+    ],
+    "skull": {
+      "vault": 0.78,
+      "forehead": 0.15,
+      "brow": 0.5,
+      "prognathism": 0.85,
+      "jaw": 0.65,
+      "chin": 0,
+      "crest": 0,
+      "bun": 0
+    },
+    "body": {
+      "lean": 18,
+      "arm": 1.05
+    },
+    "layers": [
+      {
+        "fa": "هم از درخت بالا می‌رفت، هم روی زمین راست راه می‌رفت.",
+        "en": "A climber that could also walk upright on the ground."
+      },
+      {
+        "fa": "در محیط جنگلی زندگی می‌کرد، نه دشت باز.",
+        "en": "It lived in woodland, not open savanna."
+      },
+      {
+        "fa": "فرضیه‌ی «دوپایی به خاطر دشت» را زیر سوال برد.",
+        "en": "It challenged the idea that walking began on the savanna."
+      }
+    ],
+    "ranges": [
+      [
+        40,
+        10.5,
+        11,
+        5.8
+      ]
+    ]
+  },
+  {
+    "id": "afa",
+    "name": {
+      "fa": "آ. آفارنسیس (لوسی)",
+      "en": "Au. afarensis (Lucy)"
+    },
+    "color": "#5fae7a",
+    "start": 3.9,
+    "end": 2.9,
+    "parent": "ard",
+    "home": [
+      40.6,
+      11.1
+    ],
+    "major": true,
+    "brain_cc": 450,
+    "height_cm": 125,
+    "abilities": [
+      "bip"
+    ],
+    "skull": {
+      "vault": 0.8,
+      "forehead": 0.2,
+      "brow": 0.5,
+      "prognathism": 0.9,
+      "jaw": 0.8,
+      "chin": 0,
+      "crest": 0.15,
+      "bun": 0
+    },
+    "body": {
+      "lean": 8,
+      "arm": 0.95
+    },
+    "layers": [
+      {
+        "fa": "مغز کوچک، ولی راه‌رفتن کاملاً روی دو پا.",
+        "en": "Small brain, fully upright walk."
+      },
+      {
+        "fa": "حدود یک میلیون سال دوام آورد و شاخه‌های بعدی از حوالی او جدا شدند.",
+        "en": "Lasted about a million years; later branches split off around it."
+      },
+      {
+        "fa": "ردپاهای لائتولی مستقیم‌ترین سند راه‌رفتن اوست.",
+        "en": "The Laetoli footprints are the most direct evidence of its gait."
+      }
+    ],
+    "ranges": [
+      [
+        40.6,
+        11.1,
+        11,
+        3.9
+      ]
+    ]
+  },
+  {
+    "id": "afr",
+    "name": {
+      "fa": "آ. آفریکانوس",
+      "en": "Au. africanus"
+    },
+    "color": "#5fae7a",
+    "start": 3.3,
+    "end": 2.1,
+    "parent": "afa",
+    "home": [
+      27.7,
+      -26
+    ],
+    "major": false,
+    "brain_cc": 460,
+    "height_cm": 130,
+    "abilities": [
+      "bip"
+    ],
+    "skull": {
+      "vault": 0.82,
+      "forehead": 0.25,
+      "brow": 0.45,
+      "prognathism": 0.85,
+      "jaw": 0.75,
+      "chin": 0,
+      "crest": 0,
+      "bun": 0
+    },
+    "body": {
+      "lean": 8,
+      "arm": 0.95
+    },
+    "layers": [
+      {
+        "fa": "خویشاوند جنوبی لوسی.",
+        "en": "Lucy’s southern relative."
+      },
+      {
+        "fa": "با خشک‌تر شدن اقلیم ناپدید شد.",
+        "en": "Disappeared as the climate dried."
+      },
+      {
+        "fa": "رابطه‌اش با هومو روشن نیست.",
+        "en": "Its relation to Homo is unclear."
+      }
+    ],
+    "ranges": [
+      [
+        27.7,
+        -26,
+        11,
+        3.3
+      ]
+    ]
+  },
+  {
+    "id": "par",
+    "name": {
+      "fa": "پارانتروپوس",
+      "en": "Paranthropus"
+    },
+    "color": "#a3a04a",
+    "start": 2.7,
+    "end": 1.2,
+    "parent": "afa",
+    "home": [
+      36,
+      -3
+    ],
+    "major": false,
+    "brain_cc": 500,
+    "height_cm": 130,
+    "abilities": [
+      "bip"
+    ],
+    "skull": {
+      "vault": 0.8,
+      "forehead": 0.15,
+      "brow": 0.6,
+      "prognathism": 0.7,
+      "jaw": 1,
+      "chin": 0,
+      "crest": 1,
+      "bun": 0
+    },
+    "body": {
+      "lean": 8,
+      "arm": 0.95
+    },
+    "layers": [
+      {
+        "fa": "فک و دندان‌های عظیم برای جویدن غذای سفت.",
+        "en": "Huge jaws and teeth for tough food."
+      },
+      {
+        "fa": "تخصصی شد؛ وقتی محیط عوض شد جا ماند. هم‌زمان، هومو با ابزار انعطاف داشت.",
+        "en": "It specialised and was left behind when habitats shifted, while Homo stayed flexible with tools."
+      },
+      {
+        "fa": "«تخصص در برابر انعطاف» یک فرضیه است، نه قطعیت.",
+        "en": "“Specialist versus generalist” is a hypothesis, not a certainty."
+      }
+    ],
+    "ranges": [
+      [
+        36,
+        -3,
+        11,
+        2.7
+      ]
+    ]
+  },
+  {
+    "id": "hab",
+    "name": {
+      "fa": "هومو هابیلیس",
+      "en": "Homo habilis"
+    },
+    "color": "#d9a441",
+    "start": 2.4,
+    "end": 1.5,
+    "parent": "afa",
+    "home": [
+      35.3,
+      -3
+    ],
+    "major": false,
+    "brain_cc": 610,
+    "height_cm": 130,
+    "abilities": [
+      "bip",
+      "tool"
+    ],
+    "skull": {
+      "vault": 0.85,
+      "forehead": 0.35,
+      "brow": 0.5,
+      "prognathism": 0.65,
+      "jaw": 0.6,
+      "chin": 0,
+      "crest": 0,
+      "bun": 0
+    },
+    "body": {
+      "lean": 5,
+      "arm": 0.9
+    },
+    "layers": [
+      {
+        "fa": "مغز بزرگ‌تر و ابزار سنگی همیشگی.",
+        "en": "Bigger brain, regular stone tools."
+      },
+      {
+        "fa": "کنار ارکتوس زندگی کرد و بعد جایش را به او داد.",
+        "en": "Lived beside erectus, then gave way."
+      },
+      {
+        "fa": "مرز او با آسترالوپیتکوس مبهم است.",
+        "en": "Its border with Australopithecus is fuzzy."
+      }
+    ],
+    "ranges": [
+      [
+        35.3,
+        -3,
+        11,
+        2.4
+      ]
+    ]
+  },
+  {
+    "id": "nal",
+    "name": {
+      "fa": "هومو نالدی",
+      "en": "Homo naledi"
+    },
+    "color": "#a0785a",
+    "start": 0.335,
+    "end": 0.236,
+    "parent": "hab",
+    "home": [
+      27.7,
+      -26
+    ],
+    "major": false,
+    "brain_cc": 550,
+    "height_cm": 145,
+    "abilities": [
+      "bip"
+    ],
+    "skull": {
+      "vault": 0.85,
+      "forehead": 0.35,
+      "brow": 0.6,
+      "prognathism": 0.55,
+      "jaw": 0.5,
+      "chin": 0,
+      "crest": 0,
+      "bun": 0
+    },
+    "body": {
+      "lean": 3,
+      "arm": 0.8
+    },
+    "layers": [
+      {
+        "fa": "مغز کوچک در زمانه‌ی مغزهای بزرگ.",
+        "en": "A small brain in an age of big brains."
+      },
+      {
+        "fa": "نشان می‌دهد شاخه‌های قدیمی تا دیر زمانی دوام آوردند.",
+        "en": "Shows old branches survived surprisingly late."
+      },
+      {
+        "fa": "ادعای دفن عمدی مردگان محل بحث است.",
+        "en": "Claims of deliberate burial are disputed."
+      }
+    ],
+    "ranges": [
+      [
+        27.7,
+        -26,
+        11,
+        0.335
+      ]
+    ]
+  },
+  {
+    "id": "ere",
+    "name": {
+      "fa": "هومو ارکتوس",
+      "en": "Homo erectus"
+    },
+    "color": "#e0862f",
+    "start": 1.9,
+    "end": 0.11,
+    "parent": "hab",
+    "home": [
+      36,
+      3
+    ],
+    "major": true,
+    "brain_cc": 900,
+    "height_cm": 170,
+    "abilities": [
+      "bip",
+      "tool",
+      "ooa",
+      "fire"
+    ],
+    "skull": {
+      "vault": 0.82,
+      "forehead": 0.3,
+      "brow": 1,
+      "prognathism": 0.5,
+      "jaw": 0.6,
+      "chin": 0,
+      "crest": 0,
+      "bun": 0.3
+    },
+    "body": {
+      "lean": 0,
+      "arm": 0.75
+    },
+    "layers": [
+      {
+        "fa": "بدن امروزی، پیاده‌روی طولانی، و اولین سفر بزرگ به بیرون از آفریقا.",
+        "en": "A modern body, long-distance walking, and the first great journey out of Africa."
+      },
+      {
+        "fa": "نزدیک دو میلیون سال دوام آورد: رکورددار خانواده. ابزار و آتش دامنه‌ی زندگی‌اش را باز کرد.",
+        "en": "Lasted nearly two million years, the family record. Tools and fire widened where it could live."
+      },
+      {
+        "fa": "آخرین جمعیت‌ها در جاوه بودند. تاریخ کنترل منظم آتش قطعی نیست.",
+        "en": "The last populations lived on Java. The date of regular fire control is uncertain."
+      }
+    ],
+    "ranges": [
+      [
+        36,
+        3,
+        25,
+        1.9
+      ],
+      [
+        44,
+        41,
+        10,
+        1.8
+      ],
+      [
+        78,
+        24,
+        15,
+        1.7
+      ],
+      [
+        108,
+        0,
+        15,
+        1.6
+      ],
+      [
+        112,
+        35,
+        14,
+        1.5
+      ]
+    ]
+  },
+  {
+    "id": "flo",
+    "name": {
+      "fa": "هومو فلورسینسیس",
+      "en": "Homo floresiensis"
+    },
+    "color": "#b06fc9",
+    "start": 0.19,
+    "end": 0.05,
+    "parent": "ere",
+    "home": [
+      120.45,
+      -8.53
+    ],
+    "major": false,
+    "brain_cc": 420,
+    "height_cm": 106,
+    "abilities": [
+      "bip",
+      "tool"
+    ],
+    "skull": {
+      "vault": 0.82,
+      "forehead": 0.3,
+      "brow": 0.7,
+      "prognathism": 0.5,
+      "jaw": 0.5,
+      "chin": 0,
+      "crest": 0,
+      "bun": 0
+    },
+    "body": {
+      "lean": 3,
+      "arm": 0.85
+    },
+    "layers": [
+      {
+        "fa": "انسان یک‌متری یک جزیره.",
+        "en": "The one-metre human of one island."
+      },
+      {
+        "fa": "حدود زمان رسیدن ساپینس به منطقه ناپدید شد.",
+        "en": "Vanished around when sapiens reached the region."
+      },
+      {
+        "fa": "کوچک‌شدن جزیره‌ای محتمل‌ترین توضیح است.",
+        "en": "Island dwarfing is the leading explanation."
+      }
+    ],
+    "ranges": [
+      [
+        120.45,
+        -8.53,
+        11,
+        0.19
+      ]
+    ]
+  },
+  {
+    "id": "hei",
+    "name": {
+      "fa": "هومو هایدلبرگنسیس",
+      "en": "Homo heidelbergensis"
+    },
+    "color": "#c96a4a",
+    "start": 0.7,
+    "end": 0.2,
+    "parent": "ere",
+    "home": [
+      20,
+      10
+    ],
+    "major": false,
+    "brain_cc": 1250,
+    "height_cm": 170,
+    "abilities": [
+      "bip",
+      "tool",
+      "ooa",
+      "fire",
+      "hunt"
+    ],
+    "skull": {
+      "vault": 0.88,
+      "forehead": 0.4,
+      "brow": 1,
+      "prognathism": 0.4,
+      "jaw": 0.6,
+      "chin": 0,
+      "crest": 0,
+      "bun": 0.3
+    },
+    "body": {
+      "lean": 0,
+      "arm": 0.75
+    },
+    "layers": [
+      {
+        "fa": "شکارچی نیزه‌به‌دست؛ احتمالاً نیای مشترک ما و نئاندرتال.",
+        "en": "Spear hunter; likely common ancestor of us and Neanderthals."
+      },
+      {
+        "fa": "منقرض نشد، سه شاخه شد.",
+        "en": "It did not die out so much as split in three."
+      },
+      {
+        "fa": "خود این نام‌گذاری محل اختلاف است.",
+        "en": "The label itself is contested."
+      }
+    ],
+    "ranges": [
+      [
+        25,
+        5,
+        30,
+        0.7
+      ],
+      [
+        10,
+        46,
+        18,
+        0.6
+      ]
+    ]
+  },
+  {
+    "id": "nea",
+    "name": {
+      "fa": "نئاندرتال",
+      "en": "Neanderthal"
+    },
+    "color": "#4f8fd6",
+    "start": 0.43,
+    "end": 0.04,
+    "parent": "hei",
+    "home": [
+      5,
+      45
+    ],
+    "major": true,
+    "brain_cc": 1450,
+    "height_cm": 165,
+    "abilities": [
+      "bip",
+      "tool",
+      "ooa",
+      "fire",
+      "hunt",
+      "sym",
+      "mix"
+    ],
+    "skull": {
+      "vault": 0.88,
+      "forehead": 0.45,
+      "brow": 0.85,
+      "prognathism": 0.4,
+      "jaw": 0.55,
+      "chin": 0,
+      "crest": 0,
+      "bun": 1
+    },
+    "body": {
+      "lean": 0,
+      "arm": 0.72
+    },
+    "layers": [
+      {
+        "fa": "انسان سرمای اروپا: قوی، ابزارساز، آتش‌دار.",
+        "en": "Europe’s cold-adapted human: strong, tool-making, fire-using."
+      },
+      {
+        "fa": "حدود ۴۰ هزار سال پیش ناپدید شد: جمعیت کم، اقلیم ناپایدار، رقابت و آمیزش با ساپینس.",
+        "en": "Gone about 40k years ago: small numbers, unstable climate, competition and mixing with sapiens."
+      },
+      {
+        "fa": "یک علت واحد ثابت نشده. بخشی از DNA او در بسیاری از ما مانده.",
+        "en": "No single cause is established. Some of their DNA lives on in many of us."
+      }
+    ],
+    "ranges": [
+      [
+        10,
+        46,
+        20,
+        0.43
+      ],
+      [
+        45,
+        36,
+        14,
+        0.3
+      ]
+    ]
+  },
+  {
+    "id": "den",
+    "name": {
+      "fa": "دنیسووا",
+      "en": "Denisovan"
+    },
+    "color": "#3fb5b0",
+    "start": 0.3,
+    "end": 0.03,
+    "parent": "hei",
+    "home": [
+      84.68,
+      51.4
+    ],
+    "major": false,
+    "brain_cc": 1400,
+    "height_cm": 165,
+    "abilities": [
+      "bip",
+      "tool",
+      "ooa",
+      "fire",
+      "mix"
+    ],
+    "skull": {
+      "vault": 0.88,
+      "forehead": 0.45,
+      "brow": 0.8,
+      "prognathism": 0.4,
+      "jaw": 0.6,
+      "chin": 0,
+      "crest": 0,
+      "bun": 0.5
+    },
+    "body": {
+      "lean": 0,
+      "arm": 0.74
+    },
+    "layers": [
+      {
+        "fa": "انسانی که بیشتر از DNA می‌شناسیم تا از استخوان.",
+        "en": "A human known more from DNA than from bone."
+      },
+      {
+        "fa": "با ساپینس آمیخت و در او حل شد.",
+        "en": "Mixed with sapiens and dissolved into it."
+      },
+      {
+        "fa": "اعداد مغز و قد اینجا حدسی‌اند.",
+        "en": "Brain and height figures here are guesses."
+      }
+    ],
+    "ranges": [
+      [
+        90,
+        48,
+        18,
+        0.3
+      ],
+      [
+        105,
+        25,
+        18,
+        0.2
+      ]
+    ]
+  },
+  {
+    "id": "sap",
+    "name": {
+      "fa": "هومو ساپینس (ما)",
+      "en": "Homo sapiens (us)"
+    },
+    "color": "#e2557a",
+    "start": 0.3,
+    "end": 0,
+    "parent": "hei",
+    "home": [
+      30,
+      5
+    ],
+    "major": true,
+    "brain_cc": 1350,
+    "height_cm": 170,
+    "abilities": [
+      "bip",
+      "tool",
+      "ooa",
+      "fire",
+      "hunt",
+      "sym",
+      "mix",
+      "farm"
+    ],
+    "skull": {
+      "vault": 1.05,
+      "forehead": 1,
+      "brow": 0.1,
+      "prognathism": 0.05,
+      "jaw": 0.35,
+      "chin": 1,
+      "crest": 0,
+      "bun": 0
+    },
+    "body": {
+      "lean": 0,
+      "arm": 0.72
+    },
+    "layers": [
+      {
+        "fa": "آخرین شاخه‌ی باقی‌مانده.",
+        "en": "The last branch standing."
+      },
+      {
+        "fa": "شبکه‌های اجتماعی بزرگ، یادگیری انباشته و انعطاف، او را از تنگناها رد کرد.",
+        "en": "Large social networks, cumulative learning and flexibility carried it through bottlenecks."
+      },
+      {
+        "fa": "خاستگاه احتمالاً چند جمعیت متصل در سراسر آفریقاست، نه یک نقطه.",
+        "en": "Origins likely involve several connected populations across Africa, not one spot."
+      }
+    ],
+    "ranges": [
+      [
+        20,
+        5,
+        38,
+        0.3
+      ],
+      [
+        45,
+        28,
+        14,
+        0.07
+      ],
+      [
+        78,
+        20,
+        15,
+        0.06
+      ],
+      [
+        105,
+        10,
+        16,
+        0.055
+      ],
+      [
+        134,
+        -25,
+        18,
+        0.05
+      ],
+      [
+        10,
+        48,
+        20,
+        0.045
+      ],
+      [
+        110,
+        55,
+        25,
+        0.035
+      ],
+      [
+        -100,
+        45,
+        28,
+        0.016
+      ],
+      [
+        -62,
+        -15,
+        30,
+        0.013
+      ]
+    ]
+  }
+]

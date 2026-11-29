@@ -1,0 +1,38 @@
+{
+  "brain": {
+    "name": {"fa": "جعبه‌ی مغز", "en": "Braincase"},
+    "metric": "brain_cc",
+    "layers": [
+      {"fa": "هرچه بزرگ‌تر، مغز بزرگ‌تر.", "en": "The bigger it is, the bigger the brain inside."},
+      {"fa": "در ۷ میلیون سال حجم مغز تقریباً چهار برابر شد، ولی بیشترِ این رشد در ۲ میلیون سال آخر بود.", "en": "Brain volume roughly quadrupled over 7 million years, with most of the growth in the last 2 million."},
+      {"fa": "اندازه‌ی مغز به‌تنهایی معیار هوش نیست؛ سازمان‌دهی و نسبتش به بدن هم مهم است.", "en": "Size alone does not measure intelligence; organisation and body proportion matter too."}
+    ]
+  },
+  "brow": {
+    "name": {"fa": "برآمدگی ابرو", "en": "Brow ridge"},
+    "metric": "brow",
+    "layers": [
+      {"fa": "میله‌ی استخوانی بالای چشم‌ها.", "en": "The bony bar above the eyes."},
+      {"fa": "در ارکتوس و نئاندرتال بسیار برجسته است و در ما تقریباً از بین رفته.", "en": "Very strong in erectus and Neanderthals, nearly gone in us."},
+      {"fa": "کارکردش محل بحث است: تحمل فشار جویدن، یا نشانه‌ای اجتماعی.", "en": "Its function is debated: chewing stress, or a social signal."}
+    ]
+  },
+  "face": {
+    "name": {"fa": "صورت", "en": "Face"},
+    "metric": "prognathism",
+    "layers": [
+      {"fa": "صورت چقدر به جلو بیرون زده است.", "en": "How far the face juts forward."},
+      {"fa": "با کوچک‌شدن دندان‌ها و تغییر غذا، صورت عقب رفت و زیر مغز جا گرفت.", "en": "As teeth shrank and diets changed, the face retreated under the braincase."},
+      {"fa": "پخت‌وپز و ابزار احتمالاً فشار جویدن را کم کردند؛ این یک فرضیه‌ی رایج است.", "en": "Cooking and tools probably reduced chewing loads; this is a common hypothesis."}
+    ]
+  },
+  "jaw": {
+    "name": {"fa": "فک و چانه", "en": "Jaw and chin"},
+    "metric": "jaw",
+    "layers": [
+      {"fa": "فک سنگین یعنی غذای سفت.", "en": "A heavy jaw means tough food."},
+      {"fa": "چانه‌ی بیرون‌زده فقط در هومو ساپینس دیده می‌شود.", "en": "A projecting chin is found only in Homo sapiens."},
+      {"fa": "دلیل پیدایش چانه هنوز روشن نیست.", "en": "Why the chin appeared is still unclear."}
+    ]
+  }
+}

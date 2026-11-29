@@ -6,15 +6,22 @@ The identity of this project is how knowledge is presented, not the content itse
 
 ## Status
 
-Early stage. `prototype/index.html` is a single-file UX prototype (globe, lineage chart, time slider, morphing body). Its content is placeholder and not scientifically reviewed.
+Early build. Content is placeholder and not scientifically reviewed.
 
-To view it, wrap the file in a normal HTML page or open it through any static server.
+- `index.html` is the app: one time rail that drives a globe (routes, sites, ranges, "who lived here?"), a lineage chart, event markers that open with a guess, and the first manipulable object, a parametric 3D skull that morphs along our lineage, rotates, overlays ours, and opens layered detail part by part.
+- `prototype/` is the original single-file UX prototype, kept for reference. Its morphing body has not been ported yet.
 
-## Planned structure
+## Run it
 
-- `content/` species, events and sites as plain data files, so contributors can edit content without touching code
-- `src/` the app: time rail, globe, lineage chart, manipulable objects (skull, body, hand and tools)
-- `prototype/` the original UX prototype, kept for reference
+```bash
+python3 -m http.server 8000
+```
+
+See `CONTRIBUTING.md` for the layout and content rules.
+
+## Licence
+
+Code: MIT. Content under `content/`: CC BY-NC 4.0.
 
 ---
 
