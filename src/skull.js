@@ -19,17 +19,24 @@ export function createSkull(canvas) {
   const tooth = new THREE.MeshStandardMaterial({ color: 0xfaf6ea, roughness: .6 });
   const ghostMat = new THREE.MeshBasicMaterial({ color: 0x8fa5ae, wireframe: true, transparent: true, opacity: .22 });
 
-  function makeSet(mat) {
+  // One continuous cranium (braincase + face) plus a separate mandible.
+  function makeSet(mat, solidSet) {
     const g = new THREE.Group();
-    const part = (name, m) => { const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 56, 40), (m || mat).clone()); mesh.userData.part = name; mesh.userData.unit = mesh.geometry.attributes.position.array.slice(); g.add(mesh); return mesh; };
-    return { g, brain: part('brain'), face: part('face'), jaw: part('jaw'), brow: part('brow') };
+    const part = name => { const geo = new THREE.SphereGeometry(1, 96, 64); const mesh = new THREE.Mesh(geo, mat.clone());
+      mesh.userData.part = name; mesh.userData.unit = geo.attributes.position.array.slice();
+      if (solidSet) { geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(mesh.userData.unit.length).fill(1), 3)); mesh.material.vertexColors = true; }
+      g.add(mesh); return mesh; };
+    return { g, cranium: part('cranium'), jaw: part('jaw') };
   }
-  const solid = makeSet(bone);
+  const solid = makeSet(bone, true);
   const teeth = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), tooth); teeth.userData.part = 'jaw'; solid.g.add(teeth);
   const eyeL = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), dark), eyeR = eyeL.clone(), nose = eyeL.clone();
   for (const m of [eyeL, eyeR, nose]) { m.userData.part = 'face'; solid.g.add(m); }
-  const ghost = makeSet(ghostMat); ghost.g.visible = false;
+  const ghost = makeSet(ghostMat, false); ghost.g.visible = false;
   root.add(solid.g, ghost.g);
+
+  // Which named part a point of the unit sphere belongs to.
+  const region = (x, y, z) => (z > .35 && Math.abs(y - .04) < .13) ? 'brow' : (z > .05 && y < -.08) ? 'face' : 'brain';
 
   function deform(mesh, fn) {
     const u = mesh.userData.unit, pos = mesh.geometry.attributes.position;
@@ -38,34 +45,51 @@ export function createSkull(canvas) {
   }
 
   // p: {cc, vault, forehead, brow, prognathism, jaw, chin, crest, bun}
-  function shape(set, p, extras) {
+  function craniumFn(p) {
     const a = Math.cbrt(p.cc / 1350);
-    const W = 7 * a, H = 6.6 * a * p.vault, L = 9 * a * (1.25 - .25 * p.vault);
-    deform(set.brain, (x, y, z) => {
+    const W = 7 * a, H = 6.6 * a * p.vault, L = 9 * a * (1.25 - .25 * p.vault), fw = 5.2 + 1.3 * p.jaw, drop = 5.2 + 2 * p.jaw;
+    const fn = (x, y, z) => {
       let px = x * W, py = y * H, pz = z * L - 1;
+      if (y < -.45) py = H * (-.45 + (y + .45) * .3);                                   // flat skull base
       if (z > 0 && y > 0) { const k = (1 - p.forehead) * smooth(0, 1, y) * z; pz -= k * L * .32; py -= k * H * .1; }
       py += p.crest * 1.7 * Math.exp(-(x * x) / .012) * Math.max(0, y) * smooth(-.7, -.2, z) * smooth(.75, .3, z);
       pz -= p.bun * 1.4 * Math.exp(-Math.pow((y + .05) / .35, 2)) * Math.pow(Math.max(0, -z), 3);
+      const f = smooth(.12, -.3, y) * smooth(-.05, .45, z);                              // the face grows out of the front-lower quarter
+      const low = smooth(-.1, -.8, y);
+      px = px * (1 - f) + f * boxy(x, .8) * fw * (1 - .25 * low) * 1.25;
+      py -= f * drop * smooth(.1, -.75, y);
+      pz += f * (L * .12 * (1 - z) * 2 + .8 + 7 * p.prognathism * low);
+      pz += p.brow * 1.9 * Math.exp(-Math.pow((y - .04) / .09, 2)) * smooth(.3, .8, z);   // brow ridge
+      pz -= .9 * Math.exp(-Math.pow((y + .22) / .12, 2)) * smooth(.4, .9, z) * Math.exp(-(x * x) / .5) * (0.4 + p.brow); // dip below the brow
       return [px, py, pz];
-    });
-    const fw = 5 + 1.5 * p.jaw, fh = 3 + 1.2 * p.jaw, fd = 2.6 + 2 * p.prognathism;
-    const fy = -H * .45 - fh + 1.2, fz = (L - 1) - fd * .8 + p.prognathism * 4.2;
-    deform(set.face, (x, y, z) => [boxy(x, .75) * fw * (1 - .18 * smooth(0, -1, y)), fy + boxy(y, .75) * fh, fz + boxy(z, .75) * fd + p.prognathism * 3 * smooth(.25, -1, y) * Math.max(0, z)]);
-    const jh = 1.5 + p.jaw, jw = fw * .8, jy = fy - fh - jh + .9, jz = fz + p.prognathism * 2.2 - .6;
+    };
+    return { fn, H, fw, drop };
+  }
+  const unit = (x, y, z) => { const n = Math.hypot(x, y, z); return [x / n, y / n, z / n]; };
+
+  function shape(set, p, extras) {
+    const c = craniumFn(p); deform(set.cranium, c.fn);
+    const mouth = c.fn(...unit(0, -.86, .5)), jh = 1.5 + p.jaw, jw = c.fw * .82, jd = 3 + 2.4 * p.prognathism;
+    const jy = mouth[1] - jh + .5, jz = mouth[2] - jd * .55;
     deform(set.jaw, (x, y, z) => {
-      let pz = jz + boxy(z, .75) * fd * .95;
-      pz += p.chin * 1.1 * Math.exp(-Math.pow((y + .8) / .35, 2)) * Math.max(0, z) * Math.exp(-(x * x) / .2);
-      pz -= (1 - p.chin) * 1.3 * Math.max(0, -y) * Math.max(0, z);
-      return [boxy(x, .75) * jw * (1 - .15 * smooth(0, -1, y)), jy + boxy(y, .75) * jh, pz];
+      let pz = jz + boxy(z, .8) * jd;
+      pz += p.chin * 1.2 * Math.exp(-Math.pow((y + .8) / .35, 2)) * Math.max(0, z) * Math.exp(-(x * x) / .2);
+      pz -= (1 - p.chin) * 1.4 * Math.max(0, -y) * Math.max(0, z);
+      const back = smooth(.2, -1, z);                                                    // the ramus rises at the back
+      return [boxy(x, .8) * jw * (1 - .2 * smooth(0, -1, y)) * (1 + .12 * back), jy + boxy(y, .8) * jh + back * Math.max(0, y) * (2.5 + p.jaw), pz];
     });
-    const ey = fy + fh * .5, ez = fz + fd * .8;
-    deform(set.brow, (x, y, z) => [x * fw * .97, ey + 1.7 + y * (.45 + .75 * p.brow), ez - .9 + z * (.7 + 1.5 * p.brow) - Math.abs(x) * 1.2]);
     if (extras) {
-      eyeL.position.set(-fw * .45, ey, ez); eyeR.position.set(fw * .45, ey, ez); eyeL.scale.setScalar(1.5); eyeR.scale.setScalar(1.5);
-      nose.position.set(0, fy - fh * .12, fz + fd * .93 + p.prognathism * 1.2); nose.scale.set(.95, 1.3, .7);
-      teeth.position.set(0, fy - fh + .15, jz + .25 + p.prognathism * .5); teeth.scale.set(jw * .93, .42, fd * .97);
+      const e = c.fn(...unit(.42, -.2, .88)), n = c.fn(...unit(0, -.55, .84)), r = 1.25 + .15 * p.jaw;
+      eyeL.position.set(-e[0], e[1], e[2] - r * .45); eyeR.position.set(e[0], e[1], e[2] - r * .45); eyeL.scale.set(r * 1.1, r, r); eyeR.scale.set(r * 1.1, r, r);
+      nose.position.set(0, n[1], n[2] - .35); nose.scale.set(.85, 1.25, .6);
+      teeth.position.set(0, mouth[1] - .1, jz + .2); teeth.scale.set(jw * .9, .45, jd * .98);
     }
-    set.g.position.y = -(fy - fh - jh) / 2 - H / 2 + 1; // keep the whole skull centred
+    set.g.position.y = -(jy - jh + c.H) / 2;                                             // keep the whole skull centred
+  }
+  function paint(part) {
+    const m = solid.cranium, u = m.userData.unit, col = m.geometry.attributes.color;
+    for (let i = 0; i < u.length; i += 3) { const on = part && region(u[i], u[i + 1], u[i + 2]) === part; col.array[i] = 1; col.array[i + 1] = on ? .78 : 1; col.array[i + 2] = on ? .42 : 1; }
+    col.needsUpdate = true; solid.jaw.material.emissive.setHex(part === 'jaw' ? 0x6a4a08 : 0);
   }
 
   let rotY = -1.05, rotX = .08, tY = rotY, tX = rotX, dirty = true, hot = null;
@@ -88,16 +112,18 @@ export function createSkull(canvas) {
     if (drag.moved > 4) { tY = drag.ry + dx * .01; tX = Math.max(-1.2, Math.min(1.2, drag.rx + dy * .01)); } });
   canvas.addEventListener('pointerup', e => { if (drag && drag.moved <= 4) { const b = canvas.getBoundingClientRect();
       ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1), camera);
-      const hit = ray.intersectObjects(solid.g.children, false)[0]; onPick.forEach(f => f(hit ? hit.object.userData.part : null)); } drag = null; });
+      const hit = ray.intersectObjects(solid.g.children, false)[0]; let part = hit ? hit.object.userData.part : null;
+      if (part === 'cranium') { const u = hit.object.userData.unit, i = hit.face.a * 3; part = region(u[i], u[i + 1], u[i + 2]); }
+      onPick.forEach(f => f(part)); } drag = null; });
   canvas.addEventListener('pointercancel', () => { drag = null; });
 
   return {
     set(p) { shape(solid, p, true); dirty = true; },
     setGhost(p) { shape(ghost, p, false); dirty = true; },
     showGhost(v) { ghost.g.visible = v; dirty = true; },
-    highlight(part) { hot = part; for (const m of [solid.brain, solid.face, solid.jaw, solid.brow]) m.material.emissive.setHex(m.userData.part === part ? 0x6a4a08 : 0x000000); dirty = true; },
+    highlight(part) { if (part !== hot) { hot = part; paint(part); } dirty = true; },
     view(name) { if (name === 'front') { tY = 0; tX = 0; } else if (name === 'top') { tY = -Math.PI / 2; tX = 1.2; } else { tY = -Math.PI / 2 + .25; tX = .05; } },
-    colors(boneHex, socketHex) { for (const m of [solid.brain, solid.face, solid.jaw, solid.brow]) m.material.color.set(boneHex); dark.color.set(socketHex); dirty = true; },
+    colors(boneHex, socketHex) { for (const m of [solid.cranium, solid.jaw]) m.material.color.set(boneHex); dark.color.set(socketHex); dirty = true; },
     onPick(f) { onPick.push(f); }
   };
 }
