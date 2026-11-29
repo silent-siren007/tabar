@@ -6,10 +6,13 @@ The identity of this project is how knowledge is presented, not the content itse
 
 ## Status
 
-Early build. Content is placeholder and not scientifically reviewed.
+Early build with real, referenced content: 24 species, 55 sites, 19 routes, 14 defining moments, 12 misconceptions and 446 references, in Persian and English.
 
-- `index.html` is the app: one time rail that drives a globe (routes, sites, ranges, "who lived here?"), a lineage chart, event markers that open with a guess, and the first manipulable object, a parametric 3D skull that morphs along our lineage, rotates, overlays ours, and opens layered detail part by part.
-- `prototype/` is the original single-file UX prototype, kept for reference. Its morphing body has not been ported yet.
+- **Home** is a scroll of live scenes steered by one sticky time rail: a 3D skull that morphs along our lineage, a globe (routes, sites, ranges, "who lived here?"), the lineage chart and the defining moments.
+- **Everything you tap opens its own page.** Species, moment and site pages start visual and short, then go deeper: what was new and what was kept, relatives, fate hypotheses with their support, long-form sections, key fossils, open debates, and references last.
+- **Myth or fact?** is a 12-card game built from the misconceptions.
+
+Skull and body shapes are schematic, not reconstructions. Coordinates, route paths and species ranges are approximate.
 
 ## Run it
 

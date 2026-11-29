@@ -1,35 +1,45 @@
 export const state = { lang: 'fa' };
 try { const l = localStorage.getItem('tabar-lang'); if (l === 'en' || l === 'fa') state.lang = l; } catch (e) {}
 export const setLang = l => { state.lang = l; try { localStorage.setItem('tabar-lang', l); } catch (e) {} };
-export const L = o => o[state.lang];
-export const num = (n, d = 0) => n.toLocaleString(state.lang === 'fa' ? 'fa-IR' : 'en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
-export const UI = {
-  brand: { fa: 'تبار', en: 'Tabar' }, sub: { fa: 'نسخه‌ی اولیه · محتوا آزمایشی', en: 'early build · placeholder content' },
-  vSkull: { fa: 'جمجمه', en: 'Skull' }, vGlobe: { fa: 'کره', en: 'Globe' }, vTree: { fa: 'درخت', en: 'Tree' },
-  note: { fa: 'مقیاس زمان فشرده شده: هرچه به امروز نزدیک‌تر، کشیده‌تر', en: 'Time scale is stretched toward today' },
-  ago: { fa: 'سال پیش', en: 'years ago' }, mil: { fa: 'میلیون', en: 'million' }, tho: { fa: 'هزار', en: 'thousand' }, today: { fa: 'امروز', en: 'today' },
-  together: { fa: 'گونه‌ی انسانی هم‌زمان روی زمین', en: 'human species alive at once' },
-  line: { fa: 'تبار ما', en: 'Our line' }, lineSub: { fa: 'با زمان تغییر می‌کند', en: 'morphs with time' },
-  ghost: { fa: 'ما را روی هم بینداز', en: 'Overlay us' }, profile: { fa: 'نیم‌رخ', en: 'Profile' }, front: { fa: 'روبه‌رو', en: 'Front' },
-  more: { fa: 'عمیق‌تر', en: 'Go deeper' }, deepest: { fa: 'به عمیق‌ترین لایه رسیدی', en: 'You reached the deepest layer' },
-  us: { fa: 'ما', en: 'us' }, seen: { fa: 'کشف‌شده', en: 'Found' },
-  fate: { fa: 'سرنوشت', en: 'What happened' }, science: { fa: 'نگاه علمی', en: 'Science note' }, changed: { fa: 'چه چیزی را عوض کرد', en: 'What it changed' },
-  brain: { fa: 'حجم مغز', en: 'Brain' }, height: { fa: 'قد', en: 'Height' },
-  guess: { fa: 'اول حدس بزن، بعد ببین.', en: 'Guess first, then see.' }, site: { fa: 'محل کشف', en: 'Discovery site' },
-  here: { fa: 'چه کسانی اینجا زندگی کردند؟', en: 'Who lived here?' },
-  nobody: { fa: 'تا جایی که می‌دانیم، هیچ انسانی به اینجا نرسیده بود.', en: 'As far as we know, no human had reached here.' },
-  rough: { fa: 'محدوده‌ها تقریبی‌اند. روی هر نام بزن.', en: 'Ranges are rough. Tap a name.' },
-  seeSkull: { fa: 'جمجمه‌اش را ببین', en: 'See its skull' },
-  routes: { fa: 'مسیرها', en: 'Routes' }, sites: { fa: 'سایت‌های کشف', en: 'Sites' }, pop: { fa: 'جمعیت (تخمینی)', en: 'Population (est.)' }, ice: { fa: 'یخ (شماتیک)', en: 'Ice (schematic)' },
-  popFrom: { fa: 'از ۳۰۰ هزار سال پیش', en: 'from 300k years ago' },
-  h0: { fa: '<b>اسلایدر زمان</b> را بکش و ببین همه‌چیز با هم عوض می‌شود', en: 'Drag the <b>time slider</b> and watch everything change together' },
-  h1: { fa: 'جمجمه را <b>بچرخان</b> و روی هر بخشش <b>بزن</b>', en: '<b>Rotate</b> the skull and <b>tap</b> any part of it' },
-  h2: { fa: 'روی هر جای <b>خشکی</b> بزن: چه کسانی اینجا بودند؟', en: 'Tap anywhere on <b>land</b>: who lived here?' },
-  h3: { fa: 'روی <b>نشان‌های رویداد</b> بالای اسلایدر بزن', en: 'Tap the <b>event markers</b> above the slider' }
+export const L = o => o ? (o[state.lang] ?? o.en ?? '') : '';
+export const num = (n, d = 0) => Number(n).toLocaleString(state.lang === 'fa' ? 'fa-IR' : 'en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+const U = {
+  brand: ['تبار', 'Tabar'], to: ['تا', 'to'], home: ['خانه', 'Home'], back: ['برگشت', 'Back'], moments: ['لحظه‌ها', 'Moments'], myths: ['باور یا واقعیت؟', 'Myth or fact?'],
+  ago: ['سال پیش', 'years ago'], mil: ['میلیون', 'million'], tho: ['هزار', 'thousand'], today: ['امروز', 'today'], years: ['سال', 'years'],
+  chapter: ['فصل', 'Chapter'], aliveNow: ['در این لحظه روی زمین', 'On Earth at this moment'], nobody: ['هنوز هیچ‌کس', 'No one yet'],
+  drag: ['زمان را بکش', 'Drag through time'], dragSub: ['۷ میلیون سال، زیر انگشت تو', '7 million years under your finger'],
+  line: ['تبار ما', 'Our line'], overlay: ['ما را روی هم بینداز', 'Overlay us'], profile: ['نیم‌رخ', 'Profile'], front: ['روبه‌رو', 'Front'], rotate: ['بچرخان', 'Drag to rotate'],
+  where: ['کجا بودند؟', 'Where were they?'], whereSub: ['روی هر جای خشکی بزن', 'Tap anywhere on land'],
+  who: ['چه کسانی هم‌زمان بودند؟', 'Who lived at the same time?'], whoSub: ['روی هر شاخه بزن یا زمان را روی نمودار بکش', 'Tap a branch, or drag time on the chart'],
+  together: ['گونه هم‌زمان', 'species alive'], turning: ['لحظه‌های سرنوشت‌ساز', 'Defining moments'], notYet: ['هنوز نرسیده', 'Not yet'],
+  mythsTitle: ['۱۲ باور رایج. چندتاش درسته؟', '12 common beliefs. How many are true?'], play: ['شروع', 'Play'],
+  routes: ['مسیرها', 'Routes'], sites: ['مکان‌ها', 'Sites'], ice: ['یخ (شماتیک)', 'Ice (schematic)'],
+  here: ['چه کسانی اینجا بودند؟', 'Who lived here?'], hereNone: ['تا جایی که می‌دانیم، هیچ انسانی به اینجا نرسیده بود.', 'As far as we know, no human had reached here.'], rough: ['محدوده‌ها تقریبی‌اند', 'Ranges are approximate'],
+  brain: ['مغز', 'Brain'], height: ['قد', 'Height'], mass: ['وزن', 'Mass'], lasted: ['دوام آورد', 'Lasted'], us: ['ما', 'us'], you: ['تو', 'you'], yourHeight: ['قد خودت', 'Your height'],
+  estimated: ['تخمینی؛ داده‌ی مستقیم نداریم', 'Estimated; no direct measurement'], kg: ['کیلوگرم', 'kg'],
+  isNew: ['چه چیزی تازه بود', 'What was new'], kept: ['چه چیزی از قبل مانده بود', 'What it kept'], fate: ['چه بر سرش آمد؟', 'What happened to it?'],
+  f_extinct: ['منقرض شد', 'Went extinct'], f_evolved: ['به گونه‌ای دیگر تبدیل شد', 'Evolved into another species'], f_absorbed: ['در جمعیتی دیگر حل شد', 'Absorbed into another population'], f_survives: ['هنوز هست', 'Still here'],
+  support: ['پشتوانه', 'Support'], s_weak: ['ضعیف', 'weak'], s_moderate: ['متوسط', 'moderate'], s_strong: ['قوی', 'strong'],
+  family: ['خویشاوندان', 'Relatives'], ancestor: ['نیای پیشنهادی', 'Proposed ancestor'], descendants: ['شاخه‌های بعدی', 'Later branches'], neighbours: ['هم‌عصرها', 'Contemporaries'],
+  foundAt: ['کجا پیدا شد', 'Where it was found'], photos: ['فسیل واقعی', 'The real fossil'], facts: ['شناسنامه', 'Key facts'],
+  deeper: ['عمیق‌تر', 'Deeper'], fossils: ['فسیل‌های کلیدی', 'Key fossils'], debates: ['بحث‌های باز', 'Open debates'], refs: ['منابع', 'References'], showRefs: ['نمایش منابع', 'Show references'],
+  certainty: ['میزان اطمینان', 'Certainty'], ledTo: ['به چه انجامید', 'What it led to'], tapChain: ['بزن تا ادامه‌اش را ببینی', 'Tap to see what came next'],
+  why: ['چرا مهم بود', 'Why it mattered'], sure: ['از کجا می‌دانیم؟', 'How do we know?'], outputs: ['دستاوردهای همین دوره', 'From the same period'], aliveThen: ['چه کسانی آن زمان زنده بودند', 'Who was alive then'],
+  prev: ['قبلی', 'Previous'], next: ['بعدی', 'Next'], onGlobe: ['روی کره ببین', 'See it on the globe'], atTime: ['برو به این زمان', 'Go to this time'],
+  whyMatters: ['چرا مهم است', 'Why it matters'], speciesHere: ['گونه‌ها', 'Species'],
+  v_true: ['درست', 'True'], v_false: ['نادرست', 'False'], v_half: ['نیمه‌درست', 'Half true'], v_simplified: ['ساده‌شده', 'Oversimplified'], v_not: ['کاملاً درست نیست', 'Not quite right'],
+  right: ['درست گفتی', 'You got it'], wrong: ['این‌طور نیست', 'Not quite'], more: ['بیشتر بگو', 'Tell me more'], nextCard: ['بعدی', 'Next'], score: ['امتیاز', 'Score'], again: ['دوباره', 'Again'],
+  done: ['تمام شد', 'Done'], found: ['کشف‌شده', 'Found'], loading: ['در حال بارگذاری', 'Loading'], placeholderNote: ['شکل جمجمه و بدن شماتیک است، نه بازسازی دقیق.', 'Skull and body shapes are schematic, not exact reconstructions.'],
+  note: ['مقیاس زمان فشرده شده: هرچه به امروز نزدیک‌تر، کشیده‌تر', 'Time scale is stretched toward today'], explore: ['بازش کن', 'Open'], scroll: ['پایین‌تر: کره، درخت و لحظه‌ها', 'Below: the globe, the tree and the moments']
 };
+export const sep = () => state.lang === 'fa' ? '، ' : ' · ';
+export const t = k => U[k] ? U[k][state.lang === 'fa' ? 0 : 1] : k;
 export function fmtT(T) {
-  if (T >= 1) return `${num(T, 1)} ${L(UI.mil)} ${L(UI.ago)}`;
-  const k = T * 1000, v = k >= 100 ? Math.round(k / 10) * 10 : k >= 20 ? Math.round(k) : Math.round(k * 2) / 2;
-  return `${num(v, v % 1 ? 1 : 0)} ${L(UI.tho)} ${L(UI.ago)}`;
+  if (T <= 0) return t('today');
+  if (T >= 1) return `${num(T, T % 1 ? (T * 10 % 1 ? 2 : 1) : 0)} ${t('mil')} ${t('ago')}`;
+  const k = T * 1000, v = k >= 100 ? Math.round(k / 5) * 5 : k >= 20 ? Math.round(k) : Math.round(k * 2) / 2;
+  return `${num(v, v % 1 ? 1 : 0)} ${t('tho')} ${t('ago')}`;
 }
+export function fmtDur(T) { return T >= 1 ? `${num(T, 1)} ${t('mil')} ${t('years')}` : `${num(Math.round(T * 1000))} ${t('tho')} ${t('years')}`; }
 export const tickLbl = T => T >= 1 ? num(T) + (state.lang === 'fa' ? ' م' : 'M') : num(T * 1000) + (state.lang === 'fa' ? ' هـ' : 'k');
+export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
