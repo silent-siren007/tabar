@@ -46,6 +46,14 @@
         "fa": "دوپا بودنش محل بحث است. تاریخ‌ها قدیمی‌ترین شواهد فعلی‌اند.",
         "en": "Whether it walked upright is debated. Dates mark the oldest current evidence."
       }
+    ],
+    "ranges": [
+      [
+        17,
+        16,
+        11,
+        7
+      ]
     ]
   },
   {
@@ -95,6 +103,14 @@
         "fa": "جایگاهش در درخت قطعی نیست.",
         "en": "Its place on the tree is not settled."
       }
+    ],
+    "ranges": [
+      [
+        36,
+        0.8,
+        11,
+        6.1
+      ]
     ]
   },
   {
@@ -144,6 +160,14 @@
         "fa": "فرضیه‌ی «دوپایی به خاطر دشت» را زیر سوال برد.",
         "en": "It challenged the idea that walking began on the savanna."
       }
+    ],
+    "ranges": [
+      [
+        40,
+        10.5,
+        11,
+        5.8
+      ]
     ]
   },
   {
@@ -193,6 +217,14 @@
         "fa": "ردپاهای لائتولی مستقیم‌ترین سند راه‌رفتن اوست.",
         "en": "The Laetoli footprints are the most direct evidence of its gait."
       }
+    ],
+    "ranges": [
+      [
+        40.6,
+        11.1,
+        11,
+        3.9
+      ]
     ]
   },
   {
@@ -242,6 +274,14 @@
         "fa": "رابطه‌اش با هومو روشن نیست.",
         "en": "Its relation to Homo is unclear."
       }
+    ],
+    "ranges": [
+      [
+        27.7,
+        -26,
+        11,
+        3.3
+      ]
     ]
   },
   {
@@ -291,6 +331,14 @@
         "fa": "«تخصص در برابر انعطاف» یک فرضیه است، نه قطعیت.",
         "en": "“Specialist versus generalist” is a hypothesis, not a certainty."
       }
+    ],
+    "ranges": [
+      [
+        36,
+        -3,
+        11,
+        2.7
+      ]
     ]
   },
   {
@@ -341,6 +389,14 @@
         "fa": "مرز او با آسترالوپیتکوس مبهم است.",
         "en": "Its border with Australopithecus is fuzzy."
       }
+    ],
+    "ranges": [
+      [
+        35.3,
+        -3,
+        11,
+        2.4
+      ]
     ]
   },
   {
@@ -390,6 +446,14 @@
         "fa": "ادعای دفن عمدی مردگان محل بحث است.",
         "en": "Claims of deliberate burial are disputed."
       }
+    ],
+    "ranges": [
+      [
+        27.7,
+        -26,
+        11,
+        0.335
+      ]
     ]
   },
   {
@@ -442,6 +506,38 @@
         "fa": "آخرین جمعیت‌ها در جاوه بودند. تاریخ کنترل منظم آتش قطعی نیست.",
         "en": "The last populations lived on Java. The date of regular fire control is uncertain."
       }
+    ],
+    "ranges": [
+      [
+        36,
+        3,
+        25,
+        1.9
+      ],
+      [
+        44,
+        41,
+        10,
+        1.8
+      ],
+      [
+        78,
+        24,
+        15,
+        1.7
+      ],
+      [
+        108,
+        0,
+        15,
+        1.6
+      ],
+      [
+        112,
+        35,
+        14,
+        1.5
+      ]
     ]
   },
   {
@@ -492,6 +588,14 @@
         "fa": "کوچک‌شدن جزیره‌ای محتمل‌ترین توضیح است.",
         "en": "Island dwarfing is the leading explanation."
       }
+    ],
+    "ranges": [
+      [
+        120.45,
+        -8.53,
+        11,
+        0.19
+      ]
     ]
   },
   {
@@ -545,6 +649,20 @@
         "fa": "خود این نام‌گذاری محل اختلاف است.",
         "en": "The label itself is contested."
       }
+    ],
+    "ranges": [
+      [
+        25,
+        5,
+        30,
+        0.7
+      ],
+      [
+        10,
+        46,
+        18,
+        0.6
+      ]
     ]
   },
   {
@@ -600,6 +718,20 @@
         "fa": "یک علت واحد ثابت نشده. بخشی از DNA او در بسیاری از ما مانده.",
         "en": "No single cause is established. Some of their DNA lives on in many of us."
       }
+    ],
+    "ranges": [
+      [
+        10,
+        46,
+        20,
+        0.43
+      ],
+      [
+        45,
+        36,
+        14,
+        0.3
+      ]
     ]
   },
   {
@@ -653,6 +785,20 @@
         "fa": "اعداد مغز و قد اینجا حدسی‌اند.",
         "en": "Brain and height figures here are guesses."
       }
+    ],
+    "ranges": [
+      [
+        90,
+        48,
+        18,
+        0.3
+      ],
+      [
+        105,
+        25,
+        18,
+        0.2
+      ]
     ]
   },
   {
@@ -709,6 +855,62 @@
         "fa": "خاستگاه احتمالاً چند جمعیت متصل در سراسر آفریقاست، نه یک نقطه.",
         "en": "Origins likely involve several connected populations across Africa, not one spot."
       }
+    ],
+    "ranges": [
+      [
+        20,
+        5,
+        38,
+        0.3
+      ],
+      [
+        45,
+        28,
+        14,
+        0.07
+      ],
+      [
+        78,
+        20,
+        15,
+        0.06
+      ],
+      [
+        105,
+        10,
+        16,
+        0.055
+      ],
+      [
+        134,
+        -25,
+        18,
+        0.05
+      ],
+      [
+        10,
+        48,
+        20,
+        0.045
+      ],
+      [
+        110,
+        55,
+        25,
+        0.035
+      ],
+      [
+        -100,
+        45,
+        28,
+        0.016
+      ],
+      [
+        -62,
+        -15,
+        30,
+        0.013
+      ]
     ]
   }
 ]

@@ -8,8 +8,8 @@ The identity of this project is how knowledge is presented, not the content itse
 
 Early build. Content is placeholder and not scientifically reviewed.
 
-- `index.html` is the app. So far it has the time rail and the first manipulable object: a parametric skull that morphs along our lineage as you drag time, can be rotated, compared with ours, and tapped part by part for layered detail.
-- `prototype/` is the original single-file UX prototype with the globe, lineage chart and body. Those views are being ported into the app.
+- `index.html` is the app: one time rail that drives a globe (routes, sites, ranges, "who lived here?"), a lineage chart, event markers that open with a guess, and the first manipulable object, a parametric 3D skull that morphs along our lineage, rotates, overlays ours, and opens layered detail part by part.
+- `prototype/` is the original single-file UX prototype, kept for reference. Its morphing body has not been ported yet.
 
 ## Run it
 

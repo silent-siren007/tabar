@@ -13,8 +13,11 @@ python3 -m http.server 8000
 - `content/*.json` is all the knowledge: species, events, sites, routes, skull parts. Every text has `fa` and `en`.
 - `src/scale.js` is the non-linear time scale shared by every view.
 - `src/skull.js` is the parametric skull. Its shape comes only from the `skull` numbers in `content/species.json`.
-- `src/main.js` wires state, the time rail and the views together.
-- `prototype/` is the first single-file UX prototype (globe, lineage chart, body). Its views are being ported into `src/`.
+- `src/globe.js` and `src/tree.js` are the globe and the lineage chart.
+- `src/main.js` holds the one shared state, the time rail and the cards, and wires the views together.
+- `prototype/` is the first single-file UX prototype, kept for reference.
+
+Texts in `content/` are inserted as HTML, so they are trusted input: review them in pull requests like code.
 
 ## Content rules
 
