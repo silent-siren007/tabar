@@ -1,0 +1,218 @@
+[
+  {
+    "id": "bip",
+    "name": {
+      "fa": "راه‌رفتن روی دو پا",
+      "en": "Walking upright"
+    },
+    "time": 6,
+    "place": [
+      17,
+      16
+    ],
+    "major": true,
+    "layers": [
+      {
+        "fa": "دست‌ها آزاد شدند.",
+        "en": "The hands were freed."
+      },
+      {
+        "fa": "حمل غذا و بچه، دیدن دورتر، و مصرف انرژی کمتر در مسیرهای طولانی.",
+        "en": "Carrying food and infants, seeing farther, and cheaper long-distance travel."
+      },
+      {
+        "fa": "مزیت اولیه‌اش هنوز محل بحث است.",
+        "en": "Its original advantage is still debated."
+      }
+    ]
+  },
+  {
+    "id": "tool",
+    "name": {
+      "fa": "ابزار سنگی",
+      "en": "Stone tools"
+    },
+    "time": 3.3,
+    "place": [
+      35.8,
+      3.9
+    ],
+    "major": true,
+    "layers": [
+      {
+        "fa": "لبه‌ی تیز: دندانی که بیرون از بدن است.",
+        "en": "A sharp edge: a tooth outside the body."
+      },
+      {
+        "fa": "گوشت و مغز استخوان در دسترس آمد. شاخه‌ی ابزارساز ماند، شاخه‌ی فک‌قوی رفت.",
+        "en": "Meat and marrow came within reach. The tool-making branch stayed; the heavy-jawed one went."
+      },
+      {
+        "fa": "ابزار لومکوی از قدیمی‌ترین فسیل‌های هومو قدیمی‌تر است.",
+        "en": "The Lomekwi tools predate the oldest Homo fossils."
+      }
+    ]
+  },
+  {
+    "id": "ooa",
+    "name": {
+      "fa": "اولین خروج از آفریقا",
+      "en": "First steps out of Africa"
+    },
+    "time": 1.8,
+    "place": [
+      44.3,
+      41.3
+    ],
+    "major": false,
+    "layers": [
+      {
+        "fa": "یک گونه، سه قاره.",
+        "en": "One species, three continents."
+      },
+      {
+        "fa": "پراکندگی، خطر انقراض یک‌جا را کم کرد.",
+        "en": "Spreading out reduced the risk of dying out in one place."
+      },
+      {
+        "fa": "چند موج بوده، نه یک مهاجرت.",
+        "en": "There were several waves, not one migration."
+      }
+    ]
+  },
+  {
+    "id": "fire",
+    "name": {
+      "fa": "آتش",
+      "en": "Fire"
+    },
+    "time": 1,
+    "place": [
+      23.55,
+      -27.85
+    ],
+    "major": true,
+    "layers": [
+      {
+        "fa": "گرما، نور، امنیت، غذای پخته.",
+        "en": "Heat, light, safety, cooked food."
+      },
+      {
+        "fa": "سرزمین‌های سرد قابل زندگی شد و شب به زمان اجتماعی تبدیل شد.",
+        "en": "Cold lands became liveable and night became social time."
+      },
+      {
+        "fa": "شواهد قطعی استفاده‌ی منظم جدیدتر از این تاریخ است.",
+        "en": "Firm evidence of habitual use is later than this date."
+      }
+    ]
+  },
+  {
+    "id": "hunt",
+    "name": {
+      "fa": "نیزه و شکار گروهی",
+      "en": "Spears and group hunting"
+    },
+    "time": 0.4,
+    "place": [
+      10.98,
+      52.13
+    ],
+    "major": false,
+    "layers": [
+      {
+        "fa": "برنامه‌ریزی مشترک.",
+        "en": "Planning together."
+      },
+      {
+        "fa": "شکار بزرگ یعنی همکاری، تقسیم و آموزش.",
+        "en": "Big game means cooperation, sharing and teaching."
+      },
+      {
+        "fa": "نیزه‌های چوبی شونینگن حدود ۳۰۰ هزار ساله‌اند.",
+        "en": "The Schöningen wooden spears are about 300k years old."
+      }
+    ]
+  },
+  {
+    "id": "sym",
+    "name": {
+      "fa": "نماد و هنر",
+      "en": "Symbols and art"
+    },
+    "time": 0.1,
+    "place": [
+      21.2,
+      -34.4
+    ],
+    "major": true,
+    "layers": [
+      {
+        "fa": "ایده‌ها بیرون از سر ذخیره شدند.",
+        "en": "Ideas stored outside the head."
+      },
+      {
+        "fa": "گروه‌های بزرگ‌تر با هویت مشترک؛ دانش از نسلی به نسل دیگر انباشته شد.",
+        "en": "Bigger groups with shared identity; knowledge piled up across generations."
+      },
+      {
+        "fa": "زبان فسیل نمی‌شود؛ تاریخش استنتاجی است.",
+        "en": "Language does not fossilise; its timing is inferred."
+      }
+    ]
+  },
+  {
+    "id": "mix",
+    "name": {
+      "fa": "آمیزش گونه‌ها",
+      "en": "Species mixing"
+    },
+    "time": 0.05,
+    "place": [
+      40,
+      34
+    ],
+    "major": false,
+    "layers": [
+      {
+        "fa": "جایگزینی نبود، برخورد و آمیزش بود.",
+        "en": "Not replacement: meeting and mixing."
+      },
+      {
+        "fa": "ژن‌های نئاندرتال و دنیسووا هنوز در ما کار می‌کنند.",
+        "en": "Neanderthal and Denisovan genes still work in us."
+      },
+      {
+        "fa": "سهم هر جمعیت امروزی متفاوت است.",
+        "en": "The share differs between living populations."
+      }
+    ]
+  },
+  {
+    "id": "farm",
+    "name": {
+      "fa": "کشاورزی",
+      "en": "Farming"
+    },
+    "time": 0.012,
+    "place": [
+      38.92,
+      37.22
+    ],
+    "major": true,
+    "layers": [
+      {
+        "fa": "تولید غذا به جای جست‌وجوی آن.",
+        "en": "Producing food instead of finding it."
+      },
+      {
+        "fa": "جمعیت و سکونت‌گاه بزرگ شد؛ بیماری و نابرابری هم.",
+        "en": "Populations and settlements grew; so did disease and inequality."
+      },
+      {
+        "fa": "در چند منطقه مستقل پدید آمد.",
+        "en": "It arose independently in several regions."
+      }
+    ]
+  }
+]

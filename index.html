@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tabar · تبار</title>
+<meta name="description" content="An interactive, layered journey through 7 million years of human evolution.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap">
+<link rel="stylesheet" href="src/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 class="brand"><span data-t="brand"></span><small data-t="sub"></small></h1>
+    <span class="sp"></span>
+    <a class="chip" href="prototype/" data-t="proto"></a>
+    <div class="seg" id="langSeg"><button data-lang="fa">فا</button><button data-lang="en">EN</button></div>
+  </header>
+  <main>
+    <section class="pane" id="skullPane">
+      <canvas id="skull"></canvas>
+      <div class="title" id="skullTitle"></div>
+      <div class="tools"><button class="chip" id="ghostBtn" aria-pressed="false" data-t="ghost"></button><button class="chip" id="viewBtn" data-t="profile"></button></div>
+      <div class="hint" id="hint"></div>
+      <aside id="card" hidden></aside>
+    </section>
+    <nav class="picker" id="picker" aria-label="Species"></nav>
+  </main>
+  <footer>
+    <div class="read">
+      <button class="play" id="play" aria-label="Play"></button>
+      <div><div id="now"></div><div id="alive"></div></div>
+    </div>
+    <div class="rail"><input type="range" id="time" min="0" max="1000" step="1" value="0" aria-label="Time"></div>
+    <div class="ticks" id="ticks"></div>
+    <div class="note" data-t="note"></div>
+  </footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
