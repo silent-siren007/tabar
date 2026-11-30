@@ -15,6 +15,7 @@ python3 -m http.server 8000
 - `src/scale.js` is the non-linear time scale shared by every view.
 - `src/main.js` is the home page, the shared state and the router. `src/pages.js` renders species, moment, site and myth pages.
 - `src/skull.js`, `src/globe.js`, `src/tree.js` are the three live views.
+- `src/lesson-chase.js` is the first lesson; its texts and its model live in that file. `src/sound.js` synthesises every sound with Web Audio (no audio files).
 - `prototype/` is the first single-file UX prototype, kept for reference.
 
 ## Rules

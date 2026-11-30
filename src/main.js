@@ -40,6 +40,7 @@ $('#home').innerHTML = `
   <section class="block"><h2 id="tT"></h2><p class="sub" id="tS"></p><div class="pane" id="treePane"><svg id="tree"></svg></div></section>
   <section class="block"><h2 id="mT"></h2><div class="strip" id="strip"></div></section>
   <section class="block"><h2 id="sT"></h2><div class="strip" id="stories"></div></section>
+  <section class="block"><div class="cta"><div><span class="eyebrow" id="lE"></span><h2 id="lT"></h2><p class="sub" id="lS"></p></div><a class="go" href="#lesson-chase" id="lGo"></a></div></section>
   <section class="block"><div class="cta"><div><span class="eyebrow" id="yE"></span><h2 id="yT"></h2></div><a class="go" href="#myths" id="yGo"></a></div></section>
   <p class="foot" id="foot"></p>
 </div>
@@ -100,6 +101,7 @@ function chrome() {
   $('#hCue').textContent = t('rotate'); $('#hGhost').textContent = t('overlay');
   $('#gT').textContent = t('where'); $('#gS').textContent = t('whereSub'); $('#tT').textContent = t('who'); $('#tS').textContent = t('whoSub'); $('#mT').textContent = t('turning');
   $('#sT').textContent = t('stories'); $('#stories').innerHTML = D.stories.map(x => `<a class="mcard story" href="#${x.link}"><h3>${esc(L(x.title))}</h3><p>${esc(L(x.text))}</p></a>`).join('');
+  $('#lE').textContent = t('lessonE'); $('#lT').textContent = t('lessonT'); $('#lS').textContent = t('lessonS'); $('#lGo').textContent = t('play');
   $('#yE').textContent = t('myths'); $('#yT').textContent = t('mythsTitle'); $('#yGo').textContent = t('play'); $('#foot').textContent = `${t('note')}. ${t('placeholderNote')}`;
   const LC = { routes: '#e0862f', sites: css().accent, ice: '#9fd0e0' };
   $('#legend').innerHTML = Object.keys(S.layers).map(k => `<button class="pill" data-layer="${k}" aria-pressed="${S.layers[k]}"><i style="background:${LC[k]}"></i>${t(k)}</button>`).join('');

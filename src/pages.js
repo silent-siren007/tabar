@@ -2,6 +2,7 @@
 import { TMAX, TMIN, toPos } from './scale.js';
 import { sep, state as lang, L, num, t, fmtT, fmtDur, esc } from './i18n.js';
 import { createSkull } from './skull.js';
+import { renderLesson } from './lesson-chase.js';
 
 const cache = {};
 const load = p => cache[p] || (cache[p] = fetch(`content/${p}.json`).then(r => r.json()));
@@ -214,6 +215,7 @@ function mythsPage(root, api) {
 export function renderPage(root, hash, api) {
   if (skullCanvas && skullCanvas.isConnected) skullCanvas.remove();
   const [kind, ...rest] = hash.split('-'), id = rest.join('-');
+  if (hash === 'lesson-chase') return renderLesson(root, api);
   if (kind === 'sp') return speciesPage(root, id, api);
   if (kind === 'm') return momentPage(root, id, api);
   if (kind === 'site') return sitePage(root, id, api);
