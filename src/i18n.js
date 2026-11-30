@@ -18,6 +18,7 @@ const U = {
   where: ['کجا بودند؟', 'Where were they?'], whereSub: ['روی هر جای خشکی بزن', 'Tap anywhere on land'],
   who: ['چه کسانی هم‌زمان بودند؟', 'Who lived at the same time?'], whoSub: ['روی هر شاخه بزن یا زمان را روی نمودار بکش', 'Tap a branch, or drag time on the chart'],
   together: ['گونه هم‌زمان', 'species alive'], turning: ['لحظه‌های سرنوشت‌ساز', 'Defining moments'], notYet: ['هنوز نرسیده', 'Not yet'],
+  lessonE: ['درس ۱ · با دست خودت امتحان کن', 'Lesson 1 · Try it with your own hands'], lessonT: ['تعقیب طولانی: چطور از حیوانی تندتر از خودت جلو می‌زنی؟', 'The long chase: how do you beat an animal faster than you?'], lessonS: ['با صدا', 'With sound'],
   mythsTitle: ['۱۲ باور رایج. چندتاش درسته؟', '12 common beliefs. How many are true?'], play: ['شروع', 'Play'],
   routes: ['مسیرها', 'Routes'], sites: ['مکان‌ها', 'Sites'], ice: ['یخ (شماتیک)', 'Ice (schematic)'],
   here: ['چه کسانی اینجا بودند؟', 'Who lived here?'], hereNone: ['تا جایی که می‌دانیم، هیچ انسانی به اینجا نرسیده بود.', 'As far as we know, no human had reached here.'], rough: ['محدوده‌ها تقریبی‌اند', 'Ranges are approximate'],
