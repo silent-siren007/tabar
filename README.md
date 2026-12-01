@@ -8,12 +8,12 @@ The identity of this project is how knowledge is presented, not the content itse
 
 Early build with real, referenced content: 24 species, 55 sites, 19 routes, 14 defining moments, 12 misconceptions and 446 references, in Persian and English.
 
-- **Home** is a scroll of live scenes steered by one sticky time rail: a 3D skull that morphs along our lineage, a globe (routes, sites, ranges, "who lived here?"), the lineage chart and the defining moments.
-- **Everything you tap opens its own page.** Species, moment and site pages start visual and short, then go deeper: what was new and what was kept, relatives, fate hypotheses with their support, long-form sections, key fossils, open debates, and references last.
-- **Myth or fact?** is a 12-card game built from the misconceptions.
-- **Lessons** are hands-on: one scene, five steps (meet, try, steer a model, why, check) and a notebook that fills in as you go. The first is *The long chase* (persistence hunting), with synthesised sound. Model numbers are labelled as a model.
+- **The first screen** is one screen on a desktop, with almost no text. A console (the date, who is alive, switches for the globe, play with 1×, 2× and 4×), a stage (the globe), a being (a walking body at scale beside a modern human, with its brain in a lens) and a band (every lineage as a thread; the band is also the time slider). All four redraw together when time moves.
+- **Going deeper** happens only when a click asks for more about one thing. A species, a site, a moment or a spot on land opens a short card in the console. The brain or the body takes the stage with a chart or a line-up. Every card leads to a full page with the long text, the debates and the references. Switching a globe layer, rotating or zooming is not going deeper.
+- **Sources and certainty** stay one hover away: a small mark beside a number shows its references, and a ring shows whether something is direct evidence, inferred or debated.
+- **Myth or fact?** is still in the code at `#myths` but is not linked from the first screen; self-testing is planned as a separate section.
 
-Skull and body shapes are schematic, not reconstructions. Coordinates, route paths and species ranges are approximate.
+Skull, body and brain shapes are schematic, not reconstructions; the neuron dots follow brain volume and are not counts. Coordinates, route paths and species ranges are approximate. The narrow-screen layout is a plain stack for now.
 
 ## Run it
 

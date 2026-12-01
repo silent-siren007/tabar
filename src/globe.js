@@ -1,12 +1,14 @@
 // The globe: routes that grow with time, discovery sites, rough ranges, and a "who lived here?" probe.
 import { geoOrthographic, geoPath, geoGraticule10, geoCircle, geoDistance, geoInterpolate, geoContains } from 'd3-geo';
-import { feature } from 'topojson-client';
+import { feature, mesh } from 'topojson-client';
 import { toPos } from './scale.js';
 import { L } from './i18n.js';
 
-export function createGlobe(canvas, zoomEl, { S, D, onPick, css }) {
+export function createGlobe(canvas, zoomEl, { S, D, onPick, onHover, css }) {
   const ctx = canvas.getContext('2d');
   const land = feature(D.land, D.land.objects.land);
+  // today's country borders, as a finding aid only; off unless asked for
+  const borders = D.borders ? mesh(D.borders, D.borders.objects.countries, (a, b) => a !== b) : null;
   const proj = geoOrthographic().clipAngle(90).precision(.4), path = geoPath(proj, ctx), grat = geoGraticule10();
   const sp = id => D.species.find(s => s.id === id);
   let rot = [-28, -8], rotTarget = null, zoom = 1, zoomT = 1, dirty = true, hit = [], dragged = false;
@@ -34,10 +36,11 @@ export function createGlobe(canvas, zoomEl, { S, D, onPick, css }) {
     const dpr = Math.min(2, window.devicePixelRatio || 1), c = css();
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-    const lvl = detail(); proj.translate([w / 2, h / 2 + 8]).scale(Math.min(w, h) * .43 * zoom).rotate(rot);
+    const lvl = detail(); proj.translate([w / 2, h / 2]).scale(Math.min(w, h) * .43 * zoom).rotate(rot);
     ctx.beginPath(); path({ type: 'Sphere' }); ctx.fillStyle = c.ocean; ctx.fill();
     ctx.beginPath(); path(grat); ctx.strokeStyle = c.grat; ctx.lineWidth = .6; ctx.stroke();
     ctx.beginPath(); path(land); ctx.fillStyle = c.land; ctx.fill();
+    if (S.layers.borders && borders) { ctx.beginPath(); path(borders); ctx.strokeStyle = c.fg; ctx.globalAlpha = .38; ctx.lineWidth = .7; ctx.stroke(); ctx.globalAlpha = 1; }
     hit = [];
     if (S.layers.ice) { ctx.globalAlpha = .8; ctx.fillStyle = c.ice;
       ctx.beginPath(); path(geoCircle().center([0, 90]).radius(iceRadius())()); ctx.fill();
@@ -71,7 +74,10 @@ export function createGlobe(canvas, zoomEl, { S, D, onPick, css }) {
     if (pts.size === 2) { pinch = { d: pdist(), z: zoomT }; drag = null; } else { drag = { x: e.clientX, y: e.clientY, r: rot.slice(), moved: 0 }; rotTarget = null; } });
   canvas.addEventListener('pointermove', e => { if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch && pts.size === 2) { zoomT = clampZ(pinch.z * pdist() / pinch.d); return; }
-    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+    if (!drag) { if (!pts.size && onHover) { const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = null, bd = 14;
+      for (const t of hit) { const d = Math.hypot(t.x - x, t.y - y); if (d < bd) { bd = d; best = t; } }
+      canvas.style.cursor = best ? 'pointer' : ''; onHover(best && best.sel, e.clientX, e.clientY); } return; }
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
     if (drag.moved > 4) { const k = 63 / (proj.scale() || 200); rot = [drag.r[0] + dx * k, Math.max(-70, Math.min(70, drag.r[1] - dy * k))]; dragged = true; dirty = true; } });
   function up(e) { pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
     if (drag && drag.moved <= 4 && e.type === 'pointerup') { const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = null, bd = 22;
@@ -79,6 +85,7 @@ export function createGlobe(canvas, zoomEl, { S, D, onPick, css }) {
       if (best) onPick(best.sel); else { const c = proj.translate(), ll = Math.hypot(x - c[0], y - c[1]) < proj.scale() ? proj.invert([x, y]) : null;
         onPick(ll && geoContains(land, ll) ? { type: 'probe', loc: ll } : null); } }
     drag = null; }
+  canvas.addEventListener('pointerleave', () => onHover && onHover(null));
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoomT = clampZ(zoomT * Math.exp(-e.deltaY * .0015)); }, { passive: false });
   zoomEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) zoomT = clampZ(zoomT * (b.dataset.z === 'in' ? 1.4 : 1 / 1.4)); });

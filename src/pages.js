@@ -2,7 +2,6 @@
 import { TMAX, TMIN, toPos } from './scale.js';
 import { sep, state as lang, L, num, t, fmtT, fmtDur, esc } from './i18n.js';
 import { createSkull } from './skull.js';
-import { renderLesson } from './lesson-chase.js';
 
 const cache = {};
 const load = p => cache[p] || (cache[p] = fetch(`content/${p}.json`).then(r => r.json()));
@@ -66,36 +65,6 @@ function vsPage(root, a, b, api) {
   let front = false; root.querySelector('#pView').onclick = e => { front = !front; skull.view(front ? 'front' : 'profile'); e.currentTarget.textContent = t(front ? 'profile' : 'front'); };
   const ch = () => api.go(`vs-${root.querySelector('#vA').value}-${root.querySelector('#vB').value}`);
   root.querySelector('#vA').onchange = ch; root.querySelector('#vB').onchange = ch;
-}
-
-// ---------- knapping toy for the two tool moments ----------
-function knap(el, mode, c) {
-  const N = 30, ang = i => i / N * Math.PI * 2 - Math.PI / 2;
-  const target = Array.from({ length: N }, (_, i) => { const a = i / N * Math.PI * 2; return 112 * (.3 + .7 * Math.pow(Math.abs(Math.cos(a / 2)), 3)); });
-  let r, n, scars;
-  const init = () => { r = Array.from({ length: N }, (_, i) => 86 + 9 * Math.sin(i * 2.3) + 6 * Math.cos(i * 1.1)); n = 0; scars = []; };
-  const d0 = () => target.reduce((s, v, i) => s + Math.abs((86 + 9 * Math.sin(i * 2.3) + 6 * Math.cos(i * 1.1)) - v), 0);
-  const pt = (i, rr) => [150 + Math.cos(ang(i)) * rr, 150 + Math.sin(ang(i)) * rr];
-  const path = rs => rs.map((v, i) => (i ? 'L' : 'M') + pt(i, v).map(x => x.toFixed(1)).join(' ')).join('') + 'Z';
-  function draw(flake) {
-    const fit = Math.max(0, Math.round((1 - target.reduce((s, v, i) => s + Math.abs(r[i] - v), 0) / d0()) * 100)), ok = mode === 'tools' ? n >= 3 : fit >= 88;
-    el.innerHTML = `<svg viewBox="0 0 300 270" role="img" aria-label="${t('knapT')}">
-      ${mode === 'handaxe' ? `<path d="${path(target)}" fill="none" stroke="${c.accent}" stroke-width="1.5" stroke-dasharray="5 5"/>` : ''}
-      <path d="${path(r)}" fill="${c.mut}" stroke="${c.fg}" stroke-width="2" stroke-linejoin="round"/>
-      ${scars.map(i => { const a = pt(i, r[i]), b = pt(i, r[i] * .55), l = pt(i - 2, r[(i - 2 + N) % N] * .8), q = pt(i + 2, r[(i + 2) % N] * .8); return `<path d="M${l[0]} ${l[1]}Q${b[0]} ${b[1]} ${q[0]} ${q[1]}" fill="none" stroke="${c.fg}" stroke-width="1" opacity=".45"/>`; }).join('')}
-      ${flake || ''}</svg>
-      <div class="msg ${ok ? 'ok' : ''}">${ok ? t(mode === 'tools' ? 'knap1ok' : 'knap2ok') : t(mode === 'tools' ? 'knap1' : 'knap2')}</div>
-      <div class="chips"><span class="pill quiet">${num(n)} ${t('strikes')}${mode === 'handaxe' ? `${sep()}${t('match')} ${num(fit)}٪` : ''}</span><button class="pill" data-reset>${t('reset')}</button></div>`;
-  }
-  el.addEventListener('click', e => {
-    if (e.target.closest('[data-reset]')) { init(); draw(); return; }
-    const svg = e.target.closest('svg'); if (!svg) return; const b = svg.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 300 - 150, y = (e.clientY - b.top) / b.height * 270 - 150;
-    const i = ((Math.round((Math.atan2(y, x) + Math.PI / 2) / (Math.PI * 2) * N) % N) + N) % N, w = [.35, .7, 1, .7, .35], before = pt(i, r[i]);
-    for (let j = -2; j <= 2; j++) { const k = (i + j + N) % N; r[k] = mode === 'tools' ? Math.max(48, r[k] - 15 * w[j + 2]) : r[k] + (target[k] - r[k]) * .85 * w[j + 2]; }
-    n++; scars.push(i); if (scars.length > 14) scars.shift();
-    draw(`<path class="flake" style="--dx:${(Math.cos(ang(i)) * 60).toFixed(0)}px;--dy:${(Math.sin(ang(i)) * 60 + 30).toFixed(0)}px;transform-origin:${before[0]}px ${before[1]}px" d="M${before[0] - 9} ${before[1] - 4}l18 2l-8 10z" fill="${c.mut}" stroke="${c.fg}"/>`);
-  });
-  init(); draw();
 }
 
 // ---------- species ----------
@@ -162,7 +131,6 @@ function momentPage(root, id, api) {
   const { D, spChip } = api, i = D.moments.findIndex(m => m.id === id), m = D.moments[i]; if (!m) return api.go('moments');
   api.seen('m:' + id); const al = D.species.filter(s => m.time <= s.start && m.time >= s.end), pv = D.moments[i - 1], nx = D.moments[i + 1];
   root.innerHTML = `<div class="wrap"><section class="phero"><span class="eyebrow">${fmtT(m.time)}${sep()}${t('certainty')}: ${esc(L(m.certainty))}</span><h1>${esc(L(m.name))}</h1><p class="lead">${esc(L(m.sentence))}</p></section>
-    ${id === 'tools' || id === 'handaxe' ? `<section class="sec"><h2>${t('knapT')}</h2><div class="knap" id="knap"></div></section>` : ''}
     <section class="sec"><h2>${t('ledTo')}</h2><p class="sub">${t('tapChain')}</p><div class="chain">${m.chain.map((x, k) => `<button class="${k === 0 ? 'on' : k === 1 ? 'nextup' : ''}" data-k="${k}">${esc(L(x))}</button>`).join('')}</div></section>
     <div id="mRest" hidden>
       <section class="sec"><h2>${t('why')}</h2><p class="lead" style="font-size:17px;font-weight:400">${esc(L(m.why))}</p></section>
@@ -173,7 +141,6 @@ function momentPage(root, id, api) {
   const reveal = () => { if (shown >= btns.length) root.querySelector('#mRest').hidden = false; };
   btns.forEach(b => b.onclick = () => { if (+b.dataset.k !== shown) return; b.className = 'on'; shown++; if (btns[shown]) btns[shown].className = 'nextup'; reveal(); }); reveal();
   root.querySelector('#mTime').onclick = () => api.setTime(m.time);
-  const kn = root.querySelector('#knap'); if (kn) knap(kn, id, api.css());
 }
 
 // ---------- sites ----------
@@ -188,6 +155,20 @@ async function sitePage(root, id, api) {
   const refs = collect(new Set(), d.text, d.facts, ...d.sections.map(x => x.text));
   root.querySelector('#sMore').innerHTML = `<section class="sec"><div class="facts">${d.facts.map(x => `<div class="fact"><b>${esc(L(x.label))}</b>${esc(L(x))}</div>`).join('')}</div></section>
     <section class="sec"><h2>${t('deeper')}</h2>${details(L(s.name), txt(d.text))}${d.sections.map(x => details(L(x.title), txt(x.text))).join('')}</section>${refsBlock(refs)}`;
+  wireRefs(root);
+}
+
+// ---------- the brain: the last level under the brain plate ----------
+async function brainPage(root, api) {
+  root.innerHTML = `<div class="wrap"><section class="phero"><h1>${t('brainT')}</h1></section><div id="bMore"><p class="sub">${t('loading')}…</p></div></div>`;
+  const B = await load('brain'); if (!root.querySelector('#bMore')) return;
+  const refs = new Set(), note = x => { for (const r of x.refs || []) refs.add(r); return esc(L(x)); };
+  const sec = x => details(L(x.title), x.text.map(p => `<p>${note(p)}</p>`).join('')
+    + (x.fields.length ? `<div class="facts">${x.fields.map(f => `<div class="fact"><b>${esc(L(f.key))}</b>${note(f)}</div>`).join('')}</div>` : '')
+    + (x.items.length ? `<ul>${x.items.map(i => `<li>${i.label ? `<b>${esc(L(i.label))}:</b> ` : ''}${note(i)}</li>`).join('')}</ul>` : '')
+    + x.children.map(sec).join(''));
+  root.querySelector('#bMore').innerHTML = `<section class="sec"><p class="lead" style="font-size:17px;font-weight:400">${B.intro.map(note).join(' ')}</p></section>
+    ${B.sections.map(x => `<section class="sec"><h2>${esc(L(x.title))}</h2>${x.text.map(p => `<p>${note(p)}</p>`).join('')}${x.children.map(sec).join('')}</section>`).join('')}${refsBlock(refs)}`;
   wireRefs(root);
 }
 
@@ -215,12 +196,12 @@ function mythsPage(root, api) {
 export function renderPage(root, hash, api) {
   if (skullCanvas && skullCanvas.isConnected) skullCanvas.remove();
   const [kind, ...rest] = hash.split('-'), id = rest.join('-');
-  if (hash === 'lesson-chase') return renderLesson(root, api);
   if (kind === 'sp') return speciesPage(root, id, api);
   if (kind === 'm') return momentPage(root, id, api);
   if (kind === 'site') return sitePage(root, id, api);
   if (kind === 'vs') return vsPage(root, rest[0], rest[1], api);
   if (hash === 'moments') return momentsIndex(root, api);
+  if (hash === 'brain') return brainPage(root, api);
   if (hash === 'myths') return mythsPage(root, api);
   api.go('home');
 }
