@@ -56,7 +56,11 @@ export function createBand(svg, wrap, { S, D, onPick, setT, css, tip }) {
     for (const m of D.moments) { const x = X(m.time), done = S.T <= m.time, on = S.mo === m.id || (S.sel && S.sel.type === 'm' && S.sel.id === m.id);
       o += `<g class="mk" data-m="${m.id}" transform="translate(${x} 13)"><rect x="-11" y="-12" width="22" height="24" fill="transparent"/><rect x="${on ? -6 : -4.5}" y="${on ? -6 : -4.5}" width="${on ? 12 : 9}" height="${on ? 12 : 9}" transform="rotate(45)" fill="${done ? c.accent : c.bg}" stroke="${done ? c.accent : c.mut}" stroke-width="1.5"/></g>`; }
     o += `<circle class="grip" cx="${px}" cy="${BOT + 9}" r="8" fill="${c.fg}" stroke="${c.accent}" stroke-width="3"/>`;
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H); svg.innerHTML = o;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+    // Redrawing replaces every node, so the branch that held the keyboard focus gets it back.
+    const held = svg.contains(document.activeElement) && document.activeElement.closest('.br');
+    svg.innerHTML = o;
+    if (held) svg.querySelector(`.br[data-br="${held.dataset.br}"]`)?.focus({ preventScroll: true });
     svg.setAttribute('aria-valuetext', fmtT(S.T)); svg.setAttribute('aria-valuenow', Math.round(toPos(S.T) * 1000));
   }
 
