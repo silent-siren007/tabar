@@ -20,7 +20,7 @@ D.tree = [...D.species].sort((a, b) => FAM.indexOf(a.family) - FAM.indexOf(b.fam
 D.sp = id => D.species.find(s => s.id === id);
 D.skullOf = s => ({ cc: s.brain_cc, ...s.skull });
 
-const S = { T: TMAX, sel: null, stage: 'globe', playing: false, speed: 1, layers: { routes: true, sites: true, ice: false, borders: false }, seen: new Set() };
+const S = { T: TMAX, sel: null, open: null, stage: 'globe', playing: false, speed: 1, layers: { routes: true, sites: true, ice: false, borders: false }, seen: new Set() };
 try { JSON.parse(localStorage.getItem('tabar-seen') || '[]').forEach(x => S.seen.add(x)); } catch (e) {}
 const $ = s => document.querySelector(s);
 const alive = s => S.T <= s.start && S.T >= s.end;
@@ -78,7 +78,7 @@ const volText = v => `${L(D.sp(v.species).name)}، ${fmtT(v.time)}: ${L(v.note)}
 // ---------- picking: a click that asks for more about one thing ----------
 function pick(sel) {
   S.sel = sel || null; $('#hint').hidden = true;
-  if (sel && sel.type === 'sp') { const s = D.sp(sel.id); if (!alive(s)) S.T = Math.max(TMIN, s.start - (s.start - s.end) * .3); globe.lookAt(s.home); }
+  if (sel && sel.type === 'sp') { const s = D.sp(sel.id), b = D.branches.find(x => x.species.includes(s.id)); if (b) S.open = b.id; if (!alive(s)) S.T = Math.max(TMIN, s.start - (s.start - s.end) * .3); globe.lookAt(s.home); }
   if (sel && sel.type === 'site') globe.lookAt(D.sites.find(x => x.id === sel.id).place);
   if (sel && sel.type === 'm') S.T = D.moments.find(x => x.id === sel.id).time;
   if (sel && S.playing) { S.playing = false; drawPlay(); }
@@ -167,7 +167,7 @@ $('#speed').addEventListener('click', e => { const b = e.target.closest('[data-s
 $('#layers').addEventListener('click', e => { const b = e.target.closest('[data-layer]'); if (b) { S.layers[b.dataset.layer] = !S.layers[b.dataset.layer]; b.setAttribute('aria-checked', S.layers[b.dataset.layer]); globe.draw(); } });
 $('#toGlobe').addEventListener('click', () => setStage('globe'));
 document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', () => { setLang(lang.lang === 'fa' ? 'en' : 'fa'); chrome(); route(true); }));
-addEventListener('keydown', e => { if (e.key !== 'Escape' || !$('#page').hidden) return; if (S.sel) pick(null); else if (S.stage !== 'globe') setStage('globe'); });
+addEventListener('keydown', e => { if (e.key !== 'Escape' || !$('#page').hidden) return; if (S.sel) pick(null); else if (S.open) { S.open = null; band.draw(); } else if (S.stage !== 'globe') setStage('globe'); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { chrome(); route(true); });
 new ResizeObserver(() => drawBeing()).observe($('#being'));
 

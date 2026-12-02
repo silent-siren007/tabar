@@ -257,11 +257,15 @@ svg text.tick,#bodySvg text{font-family:var(--body);font-size:10px;fill:var(--mu
 .outs .later{opacity:.5}
 .crumb{color:var(--accent);font-size:12px}.crumb:hover{text-decoration:underline}
 
-.band{grid-column:2/4;border-top:1px solid var(--line);padding:2px 6px 0;min-width:0}
+.band{grid-column:2/4;border-top:1px solid var(--line);padding:2px 6px 0;min-width:0;max-height:max(210px,calc(100svh - 590px));overflow-y:auto;scrollbar-width:thin}
+/* an open branch can make the band taller than its share; it then scrolls, so the body and brain keep their room */
 #bandSvg{display:block;width:100%;direction:ltr;cursor:ew-resize;touch-action:none;user-select:none;outline-offset:-2px}
 #bandSvg:focus{outline:none}#bandSvg:focus-visible{outline:2px solid var(--accent)}
-#bandSvg .thread,#bandSvg .mk{cursor:pointer}
-#bandSvg text{font-family:var(--body)}#bandSvg .fam{font-size:10.5px;font-weight:500;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+#bandSvg .thread,#bandSvg .mk,#bandSvg .br{cursor:pointer}
+#bandSvg .br{outline:none}#bandSvg .br:focus-visible .fam{text-decoration:underline}
+#bandSvg .fam{font-size:12.5px;font-weight:700}#bandSvg .fam .n{font-weight:500;opacity:.7}
+#bandSvg .spn{font-size:11px;paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round}
+#bandSvg text{font-family:var(--body)}#bandSvg .fam{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
 
 #tip{position:fixed;z-index:60;max-width:300px;padding:8px 11px;border-radius:10px;background:var(--fg);color:var(--bg);font-size:12.5px;line-height:1.6;pointer-events:none;display:grid;gap:2px;box-shadow:0 6px 22px rgb(0 0 0/.22)}
 #tip b{font-weight:700}#tip b[style]{filter:saturate(1.2) brightness(1.15)}#tip span{opacity:.75;font-variant-numeric:tabular-nums}
