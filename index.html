@@ -10,15 +10,12 @@
 <link rel="stylesheet" href="src/style.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","d3-geo":"https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/+esm","topojson-client":"https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm"}}</script>
 </head>
-<body>
-<header id="bar">
-  <a class="back" id="back" href="#home" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="back"></span></a>
+<body class="at-home">
+<header id="bar" hidden>
+  <a class="back" id="back" href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="back"></span></a>
   <a class="brand" href="#home" data-t="brand"></a>
   <span class="sp"></span>
-  <a class="pill" href="#moments" data-t="moments"></a>
-  <a class="pill" href="#myths" data-t="myths"></a>
-  <span class="pill quiet" id="found"></span>
-  <button class="pill" id="lang"></button>
+  <button class="chipbtn langbtn" type="button"></button>
 </header>
 <main id="home"></main>
 <main id="page" hidden></main>

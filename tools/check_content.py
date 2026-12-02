@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Checks the generated content before it reaches the page. Run: python3 tools/check_content.py
+Exits 1 and lists every problem. No third-party packages."""
+import json, re, sys, pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+C = ROOT / 'content'
+errs = []
+def err(msg): errs.append(msg)
+
+ix = json.loads((C / 'index.json').read_text(encoding='utf8'))
+refs = json.loads((C / 'refs.json').read_text(encoding='utf8'))
+REF_IDS = set(refs) if isinstance(refs, dict) else {r.get('id') for r in refs}
+
+def walk(o, path):
+    """Every {en, fa} text has both languages; every refs list points at known references."""
+    if isinstance(o, dict):
+        if ('en' in o) != ('fa' in o) and set(o) <= {'en', 'fa', 'refs', 'key', 'label', 'title'}:
+            err(f'{path}: only one language')
+        for k in ('en', 'fa'):
+            if k in o and isinstance(o[k], str) and ('en' in o and 'fa' in o) and not o[k].strip() and o['en' if k == 'fa' else 'fa'].strip():
+                err(f'{path}.{k}: empty while the other language has text')
+        if isinstance(o.get('refs'), list):
+            for r in o['refs']:
+                if r not in REF_IDS: err(f'{path}: unknown reference {r!r}')
+        for k, v in o.items(): walk(v, f'{path}.{k}')
+    elif isinstance(o, list):
+        for i, v in enumerate(o): walk(v, f'{path}[{i}]')
+
+walk(ix, 'index')
+for f in sorted((C / 'species').glob('*.json')) + sorted((C / 'sites').glob('*.json')) + [C / 'brain.json']:
+    walk(json.loads(f.read_text(encoding='utf8')), f.relative_to(ROOT).as_posix())
+
+SP = {s['id'] for s in ix['species']}
+for s in ix['species']:
+    if s.get('parent') and s['parent'] not in SP: err(f"species {s['id']}: unknown parent {s['parent']}")
+    if not (0 <= s['end'] <= s['start'] <= 7.5): err(f"species {s['id']}: dates out of range")
+
+# --- what the first screen needs (sprints S1–S3) ---
+AREAS = ['tools', 'fire', 'diet', 'social', 'language', 'symbols', 'culture']
+outs = ix.get('outputs')
+if not isinstance(outs, list) or not outs:
+    err('index.outputs: missing (the brain areas on the first screen need it)')
+else:
+    ids = [o.get('id') for o in outs]
+    if len(set(ids)) != len(ids): err('index.outputs: duplicate ids')
+    if len(outs) != 29: err(f'index.outputs: {len(outs)} items, expected 29')
+    for o in outs:
+        tag = f"outputs.{o.get('id')}"
+        if o.get('area') not in AREAS: err(f'{tag}: unknown area {o.get("area")!r}')
+        if not isinstance(o.get('time'), (int, float)) or not 0 < o['time'] <= 7: err(f'{tag}: bad time')
+        if o.get('certainty') not in ('direct', 'inferred', 'debated'): err(f'{tag}: bad certainty')
+        for k in ('name', 'glance'):
+            if not (o.get(k) or {}).get('en') or not (o.get(k) or {}).get('fa'): err(f'{tag}: {k} missing a language')
+    names = {o['name']['en'] for o in outs if o.get('name')}
+    for m in ix['moments']:
+        for t in m.get('outputs', []):
+            if (t if isinstance(t, str) else t.get('en')) not in names: err(f"moment {m['id']}: output {t!r} not in index.outputs")
+    if isinstance(ix.get('areas'), list):
+        if [a['id'] for a in ix['areas']] != AREAS: err('index.areas: wrong order or ids')
+    else: err('index.areas: missing')
+
+br = ix.get('branches')
+if not isinstance(br, list) or len(br) != 4:
+    err('index.branches: missing or not 4 (the band shows 4 branches first)')
+else:
+    fams = [f for b in br for f in b.get('families', [])]
+    if sorted(fams) != sorted(f['id'] for f in ix['families']): err('index.branches: families not covered exactly once')
+    for b in br:
+        if not b.get('name', {}).get('en') or not b.get('name', {}).get('fa'): err(f"branch {b.get('id')}: name missing a language")
+
+for m in ix['moments']:
+    im = m.get('image')
+    if im is not None and not (im.get('src', '').startswith('https://commons.wikimedia.org/') and im.get('credit') and im.get('caption')):
+        err(f"moment {m['id']}: image without Wikimedia source, credit or caption")
+
+if errs:
+    print(f'{len(errs)} problem(s):'); [print(' -', e) for e in errs[:80]]; sys.exit(1)
+print(f"content ok: {len(ix['species'])} species, {len(ix['sites'])} sites, {len(ix['moments'])} moments, {len(outs)} outputs, {len(REF_IDS)} references")
