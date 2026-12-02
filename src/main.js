@@ -185,4 +185,6 @@ function route(rerender) {
 }
 $('#back').addEventListener('click', e => { if (history.length > 1) { e.preventDefault(); history.back(); } });
 addEventListener('hashchange', () => route(false));
+// Read-only handle for the smoke test in qa/smoke.js; the page itself never uses it.
+window.tabarQA = { S, D, setT, pick, setStage, draw };
 chrome(); route(false);
