@@ -67,10 +67,11 @@ function current() {
     : { near: line.near, sp: line.near, chosen: false, body: line.body, cc: line.body.cc, mass: line.mass };
 }
 
-// The measured brain volume closest to this moment (for a chosen species: closest among its own).
+// The measured brain volume closest to this moment: among the chosen species' own, or else among the species on our line
+// (a side branch such as naledi must not stand as the source for our line's number).
 function volumeNear(cur) {
   let best = null, bd = 9;
-  for (const v of D.brain_volumes) { if (cur.chosen && v.species !== cur.sp.id) continue; const d = Math.abs(toPos(v.time) - toPos(S.T)); if (d < bd) { bd = d; best = v; } }
+  for (const v of D.brain_volumes) { if (cur.chosen ? v.species !== cur.sp.id : !LINE.some(l => l[0] === v.species)) continue; const d = Math.abs(toPos(v.time) - toPos(S.T)); if (d < bd) { bd = d; best = v; } }
   return best;
 }
 const volText = v => `${L(D.sp(v.species).name)}، ${fmtT(v.time)}: ${L(v.note)}`;

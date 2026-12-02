@@ -18,7 +18,7 @@ const full = href => `<a class="go" href="#${href}">${t('fullPage')}</a>`;
 // Next / Back through the fourteen, and one count of who is alive that opens the list.
 export function momentNow(D, i, nAlive) {
   const m = D.moments[i], n = D.moments.length;
-  return `<article class="mnow"><div class="lbl">${t('momentT')} · ${num(i + 1)} / ${num(n)}</div>${thumb(m.image)}
+  return `<article class="mnow"><div class="lbl">${t('momentT')} · ${num(i + 1)} ${t('ofN')} ${num(n)}</div>${thumb(m.image)}
     <h2>${esc(L(m.name))}</h2><p>${esc(L(m.sentence))}</p>
     <div class="mnav"><button type="button" class="chipbtn" data-act="prev"${i ? '' : ' disabled'} aria-label="${t('prevM')}">${t('prevM')}</button>
     <button type="button" class="chipbtn" data-act="why" data-id="${m.id}">${t('whyM')}</button>

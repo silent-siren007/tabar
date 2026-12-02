@@ -287,3 +287,24 @@ svg text.tick,#bodySvg text{font-family:var(--body);font-size:10px;fill:var(--mu
   .console{border-inline-end:0;border-bottom:1px solid var(--line)}.dock{max-height:300px}
   .scene{height:72svh}.being{height:520px}
 }
+/* phone: from far away the first screen is the time, the globe and the moment we are in, without scrolling.
+   The console opens up (display:contents) so its parts can sit around the globe; body, mind and culture,
+   the band and the switches follow below. */
+@media (max-width:640px){
+  #home{display:flex;flex-direction:column}
+  .console{display:contents}
+  .console>*{padding-inline:16px}
+  .c-top{order:1;padding-top:10px}
+  .year{order:2;grid-template-columns:auto 1fr;column-gap:10px;align-items:end;padding-bottom:4px}
+  .year output{font-size:46px;grid-row:1/3}.year span{margin:0;align-self:end}.year b{margin:0;align-self:start}
+  .scene{order:3;height:44svh;min-height:280px}
+  .dock{order:4;max-height:none;overflow:visible;padding-top:12px;padding-bottom:4px;margin-inline:0}
+  .mnow .thumb{display:none}
+  .mnow h2{font-size:19px}
+  .playrow{order:5;border-top:0;padding-top:4px;padding-bottom:12px}
+  .being{order:6;height:610px;border-top:1px solid var(--line)}
+  .band{order:7;max-height:none;overflow:visible}
+  .layers{order:8;padding-block:12px 20px;border-top:1px solid var(--line)}
+  .hint{display:none}
+  .src{width:24px;height:24px}
+}
