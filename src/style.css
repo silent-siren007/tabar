@@ -286,6 +286,7 @@ svg text.tick,#bodySvg text{font-family:var(--body);font-size:10px;fill:var(--mu
   #home{display:block;height:auto}
   .console{border-inline-end:0;border-bottom:1px solid var(--line)}.dock{max-height:300px}
   .scene{height:72svh}.being{height:520px}
+  .band{max-height:none;overflow:visible}
 }
 /* phone: from far away the first screen is the time, the globe and the moment we are in, without scrolling.
    The console opens up (display:contents) so its parts can sit around the globe; body, mind and culture,

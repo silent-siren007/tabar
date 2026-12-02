@@ -97,7 +97,7 @@ const plates = createPlates($('#plates'), { S, D, css, onPick: pick, setT, tip, 
 const lens = $('#lens'), lctx = lens.getContext('2d');
 function drawBeing() {
   const el = $('#being'), W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
-  const c = css(), cur = current(), ground = H - $('#areas').offsetHeight - 34, k = Math.max(.7, Math.min(1.6, (ground - 200) / 192));
+  drawAreas(); const c = css(), cur = current(), ground = H - $('#areas').offsetHeight - 34, k = Math.max(.7, Math.min(1.6, (ground - 200) / 192));
   let o = `<line x1="14" x2="${W - 14}" y1="${ground}" y2="${ground}" stroke="${c.line}"/>`;
   for (const cm of [50, 100, 150]) o += `<line x1="14" x2="${W - 14}" y1="${ground - cm * k}" y2="${ground - cm * k}" stroke="${c.line}" stroke-dasharray="2 6"/><text x="${W - 14}" y="${ground - cm * k - 4}" text-anchor="end">${num(cm)}${cm === 150 ? ' cm' : ''}</text>`;
   const ghost = silhouette(bodyOf(D.sp('sapiens')), { x: W * .27, ground, k, color: c.fg, ghost: true }), fig = silhouette(cur.body, { x: W * .62, ground, k, color: cur.sp.color });
@@ -142,7 +142,8 @@ let dockKey = null;
 function drawDock() {
   const live = !S.sel && S.stage === 'globe', list = live ? D.species.filter(alive) : null, cur = current(), mi = momentIdx();
   S.mo = D.moments[mi].id;
-  const key = live ? `a:${mi}:${list.length}` : S.sel ? `${S.sel.type}:${S.sel.id || S.sel.loc}` + (S.sel.type === 'probe' ? Math.round(toPos(S.T) * 200) : '') : `${S.stage}:${Math.round(cur.cc / 10)}:${cur.sp.id}:${D.brain_volumes.indexOf(volumeNear(cur))}`;
+  const key = live ? `a:${mi}:${list.length}` : S.sel ? `${S.sel.type}:${S.sel.id || S.sel.loc}` + (S.sel.type === 'probe' ? Math.round(toPos(S.T) * 200) : '')
+    + (S.sel.type === 'alive' ? D.species.filter(alive).map(s => s.id).join() : '') + (S.sel.type === 'area' ? ':' + D.outputs.filter(o => S.T <= o.time).length : '') : `${S.stage}:${Math.round(cur.cc / 10)}:${cur.sp.id}:${D.brain_volumes.indexOf(volumeNear(cur))}`;
   if (key === dockKey) return; dockKey = key;
   $('#dock').innerHTML = live ? momentNow(D, mi, list.length) : card(S.sel, { D, S, who: globe.who, cc: cur.cc, volume: volumeNear(cur), cur });
 }
