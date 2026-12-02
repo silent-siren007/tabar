@@ -8,7 +8,7 @@ import { createBand } from './band.js';
 import { createPlates } from './plates.js';
 import { drawBrain, CC_MODERN } from './brain.js';
 import { silhouette, bodyOf, mixBody } from './figure.js';
-import { aliveList, card, srcMark } from './cards.js';
+import { aliveList, card, srcMark, momentNow } from './cards.js';
 import { tip } from './tip.js';
 import { renderPage } from './pages.js';
 
@@ -20,7 +20,7 @@ D.tree = [...D.species].sort((a, b) => FAM.indexOf(a.family) - FAM.indexOf(b.fam
 D.sp = id => D.species.find(s => s.id === id);
 D.skullOf = s => ({ cc: s.brain_cc, ...s.skull });
 
-const S = { T: TMAX, sel: null, open: null, stage: 'globe', playing: false, speed: 1, layers: { routes: true, sites: true, ice: false, borders: false }, seen: new Set() };
+const S = { T: TMAX, sel: null, open: null, mo: null, showLayers: false, stage: 'globe', playing: false, speed: 1, layers: { routes: true, sites: true, ice: false, borders: false }, seen: new Set() };
 try { JSON.parse(localStorage.getItem('tabar-seen') || '[]').forEach(x => S.seen.add(x)); } catch (e) {}
 const $ = s => document.querySelector(s);
 const alive = s => S.T <= s.start && S.T >= s.end;
@@ -130,15 +130,24 @@ lens.addEventListener('click', () => setStage(S.stage === 'brain' ? 'globe' : 'b
 $('#bodySvg').addEventListener('click', e => { if (e.target.closest('.figs')) setStage(S.stage === 'body' ? 'globe' : 'body'); });
 $('#being').addEventListener('click', e => { const b = e.target.closest('[data-act="sp"]'); if (b) pick({ type: 'sp', id: b.dataset.id }); });
 
-// ---------- the dock: who is alive, or the card for what was picked ----------
+// ---------- the dock: the defining moment we are in, or the card for what was picked ----------
+// The moment we are in is the last one time has passed. Next and Back step through the fourteen and move time.
+const momentIdx = () => { let i = 0; D.moments.forEach((m, k) => { if (S.T <= m.time + 1e-9) i = k; }); return i; };
+function stepMoment(d) { const i = momentIdx() + d; if (i < 0 || i >= D.moments.length) return; const m = D.moments[i];
+  S.sel = null; if (S.playing) { S.playing = false; drawPlay(); } $('#hint').hidden = true; S.T = m.time;
+  const focus = m.sentence && D.sites.find(s => PICT[m.id] === s.id); if (focus) globe.lookAt(focus.place); dockKey = null; draw(); }
+const PICT = { bipedal: 'laetoli', tools: 'lomekwi', 'first-exit': 'dmanisi', sapiens: 'jebel-irhoud', symbols: 'blombos-cave', 'last-exit': 'kaldar-cave', alone: 'hohlenstein-stadel', americas: 'white-sands', monuments: 'gobekli-tepe' };
 let dockKey = null;
 function drawDock() {
-  const live = !S.sel && S.stage === 'globe', list = live ? D.species.filter(alive) : null, cur = current();
-  const key = live ? 'a:' + list.map(s => s.id).join() : S.sel ? `${S.sel.type}:${S.sel.id || S.sel.loc}` + (S.sel.type === 'probe' ? Math.round(toPos(S.T) * 200) : '') : `${S.stage}:${Math.round(cur.cc / 10)}:${cur.sp.id}:${D.brain_volumes.indexOf(volumeNear(cur))}`;
+  const live = !S.sel && S.stage === 'globe', list = live ? D.species.filter(alive) : null, cur = current(), mi = momentIdx();
+  S.mo = D.moments[mi].id;
+  const key = live ? `a:${mi}:${list.length}` : S.sel ? `${S.sel.type}:${S.sel.id || S.sel.loc}` + (S.sel.type === 'probe' ? Math.round(toPos(S.T) * 200) : '') : `${S.stage}:${Math.round(cur.cc / 10)}:${cur.sp.id}:${D.brain_volumes.indexOf(volumeNear(cur))}`;
   if (key === dockKey) return; dockKey = key;
-  $('#dock').innerHTML = live ? aliveList(D, list) : card(S.sel, { D, S, who: globe.who, cc: cur.cc, volume: volumeNear(cur), cur });
+  $('#dock').innerHTML = live ? momentNow(D, mi, list.length) : card(S.sel, { D, S, who: globe.who, cc: cur.cc, volume: volumeNear(cur), cur });
 }
 $('#dock').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act; if (a === 'next' || a === 'prev') return stepMoment(a === 'next' ? 1 : -1);
+  if (a === 'alive') return pick({ type: 'alive' }); if (a === 'why') return pick({ type: 'm', id: b.dataset.id });
   if (b.dataset.act === 'sp') pick({ type: 'sp', id: b.dataset.id }); else if (b.dataset.act === 'out') pick({ type: 'out', id: b.dataset.id }); else if (b.dataset.act === 'area') pick({ type: 'area', id: b.dataset.id }); else if (S.sel) pick(null); else setStage('globe'); });
 
 function draw() {
@@ -156,7 +165,7 @@ function chrome() {
   cssCache = null; document.documentElement.lang = lang.lang; document.documentElement.dir = lang.lang === 'fa' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   document.querySelectorAll('.langbtn').forEach(b => b.textContent = lang.lang === 'fa' ? 'English' : 'فارسی');
-  $('#layers').innerHTML = `<div class="lbl">${t('layersT')}</div>` + Object.keys(S.layers).map(k => `<button class="sw" type="button" role="switch" aria-checked="${S.layers[k]}" data-layer="${k}" data-tip="${esc(t('tip_' + k))}"><svg viewBox="0 0 16 16" aria-hidden="true">${GLYPH[k]}</svg><span>${t(k)}</span><i></i></button>`).join('');
+  $('#layers').innerHTML = `<button type="button" class="chipbtn laytog" aria-expanded="${S.showLayers}">${t('layersT')} <span>${num(Object.values(S.layers).filter(Boolean).length)}/${num(Object.keys(S.layers).length)}</span></button>` + (S.showLayers ? '' : '<!--') + Object.keys(S.layers).map(k => `<button class="sw" type="button" role="switch" aria-checked="${S.layers[k]}" data-layer="${k}" data-tip="${esc(t('tip_' + k))}"><svg viewBox="0 0 16 16" aria-hidden="true">${GLYPH[k]}</svg><span>${t(k)}</span><i></i></button>`).join('') + (S.showLayers ? '' : '-->');
   $('#speed').setAttribute('aria-label', t('speed')); $('#speed').innerHTML = [1, 2, 4].map(v => `<button type="button" data-s="${v}" aria-pressed="${S.speed === v}">${num(v)}×</button>`).join('');
   $('#toGlobe').textContent = t('backGlobe'); $('#lens').dataset.tip = t('openBrain'); $('#bandSvg').setAttribute('aria-label', t('time'));
   $('#zoom').children[0].setAttribute('aria-label', t('zoomIn')); $('#zoom').children[1].setAttribute('aria-label', t('zoomOut'));
@@ -164,7 +173,7 @@ function chrome() {
 }
 $('#play').addEventListener('click', () => { $('#hint').hidden = true; S.playing = !S.playing; if (S.playing) { globe.resetFollow(); if (toPos(S.T) > .995) S.T = TMAX; } drawPlay(); draw(); });
 $('#speed').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) { S.speed = +b.dataset.s; chrome(); } });
-$('#layers').addEventListener('click', e => { const b = e.target.closest('[data-layer]'); if (b) { S.layers[b.dataset.layer] = !S.layers[b.dataset.layer]; b.setAttribute('aria-checked', S.layers[b.dataset.layer]); globe.draw(); } });
+$('#layers').addEventListener('click', e => { if (e.target.closest('.laytog')) { S.showLayers = !S.showLayers; chrome(); return; } const b = e.target.closest('[data-layer]'); if (b) { S.layers[b.dataset.layer] = !S.layers[b.dataset.layer]; b.setAttribute('aria-checked', S.layers[b.dataset.layer]); globe.draw(); } });
 $('#toGlobe').addEventListener('click', () => setStage('globe'));
 document.querySelectorAll('.langbtn').forEach(b => b.addEventListener('click', () => { setLang(lang.lang === 'fa' ? 'en' : 'fa'); chrome(); route(true); }));
 addEventListener('keydown', e => { if (e.key !== 'Escape' || !$('#page').hidden) return; if (S.sel) pick(null); else if (S.open) { S.open = null; band.draw(); } else if (S.stage !== 'globe') setStage('globe'); });

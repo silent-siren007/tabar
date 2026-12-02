@@ -14,6 +14,17 @@ const thumb = im => im ? `<figure class="thumb"><img src="${esc(im.src)}?width=5
 const spBtn = s => `<button class="pick" type="button" data-act="sp" data-id="${s.id}"><i style="background:${s.color}"></i>${esc(L(s.name))}</button>`;
 const full = href => `<a class="go" href="#${href}">${t('fullPage')}</a>`;
 
+// With nothing picked: the defining moment we are in (picture, one sentence), a way one level down,
+// Next / Back through the fourteen, and one count of who is alive that opens the list.
+export function momentNow(D, i, nAlive) {
+  const m = D.moments[i], n = D.moments.length;
+  return `<article class="mnow"><div class="lbl">${t('momentT')} · ${num(i + 1)} / ${num(n)}</div>${thumb(m.image)}
+    <h2>${esc(L(m.name))}</h2><p>${esc(L(m.sentence))}</p>
+    <div class="mnav"><button type="button" class="chipbtn" data-act="prev"${i ? '' : ' disabled'} aria-label="${t('prevM')}">${t('prevM')}</button>
+    <button type="button" class="chipbtn" data-act="why" data-id="${m.id}">${t('whyM')}</button>
+    <button type="button" class="chipbtn" data-act="next"${i < n - 1 ? '' : ' disabled'} aria-label="${t('nextM')}">${t('nextM')}</button></div>
+    <button type="button" class="alivec" data-act="alive"><b>${num(nAlive)}</b> ${t('aliveCount')}</button></article>`;
+}
 export function aliveList(D, list) {
   return `<div class="lbl">${t('aliveNow')}</div>` + (list.length ? `<div class="rows">${list.map(spBtn).join('')}</div>` : `<p class="hush">${t('nobody')}</p>`);
 }
@@ -31,10 +42,13 @@ export function card(sel, { D, S, who, cc, volume, cur }) {
       <h2>${esc(L(s.name))}</h2><div>${cert(s.dating, t('d_' + s.dating))}</div>${thumb(s.images[0])}
       <p>${esc(L(s.glance))}</p><div class="rows">${s.species.map(id => spBtn(D.sp(id))).join('')}</div>
       <div class="brief-f">${full('site-' + s.id)}</div></article>`; }
+  if (sel && sel.type === 'alive') { const list = D.species.filter(s => S.T <= s.start && S.T >= s.end);
+    return `<article class="brief">${head('')}${aliveList(D, list)}</article>`; }
   if (sel && sel.type === 'm') { const m = D.moments.find(x => x.id === sel.id);
     return `<article class="brief">${head(fmtT(m.time))}
       <h2>${esc(L(m.name))}</h2><div>${cert(m.certainty.en, L(m.certainty))}</div>
-      <p>${esc(L(m.sentence))}</p><ol class="steps">${m.chain.map(x => `<li>${esc(L(x))}</li>`).join('')}</ol>
+      <ol class="steps">${m.chain.map(x => `<li>${esc(L(x))}</li>`).join('')}</ol>
+      ${m.why ? `<p>${esc(L(m.why))}</p>` : ''}${m.sure ? `<p class="hush">${esc(L(m.sure))}</p>` : ''}
       <div class="brief-f">${full('m-' + m.id)}</div></article>`; }
   if (sel && sel.type === 'probe') { const list = who(sel.loc);
     return `<article class="brief">${head('')}<h2>${t('here')}</h2>` + (list.length ? `<div class="rows wide">${list.map(x => { const a = toPos(x.from) * 100, b = toPos(Math.max(x.s.end, TMIN)) * 100;
