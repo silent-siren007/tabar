@@ -47,7 +47,8 @@ $('#home').innerHTML = `
 </section>
 <section class="being" id="being">
   <svg id="bodySvg"></svg><canvas id="lens"></canvas>
-  <div class="who" id="bWho"></div><div class="stats" id="bStats"></div>
+  <div class="who" id="bWho"></div>
+  <div class="areas" id="areas"></div>
 </section>
 <section class="band" id="band"><svg id="bandSvg" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="1000"></svg></section>`;
 
@@ -95,7 +96,7 @@ const plates = createPlates($('#plates'), { S, D, css, onPick: pick, setT, tip, 
 const lens = $('#lens'), lctx = lens.getContext('2d');
 function drawBeing() {
   const el = $('#being'), W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
-  const c = css(), cur = current(), ground = H - 92, k = Math.max(.7, Math.min(1.6, (ground - 200) / 192));
+  const c = css(), cur = current(), ground = H - $('#areas').offsetHeight - 34, k = Math.max(.7, Math.min(1.6, (ground - 200) / 192));
   let o = `<line x1="14" x2="${W - 14}" y1="${ground}" y2="${ground}" stroke="${c.line}"/>`;
   for (const cm of [50, 100, 150]) o += `<line x1="14" x2="${W - 14}" y1="${ground - cm * k}" y2="${ground - cm * k}" stroke="${c.line}" stroke-dasharray="2 6"/><text x="${W - 14}" y="${ground - cm * k - 4}" text-anchor="end">${num(cm)}${cm === 150 ? ' cm' : ''}</text>`;
   const ghost = silhouette(bodyOf(D.sp('sapiens')), { x: W * .27, ground, k, color: c.fg, ghost: true }), fig = silhouette(cur.body, { x: W * .62, ground, k, color: cur.sp.color });
@@ -111,11 +112,20 @@ function drawBeing() {
 
   const s = cur.sp, v = volumeNear(cur), fam = D.families.find(f => f.id === s.family);
   $('#bWho').innerHTML = `<small>${cur.chosen ? esc(L(fam.name)) : t('line')}</small><button type="button" class="name" data-act="sp" data-id="${s.id}" style="color:${s.color}">${esc(L(s.name))}</button>
-    <div class="cc"><b>${num(Math.round(cur.cc / 10) * 10)}</b> cc ${v ? srcMark(volText(v), v.refs) : ''}</div><small>${num(Math.round(cur.cc / CC_MODERN * 100))}٪ ${t('ofModern')}</small>`;
-  const est = s.height_estimated ? `<span class="src" data-tip="${t('estimated')}" tabindex="0">≈</span>` : '';
-  $('#bStats').innerHTML = `<div><small>${t('height')}</small><b>${num(Math.round(cur.body.h))}</b><span>cm</span>${est}</div>
-    <div><small>${t('mass')}</small>${cur.mass ? `<b>${cur.mass[0] === cur.mass[1] || !cur.chosen ? num(Math.round((cur.mass[0] + cur.mass[1]) / 2)) : `${num(cur.mass[0])} ${t('to')} ${num(cur.mass[1])}`}</b><span>${t('kg')}</span>` : `<b>—</b><span class="src" data-tip="${t('noData')}" tabindex="0">؟</span>`}</div>`;
+    <div class="cc"><b>${num(Math.round(cur.cc / 10) * 10)}</b> cc ${v ? srcMark(volText(v), v.refs) : ''}</div>`;
+  drawAreas();
 }
+// Under the body: what minds made, in seven areas. One dot per known output; a dot fills once time has reached it.
+// A click on an area lists its outputs in the console; a click on an output opens its short card there.
+let areasKey = null;
+function drawAreas() {
+  const sel = S.sel && S.sel.type === 'area' ? S.sel.id : S.sel && S.sel.type === 'out' ? D.outputs.find(o => o.id === S.sel.id).area : null;
+  const key = D.outputs.filter(o => S.T <= o.time).length + ':' + sel + ':' + lang.lang;
+  if (key === areasKey) return; areasKey = key;
+  $('#areas').innerHTML = `<div class="lbl">${t('areasT')}</div>` + D.areas.map(a => { const os = D.outputs.filter(o => o.area === a.id).sort((x, y) => y.time - x.time), n = os.filter(o => S.T <= o.time).length;
+    return `<button type="button" class="area${sel === a.id ? ' on' : ''}${n ? '' : ' none'}" data-area="${a.id}" aria-label="${esc(L(a.name))}: ${num(n)} / ${num(os.length)}"><span>${esc(L(a.name))}</span><span class="pips" aria-hidden="true">${os.map(o => `<i class="${S.T <= o.time ? 'got' : ''}"></i>`).join('')}</span></button>`; }).join('');
+}
+$('#areas').addEventListener('click', e => { const b = e.target.closest('[data-area]'); if (b) pick(S.sel && S.sel.type === 'area' && S.sel.id === b.dataset.area ? null : { type: 'area', id: b.dataset.area }); });
 lens.addEventListener('click', () => setStage(S.stage === 'brain' ? 'globe' : 'brain'));
 $('#bodySvg').addEventListener('click', e => { if (e.target.closest('.figs')) setStage(S.stage === 'body' ? 'globe' : 'body'); });
 $('#being').addEventListener('click', e => { const b = e.target.closest('[data-act="sp"]'); if (b) pick({ type: 'sp', id: b.dataset.id }); });
@@ -126,10 +136,10 @@ function drawDock() {
   const live = !S.sel && S.stage === 'globe', list = live ? D.species.filter(alive) : null, cur = current();
   const key = live ? 'a:' + list.map(s => s.id).join() : S.sel ? `${S.sel.type}:${S.sel.id || S.sel.loc}` + (S.sel.type === 'probe' ? Math.round(toPos(S.T) * 200) : '') : `${S.stage}:${Math.round(cur.cc / 10)}:${cur.sp.id}:${D.brain_volumes.indexOf(volumeNear(cur))}`;
   if (key === dockKey) return; dockKey = key;
-  $('#dock').innerHTML = live ? aliveList(D, list) : card(S.sel, { D, S, who: globe.who, cc: cur.cc, volume: volumeNear(cur) });
+  $('#dock').innerHTML = live ? aliveList(D, list) : card(S.sel, { D, S, who: globe.who, cc: cur.cc, volume: volumeNear(cur), cur });
 }
 $('#dock').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return;
-  if (b.dataset.act === 'sp') pick({ type: 'sp', id: b.dataset.id }); else if (S.sel) pick(null); else setStage('globe'); });
+  if (b.dataset.act === 'sp') pick({ type: 'sp', id: b.dataset.id }); else if (b.dataset.act === 'out') pick({ type: 'out', id: b.dataset.id }); else if (b.dataset.act === 'area') pick({ type: 'area', id: b.dataset.id }); else if (S.sel) pick(null); else setStage('globe'); });
 
 function draw() {
   const [n, unit] = yearParts(S.T), ch = D.chapters.find(x => S.T <= x.span[0] && S.T >= x.span[1]) || D.chapters[D.chapters.length - 1];
@@ -150,7 +160,7 @@ function chrome() {
   $('#speed').setAttribute('aria-label', t('speed')); $('#speed').innerHTML = [1, 2, 4].map(v => `<button type="button" data-s="${v}" aria-pressed="${S.speed === v}">${num(v)}×</button>`).join('');
   $('#toGlobe').textContent = t('backGlobe'); $('#lens').dataset.tip = t('openBrain'); $('#bandSvg').setAttribute('aria-label', t('time'));
   $('#zoom').children[0].setAttribute('aria-label', t('zoomIn')); $('#zoom').children[1].setAttribute('aria-label', t('zoomOut'));
-  dockKey = null; drawPlay(); draw();
+  dockKey = null; areasKey = null; drawPlay(); draw();
 }
 $('#play').addEventListener('click', () => { $('#hint').hidden = true; S.playing = !S.playing; if (S.playing) { globe.resetFollow(); if (toPos(S.T) > .995) S.T = TMAX; } drawPlay(); draw(); });
 $('#speed').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) { S.speed = +b.dataset.s; chrome(); } });

@@ -18,7 +18,7 @@ export function aliveList(D, list) {
   return `<div class="lbl">${t('aliveNow')}</div>` + (list.length ? `<div class="rows">${list.map(spBtn).join('')}</div>` : `<p class="hush">${t('nobody')}</p>`);
 }
 
-export function card(sel, { D, S, who, cc, volume }) {
+export function card(sel, { D, S, who, cc, volume, cur }) {
   if (sel && sel.type === 'sp') { const s = D.sp(sel.id), f = D.families.find(x => x.id === s.family);
     return `<article class="brief">${head(`<i class="dot" style="background:${s.color}"></i>${esc(L(f.name))}`)}
       <h2 style="color:${s.color}">${esc(L(s.name))}</h2>${s.latin && L(s.name) !== s.latin ? `<div class="latin">${esc(s.latin)}</div>` : ''}
@@ -44,6 +44,19 @@ export function card(sel, { D, S, who, cc, volume }) {
       <div class="bignum"><b>${num(Math.round(cc / 10) * 10)}</b> cc<small>${num(Math.round(cc / CC_MODERN * 100))}٪ ${t('ofModern')}</small></div>
       ${volume ? `<div class="near"><small>${t('nearest')}</small><b style="color:${D.sp(volume.species).color}">${esc(L(D.sp(volume.species).name))}</b><span>${fmtT(volume.time)}</span><p>${esc(L(volume.note))} ${srcMark(t('refs'), volume.refs)}</p></div>` : ''}
       <p class="hush">${t('neuronsNote')}</p><div class="brief-f">${full('brain')}</div></article>`;
-  if (S.stage === 'body') return `<article class="brief">${head('')}<h2>${t('bodyT')}</h2><p class="hush">${t('bodyNote')}</p></article>`;
+  if (sel && sel.type === 'area') { const a = D.areas.find(x => x.id === sel.id), os = D.outputs.filter(o => o.area === a.id).sort((x, y) => y.time - x.time);
+    return `<article class="brief">${head(t('areasT'))}<h2>${esc(L(a.name))}</h2>
+      <div class="rows outs">${os.map(o => `<button class="pick${S.T <= o.time ? '' : ' later'}" type="button" data-act="out" data-id="${o.id}"><span class="when">${fmtT(o.time)}</span><b>${esc(L(o.name))}</b>${cert(o.certainty_label.en, L(o.certainty_label))}</button>`).join('')}</div></article>`; }
+  if (sel && sel.type === 'out') { const o = D.outputs.find(x => x.id === sel.id), a = D.areas.find(x => x.id === o.area);
+    return `<article class="brief">${head(`<button type="button" class="crumb" data-act="area" data-id="${a.id}">${esc(L(a.name))}</button>${sep()}${fmtT(o.time)}`)}
+      <h2>${esc(L(o.name))}</h2><div>${cert(o.certainty_label.en, L(o.certainty_label))}</div>
+      ${o.glance ? `<p>${esc(L(o.glance))} ${o.refs.length ? srcMark(t('refs'), o.refs) : ''}</p>` : ''}
+      ${o.species ? `<ul class="outline"><li><b>${t('who2')}</b>${esc(L(o.species))}</li></ul>` : ''}
+      <div class="brief-f">${full('brain')}</div></article>`; }
+  if (S.stage === 'body') { const c = cur, s = c && c.sp;
+    const mass = c && c.mass ? (c.mass[0] === c.mass[1] || !c.chosen ? num(Math.round((c.mass[0] + c.mass[1]) / 2)) : `${num(c.mass[0])} ${t('to')} ${num(c.mass[1])}`) : '—';
+    return `<article class="brief">${head('')}<h2>${t('bodyT')}</h2>
+      ${c ? `<div class="stats2"><div><small>${t('height')}</small><b>${num(Math.round(c.body.h))}</b><span>cm${s.height_estimated ? ' ≈' : ''}</span></div><div><small>${t('mass')}</small><b>${mass}</b><span>${c.mass ? t('kg') : t('noData')}</span></div></div>` : ''}
+      <p class="hush">${t('bodyNote')}</p></article>`; }
   return '';
 }
