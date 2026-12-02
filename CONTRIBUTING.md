@@ -8,6 +8,19 @@ No build step. Serve the folder and open it:
 python3 -m http.server 8000
 ```
 
+## Check it
+
+After `tools/build_content.py`, run these two in order:
+
+```bash
+python3 tools/derive_first_screen.py
+python3 tools/check_content.py
+```
+
+- `tools/derive_first_screen.py` adds outputs, areas, branches and moment pictures to `content/index.json`; a fresh build does not have them.
+- `tools/check_content.py` also runs in the Pages build, and a failure blocks the deploy.
+- `qa/smoke.js` is the browser smoke test. Clear `localStorage` and load the page fresh, then run `await (0,eval)(await fetch('/qa/smoke.js',{cache:'reload'}).then(r=>r.text()))` in the console. Run it once per colour scheme (the app follows `prefers-color-scheme`); `ok` must be true.
+
 ## Where things live
 
 - `content/` is generated. `content/index.json` holds the summaries every view needs; `content/species/*.json` and `content/sites/*.json` hold the long texts and load when a page opens; `content/refs.json` holds the reference list.

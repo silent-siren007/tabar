@@ -143,7 +143,7 @@ function drawDock() {
   const live = !S.sel && S.stage === 'globe', list = live ? D.species.filter(alive) : null, cur = current(), mi = momentIdx();
   S.mo = D.moments[mi].id;
   const key = live ? `a:${mi}:${list.length}` : S.sel ? `${S.sel.type}:${S.sel.id || S.sel.loc}` + (S.sel.type === 'probe' ? Math.round(toPos(S.T) * 200) : '')
-    + (S.sel.type === 'alive' ? D.species.filter(alive).map(s => s.id).join() : '') + (S.sel.type === 'area' ? ':' + D.outputs.filter(o => S.T <= o.time).length : '') : `${S.stage}:${Math.round(cur.cc / 10)}:${cur.sp.id}:${D.brain_volumes.indexOf(volumeNear(cur))}`;
+    + (S.sel.type === 'alive' ? D.species.filter(alive).map(s => s.id).join() : '') + (S.sel.type === 'area' ? ':' + D.outputs.filter(o => S.T <= o.time).length : '') : `${S.stage}:${Math.round(cur.cc / 10)}:${cur.sp.id}:${D.brain_volumes.indexOf(volumeNear(cur))}` + (S.stage === 'body' ? `:${Math.round(cur.body.h)}:${cur.mass && Math.round((cur.mass[0] + cur.mass[1]) / 2)}:${cur.chosen}` : '');
   if (key === dockKey) return; dockKey = key;
   $('#dock').innerHTML = live ? momentNow(D, mi, list.length) : card(S.sel, { D, S, who: globe.who, cc: cur.cc, volume: volumeNear(cur), cur });
 }
