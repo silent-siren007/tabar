@@ -116,7 +116,7 @@ $('#tray').addEventListener('click', e => { const b = e.target.closest('button')
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-main]'); if (b) keepFocus('#tabs', `#tabs [data-main="${b.dataset.main}"]`, () => api.main(b.dataset.main)); });
 $('#lang').addEventListener('click', () => { setLang(lang.lang === 'fa' ? 'en' : 'fa'); chrome(); mark(); });
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('select')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   const m = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (m) { e.preventDefault(); api.main(PANES[m[1] - 1].id); }
   else if (e.key === 'Escape' && S.pick) api.pick(null);
 });

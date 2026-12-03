@@ -92,7 +92,7 @@ function fakeAudio() {
   class Ctx { constructor() { all.ctx = this; this.currentTime = 0; this.sampleRate = 8000; this.state = 'running'; this.destination = node(); }
     createGain() { const n = node(); if (all.broken) throw new Error('broken'); all.gains.push(n); if (!all.master) all.master = n; return n; } createAnalyser() { return node({ getFloatTimeDomainData(b) { b.fill(all.master.gain.value); } }); }
     createConvolver() { return node(); } createBiquadFilter() { return node(); } createDynamicsCompressor() { return node(); } createOscillator() { return source(); } createBufferSource() { return source(); }
-    createBuffer(k, n) { const d = new Float32Array(n); return { numberOfChannels: k, getChannelData: () => d }; } resume() { this.state = 'running'; return Promise.resolve(); } suspend() { this.state = 'suspended'; return Promise.resolve(); } close() { this.state = 'closed'; return Promise.resolve(); } }
+    createBuffer(k, n) { const d = new Float32Array(n); return { numberOfChannels: k, getChannelData: () => d }; } resume() { if (this.state === 'closed') return Promise.reject(new Error('closed')); return new Promise(r => { all.granted = () => { this.state = 'running'; r(); }; if (!all.refuse) queueMicrotask(all.granted); }); } suspend() { if (this.state === 'closed') return Promise.reject(new Error('closed')); this.state = 'suspended'; return Promise.resolve(); } close() { this.state = 'closed'; return Promise.resolve(); } }
   return { Ctx, all };
 }
 function scene(t, kind = 'flute', T = 1.85) {
@@ -107,10 +107,11 @@ test('sound: off until asked, silent until time moves', t => {
   const x = scene(t); x.s.set(true); x.pass(2); assert.equal(x.level(), 0); assert.equal(x.all.sources.length, 0);
 });
 for (const kind of ['flute', 'symphony']) for (const [how, act] of [['close', x => x.s.close()], ['hidden tab', x => x.s.block(true)], ['nothing moves', () => {}], ['♪ off', x => x.s.set(false)]])
-  test(`sound: ${kind}, ${how}: level 0 within 0.5 s, every note ended, and it stays so`, t => {
+  test(`sound: ${kind}, ${how}: level 0 within 0.5 s, every note ended, and it stays so`, async t => {
     const x = scene(t, kind, kind === 'flute' ? 1.85 : .05); x.s.set(true); x.play(2); assert.equal(x.level(), 1); assert.ok(x.live() > 0); const h = x.s.handle;
     act(x); x.pass(.45); assert.equal(x.level(), 0); assert.equal(x.live(), 0); assert.equal(h.queued, 0); x.pass(5); assert.equal(x.level(), 0); assert.equal(x.live(), 0);
     if (how === 'hidden tab') { x.play(1); assert.equal(x.level(), 0); x.s.block(false); } if (how === '♪ off') { x.play(1); assert.equal(x.s.handle, null); return; }
+    x.s.ready(); for (let k = 0; k < 5; k++) await null; // it slept meanwhile
     x.play(1); assert.equal(x.level(), 1); assert.ok(x.live() > 0);
   });
 test('sound: a stuck page falls silent by the audio clock alone', t => {
@@ -132,10 +133,13 @@ test('sound: every voice goes through the master level', t => {
     const walk = (q, seen = new Set()) => { if (!q.to || seen.has(q) || q === x.all.master) return; seen.add(q); n++; assert.notEqual(q, x.all.ctx.destination); for (const r of q.to) walk(r, seen); };
     for (const q of x.all.sources) walk(q); assert.ok(n > 20); }
 });
-test('sound: the audio sleeps while silent and wakes when time moves', t => {
-  const x = scene(t); x.s.set(true); x.pass(2); assert.equal(x.s.handle.state, 'suspended'); x.play(.6); assert.equal(x.s.handle.state, 'running'); assert.equal(x.level(), 1);
+test('sound: the audio sleeps while silent and wakes when time moves', async t => {
+  const x = scene(t), tick = async () => { for (let k = 0; k < 5; k++) await null; }; x.s.set(true); x.pass(2); assert.equal(x.s.handle.state, 'suspended');
+  x.s.moved(1.85, 'flute'); await tick(); assert.equal(x.s.handle.state, 'running'); assert.equal(x.s.handle.open, false); x.pass(1.5); assert.equal(x.s.handle.state, 'suspended', 'one move that only woke it');
+  x.all.refuse = true; x.s.moved(1.85, 'flute'); x.pass(3); x.all.granted(); await tick(); x.pass(1.5); assert.equal(x.s.handle.state, 'suspended', 'allowed late'); x.all.refuse = false;
+  x.s.ready(); await tick(); x.play(.6); assert.equal(x.s.handle.state, 'running'); assert.equal(x.level(), 1);
   x.s.close(); x.pass(.3); assert.equal(x.level(), 0); x.pass(1.5); assert.equal(x.s.handle.state, 'suspended');
-  x.s.set(false); x.pass(2); // a closed one is left alone
+  const cw = console.warn; let warned = 0; console.warn = () => { warned++; }; try { x.s.set(false); x.pass(2); await tick(); } finally { console.warn = cw; } assert.equal(x.all.ctx.state, 'closed'); assert.equal(warned, 0);
 });
 test('sound: an exception never reaches Play; it is said once and the sound is off', t => {
   const x = scene(t), ce = console.error; let said = 0; console.error = () => { said++; }; try { x.s.set(true); x.all.broken = true; x.play(.5); assert.equal(x.s.on, false); assert.equal(x.s.handle, null); assert.equal(said, 1); assert.equal(x.all.failed, 1); x.s.close(); x.s.block(true); } finally { console.error = ce; }

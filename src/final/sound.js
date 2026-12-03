@@ -37,8 +37,8 @@ export function createSound(D, Ctx = globalThis.AudioContext || globalThis.webki
   // Asked again at most twice a second while the browser refuses; a click (force) asks at once.
   let asleep = false, asked = -1e9, idle = 0;
   function rest() { clearTimeout(idle); idle = setTimeout(() => { if (!c || run) return; asleep = true; asked = -1e9; c.suspend().catch(e => console.warn('sound not paused:', e.message)); }, IDLE * 1000); }
-  function wake(force) { if (c.state === 'running' && !asleep) return; const now = performance.now(); if (!force && now - asked < 500) return; asked = now; asleep = false; c.resume().then(() => { refusal = ''; }, e => { const m = String(e?.message || e); if (c && m !== refusal) { refusal = m; console.warn('sound not started:', m); } }); } // the browser wants a click first; the next move tries again
-  function off() { if (!c) return; close(); clearTimeout(idle); asleep = false; asked = -1e9; const old = c; c = null; setTimeout(() => old.close().catch(e => console.warn('sound not closed:', e.message)), (FADE + .1) * 1000); }
+  function wake(force) { if (c.state === 'running' && !asleep) return; const now = performance.now(); if (!force && now - asked < 500) return; asked = now; asleep = false; const ctx = c; c.resume().then(() => { refusal = ''; if (c === ctx && !run) guard(rest)(); }, e => { const m = String(e?.message || e); if (c && m !== refusal) { refusal = m; console.warn('sound not started:', m); } }); } // the browser wants a click first; the next move tries again
+  function off() { if (!c) return; close(); dying.clear(); clearTimeout(idle); asleep = false; asked = -1e9; const old = c; c = null; setTimeout(() => old.close().catch(e => console.warn('sound not closed:', e.message)), (FADE + .1) * 1000); }
 
   // A run is one stretch of moving time with its own reverb, so no echo of an earlier stretch is heard in the next.
   // A run that is closing keeps fading beside the next one, so nothing is cut with a click.

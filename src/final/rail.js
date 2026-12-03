@@ -28,12 +28,12 @@ export function createRail(el, { D, setT, pick, play, sound, setSpeed, step }) {
     draw(T, mi, can) {
       const W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
       const d = Math.min(2, devicePixelRatio || 1); if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
-      g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); const y = 30, x = X(T);
+      g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); const y = 34, x = X(T);
       g.lineCap = 'round'; g.lineWidth = 3; g.strokeStyle = '#2e2a31'; g.beginPath(); g.moveTo(PAD, y); g.lineTo(W - PAD, y); g.stroke();
       g.strokeStyle = '#e8b04b'; g.beginPath(); g.moveTo(PAD, y); g.lineTo(x, y); g.stroke();
       D.moments.forEach((m, i) => { const past = T <= m.time + 1e-9; g.beginPath(); g.arc(X(m.time), 12, i === mi ? 5 : 3.2, 0, 7); g.fillStyle = past ? '#ece6da' : '#5a535e'; g.fill(); });
       g.font = '11px Vazirmatn,system-ui,sans-serif'; g.fillStyle = '#9a928c'; g.direction = document.documentElement.dir;
-      for (const k of W < 520 ? FEW : TICKS) { g.textAlign = k === 7 ? 'left' : k === 0 ? 'right' : 'center'; g.fillText(k === 0 ? t('today') : k >= 1 ? `${num(k)} ${tx('M')}` : `${num(k * 1000)} ${tx('K')}`, k === 7 ? 2 : k === 0 ? W - 2 : X(k), 54); }
+      for (const k of W < 520 ? FEW : TICKS) { g.textAlign = k === 7 ? 'left' : k === 0 ? 'right' : 'center'; g.fillText(k === 0 ? t('today') : k >= 1 ? `${num(k)} ${tx('M')}` : `${num(k * 1000)} ${tx('K')}`, k === 7 ? 2 : k === 0 ? W - 2 : X(k), 58); }
       const v = String(Math.round(toPos(T) * 1000)); if (time.value !== v) time.value = v; time.setAttribute('aria-valuetext', label(T));
       $('#mname').textContent = L(D.moments[mi].name);
       for (const [id, on] of [['prev', can.prev], ['next', can.next]]) { const b = $('#' + id); if (b.disabled !== on) continue; const had = document.activeElement === b; b.disabled = !on; if (had && !on) $(id === 'prev' ? '#next' : '#prev').focus(); }

@@ -146,7 +146,7 @@ export const globe = { id: 'globe', name: { fa: 'کره', en: 'Globe' },
     if (id === 'borders' && own.layers.borders && !own.borders) try { own.borders = sharedLines(await get('countries-110m'), 'countries'); own.failed = false; } catch (e) { own.layers.borders = false; own.failed = true; throw e; }
   },
   drag(dx, dy, pane) { const own = pane.own, k = .32 / Math.max(.7, pane.main ? own.z : 1); own.lon = wrap(own.lon - dx * k); own.lat = clamp(own.lat + dy * k, -80, 80); own.goal = null; own.held = performance.now(); },
-  zoom(k, pane) { pane.own.z = clamp(pane.own.z * k, .8, 3.2); },
+  zoom(k, pane) { pane.own.held = performance.now(); pane.own.z = clamp(pane.own.z * k, .8, 3.2); },
   // A new pick turns the globe to its place; Play follows the newest site, unless the reader has just turned the globe.
   step(dt, f, pane) {
     const own = pane.own; // picking the same thing again turns back to it: every pick is a new object

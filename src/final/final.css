@@ -47,9 +47,9 @@ canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-
 #speed{display:flex;gap:2px}#ctl .chip{min-height:34px}
 #play{display:grid;place-items:center;width:44px}
 #mname{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#track{position:relative;direction:ltr;height:60px}
+#track{position:relative;direction:ltr;height:64px}
 #track canvas{position:absolute;inset:0;width:100%;height:100%}
-#time{position:absolute;left:0;top:17px;width:100%;height:26px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:pan-y}
+#time{position:absolute;left:0;top:21px;width:100%;height:26px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:pan-y}
 #time::-webkit-slider-runnable-track{height:26px;background:none}
 #time::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--fg);border:5px solid var(--bg)}
 #time::-moz-range-track{height:26px;background:none}
