@@ -164,7 +164,7 @@
         if (snd) {
           const peak = async ms => { let m = 0; for (const end = performance.now() + ms; performance.now() < end;) { m = Math.max(m, Q.audio?.level() ?? NaN); await wait(15); } return m; };
           const loud = async (ms = 5000) => { for (const end = performance.now() + ms; performance.now() < end;) { if (Q.audio.level() > .003) return true; await wait(15); } return false; };
-          const hush = async (n, act) => { const on = await loud(); await act(); await wait(450); const l = await peak(120); await wait(800); const later = await peak(2200); ok(`${lang} ${n}: heard, then silent within 0.5 s and after, queue empty`, on && l < 1e-4 && later < 1e-4 && Q.audio.queued === 0, { on, l, later, queued: Q.audio.queued }); };
+          const hush = async (n, act) => { const on = await loud(), h = Q.audio; await act(); if (h.open) failed.push(`${lang} ${n}: not closed at once`); else passed++; await wait(450); const l = await peak(120); await wait(800); const later = await peak(2200); ok(`${lang} ${n}: heard, then silent within 0.5 s and after, queue empty`, on && l < 1e-4 && later < 1e-4 && Q.audio.queued === 0, { on, l, later, queued: Q.audio.queued }); };
           const start = async (o = {}) => { if (Q.playing) $('#play').click(); Q.set({ T: 1.85, pick: null, main: 'globe', views: {}, ...o }); await settle(); $('#play').click(); }, stop = () => { if (Q.playing) $('#play').click(); };
           Q.set({ T: 1.85, pick: null, main: 'globe', views: {} }); $('#play').click(); await wait(500); ok(`${lang} Play without ♪ makes no sound`, !Q.audio); stop();
           snd.click(); for (let i = 0; i < 40 && Q.audio?.state !== 'running'; i++) await wait(50);
@@ -173,13 +173,17 @@
           for (const T of [7, ...Q.D.moments.map(m => m.time), 1.234567, .123456, 0]) { Q.set({ T }); await settle(); ok(`${lang} no sideways scroll with ♪ on at ${T}`, document.documentElement.scrollWidth <= document.documentElement.clientWidth && [snd, $('#lang'), $('#invented'), $('#year')].every(sees), document.documentElement.scrollWidth); }
           ok(`${lang} Q12 ♪ alone is silent`, await peak(1200) < 1e-4);
           await start(); await hush('Q11 pause', stop);
+          await wait(800); ok(`${lang} the audio sleeps while silent`, Q.audio.state === 'suspended', Q.audio.state);
+          { await start(); await loud(); const A = window.AudioContext || window.webkitAudioContext, proto = Object.getPrototypeOf(A.prototype), own0 = Object.getOwnPropertyDescriptor(proto, 'createGain'); let quiet = console.error, said = 0; console.error = () => { said++; }; const t = Q.S.T; proto.createGain = () => { throw new Error('test'); }; await wait(4000); Object.defineProperty(proto, 'createGain', own0); console.error = quiet;
+            ok(`${lang} a sound that breaks leaves Play running, says so once and turns ♪ off`, Q.playing && Q.S.T < t - .05 && said === 1 && !Q.audio && snd.getAttribute('aria-pressed') === 'false', [Q.playing, said, !!Q.audio]); stop(); if (!Q.audio) snd.click(); for (let i = 0; i < 40 && Q.audio?.state !== 'running'; i++) await wait(50); }
           await start(); await hush('Q12 Next', () => $('#next').click());
           await start(); await hush('Q12 Back', () => $('#prev').click());
           await start(); await hush('Q12 a pick', () => Q.pick({ type: 'site', id: 'hadar' }));
           await start({ T: .0006 }); await hush('Q12 end of time', async () => { for (let i = 0; i < 400 && Q.playing; i++) await wait(20); });
           let v = 480; const move = async ms => { for (const end = performance.now() + ms; performance.now() < end; v = v > 600 ? 480 : v + 1) { drag(v); await wait(30); } };
           stop(); Q.set({ T: 1.85, pick: null }); await settle(); let heard = false; const w0 = move(1500).then(() => { heard = true; }); ok(`${lang} Q12 dragging is heard`, await loud(1500)); await w0; await wait(450); ok(`${lang} Q12 hold still after a drag: silent`, heard && await peak(2500) < 1e-4 && Q.audio.queued === 0, Q.audio.queued);
-          { const m = move(800); await m; Q.pick({ type: 'sp', id: 'erectus' }); await wait(450); ok(`${lang} Q12 drag, then a pick: silent`, await peak(1500) < 1e-4); Q.pick(null); }
+          { const m = move(800); await m; const on = Q.audio.open; Q.pick({ type: 'sp', id: 'erectus' }); ok(`${lang} Q12 drag, then a pick: closed at once`, on && !Q.audio.open); await wait(450); ok(`${lang} Q12 drag, then a pick: silent`, await peak(1500) < 1e-4); Q.pick(null); }
+          for (const b of ['next', 'prev']) { await move(800); const on = Q.audio.open; $('#' + b).click(); ok(`${lang} Q12 drag, then ${b}: closed at once`, on && !Q.audio.open); await wait(300); }
           drag(300); ok(`${lang} Q12 one jump on the rail is silent`, await peak(1200) < 1e-4);
           await start(); await hush('Q12 hidden tab', () => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
           delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); await start(); ok(`${lang} heard again after the tab comes back`, await loud());
@@ -191,6 +195,35 @@
           Q.set({ main: 'brain', views: { brain: 'symphony' }, T: .05 }); await wait(300); ok(`${lang} the instrument follows the main view`, Q.audio.kind === 'symphony', Q.audio.kind); stop();
           await start(); await hush('♪ off', async () => { const a = Q.audio; snd.click(); ok(`${lang} ♪ off`, snd.getAttribute('aria-pressed') === 'false'); await wait(500); ok(`${lang} ♪ off level`, a.level() < 1e-4); snd.click(); stop(); });
           if (Q.audio) snd.click(); await wait(300); ok(`${lang} ♪ off again`, !Q.audio && !shown($('#invented'))); reset(); } }
+      // ---- S8. Q13: the phone. Every control inside the screen and at least 24 px, in every view; two fingers zoom the globe.
+      const finger = (p, type, id, x, y) => { const r = p.canvas.getBoundingClientRect(); p.canvas.dispatchEvent(new PointerEvent(type, { clientX: r.left + x, clientY: r.top + y, bubbles: true, pointerId: id, pointerType: 'touch', button: 0, isPrimary: id === 11 })); };
+      if (phone) for (const def of Q.panes) for (const v of def.def.views) { Q.set({ T: .05, pick: null, main: def.id, views: { [def.id]: v.id } }); await settle();
+        const bad = $$('button,select,input,summary,a').filter(b => shown(b) && !b.closest('.klist') && !(b.closest('#card,.popts'))).filter(b => !sees(b)); ok(`${lang} Q13 ${def.id} ${v.id}: every control on screen`, !bad.length, bad.map(b => b.id || b.className));
+        const small = $$('button,select,input,summary,a').filter(b => shown(b) && !b.disabled && !b.closest(".klist")).filter(b => b.offsetHeight < 24 || b.offsetWidth < 24); ok(`${lang} Q13 ${def.id} ${v.id}: every control at least 24 px`, !small.length, small.map(b => b.id || b.className));
+        ok(`${lang} Q13 ${def.id} ${v.id}: main, rail, tabs, no sideways scroll`, sees($('.pane.main')) && sees($('#rail')) && sees($('#tabs')) && document.documentElement.scrollWidth <= document.documentElement.clientWidth); }
+      reset(); Q.set({ T: 1.85 }); await settle(); own.z = 1;
+      { const cx = G.canvas.clientWidth / 2, cy = G.canvas.clientHeight / 2, lon = own.lon; finger(G, 'pointerdown', 11, cx - 20, cy); finger(G, 'pointerdown', 12, cx + 20, cy);
+        for (let d = 20; d <= 40; d += 4) { finger(G, 'pointermove', 11, cx - d, cy); finger(G, 'pointermove', 12, cx + d, cy); } const z = own.z; ok(`${lang} Q13 pinch out zooms the globe by the same factor`, Math.abs(z - 2) < .01, z); ok(`${lang} Q13 a pinch does not turn it`, Math.abs(own.lon - lon) < .01, own.lon - lon);
+        for (let d = 40; d >= 20; d -= 4) { finger(G, 'pointermove', 11, cx - d, cy); finger(G, 'pointermove', 12, cx + d, cy); } ok(`${lang} Q13 pinch in zooms back`, Math.abs(own.z - 1) < .01, own.z);
+        finger(G, 'pointerup', 12, cx + 20, cy); finger(G, 'pointermove', 11, cx - 60, cy); const one = own.lon; ok(`${lang} Q13 the finger that stays turns the globe, without a jump`, one !== lon && Math.abs(one - lon) < 20, one - lon);
+        finger(G, 'pointerup', 11, cx - 60, cy); ok(`${lang} Q13 a pinch picks nothing`, Q.S.pick === null, Q.S.pick);
+        finger(G, 'pointerdown', 11, cx, cy); finger(G, 'pointerdown', 12, cx + 40, cy); finger(G, 'pointercancel', 11, cx, cy); finger(G, 'pointercancel', 12, cx, cy); const z2 = own.z; finger(G, 'pointermove', 12, cx + 90, cy); ok(`${lang} Q13 a cancelled pinch is over`, own.z === z2);
+        Q.set({ T: 1.85, pick: null }); await settle(); const h = G.hits.find(x => G.nearest(x.x, x.y)?.pick.id === x.pick.id); finger(G, 'pointerdown', 11, h.x, h.y); finger(G, 'pointerup', 11, h.x, h.y); ok(`${lang} Q13 a tap after a pinch still picks`, Q.S.pick?.id === h.pick.id, Q.S.pick); own.z = 1; }
+      // Q14: whatever a canvas lets the pointer pick, its keyboard list picks; the globe turns and zooms by keys
+      for (const T of [7, 1.85, .05, 0]) for (const def of Q.panes) for (const v of def.def.views) { Q.set({ T, pick: null, main: def.id, views: { [def.id]: v.id } }); await settle(); const p = pane(def.id), have = new Set([...p.el.querySelectorAll('.klist button')].map(b => b.dataset.k)), miss = [...new Set(p.hits.map(h => `${h.pick.type}:${h.pick.id}`))].filter(k => !have.has(k));
+        ok(`${lang} Q14 ${def.id} ${v.id} at ${T}: the keyboard list has every target`, !miss.length, miss); }
+      reset(); Q.set({ T: .05 }); await settle(); optB('folk').click(); await settle(); { const have = new Set([...G.el.querySelectorAll('.klist button')].map(b => b.dataset.k)), miss = G.hits.map(h => `${h.pick.type}:${h.pick.id}`).filter(k => !have.has(k)); ok(`${lang} Q14 route heads without residents are in the list`, !miss.length, miss); } optB('folk').click(); await settle();
+      { const c = G.canvas, press = k => { c.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: k, bubbles: true, cancelable: true })); }, at = () => [own.lon, own.lat, own.z]; ok(`${lang} Q14 the globe takes focus and has a name`, c.tabIndex === 0 && (c.focus(), document.activeElement === c) && !!c.getAttribute('aria-label') && c.getAttribute('aria-hidden') !== 'true');
+        for (const [k, i, sign] of [['ArrowRight', 0, 1], ['ArrowLeft', 0, -1], ['ArrowUp', 1, 1], ['ArrowDown', 1, -1], ['+', 2, 1], ['-', 2, -1]]) { own.lon = 34; own.lat = 12; own.z = 1.2; const a = at(); press(k); const b = at(); ok(`${lang} Q14 ${k} on the globe`, (b[i] - a[i]) * sign > .05 && b.every((x, j) => j === i || x === a[j]), [a, b]); } own.lon = 34; own.lat = 12; own.z = 1;
+        key('Digit2', '2'); await settle(); ok(`${lang} Q14 focus moves on when the globe is no longer main`, document.activeElement !== document.body && document.activeElement !== c && c.tabIndex === -1, document.activeElement.className); reset(); await settle(); }
+      { const bad = $$('button,select,input,summary,a').filter(b => shown(b) && !b.disabled && !b.closest('.klist') && b.tabIndex < 0); ok(`${lang} Q14 every control is a tab stop`, !bad.length, bad.map(b => b.className)); ok(`${lang} Q14 every list has exactly one tab stop`, $$('.klist').filter(k => shown(k) && k.children.length).every(k => k.querySelectorAll('[tabindex="0"]').length === 1)); }
+      // reduced motion: nothing draws again by itself, in any view, with or without a pick; a pick turns the globe at once
+      ok(`${lang} Q14 the motion setting is known to the test handle`, !!Q.calm);
+      if (Q.calm) { Object.defineProperty(Q.calm, 'matches', { configurable: true, get: () => true }); const count = Q.panes.map(p => { const d = p.draw; p.n = 0; p.draw = f => { p.n++; return d(f); }; return () => { p.draw = d; }; });
+        for (const def of Q.panes) for (const v of def.def.views) for (const pick of [null, { type: 'sp', id: 'sapiens' }]) { Q.set({ T: .05, pick, main: def.id, views: { [def.id]: v.id } }); await pics(); await wait(60); const n = Q.panes.map(p => p.n), l = ink(); await wait(350); ok(`${lang} Q14 ${def.id} ${v.id}${pick ? ' picked' : ''}: no automatic motion`, Q.panes.every((p, i) => p.n === n[i]) && ink() === l, Q.panes.map((p, i) => p.n - n[i])); }
+        reset(); await settle(); Q.pick({ type: 'site', id: 'shangchen' }); Q.flush(); const l1 = own.lon; await wait(300); ok(`${lang} Q14 a pick turns the globe in one step`, Math.abs(l1 - Q.D.site('shangchen').place[0]) < 1 && own.lon === l1, [l1, own.lon]);
+        ok(`${lang} Q14 nothing is animated by style`, document.getAnimations().length === 0); reset(); $('#play').click(); await wait(400); const turned = own.lon; await wait(400); ok(`${lang} Q14 Play still moves time, the globe does not turn`, Q.S.T < 7 && own.lon === turned); if (Q.playing) $('#play').click();
+        count.forEach(f => f()); delete Q.calm.matches; reset(); await settle(); }
       // Play, and what pauses it
       $('#play').click(); await wait(700); ok(`${lang} play moves time`, Q.playing && Q.S.T < 7, Q.S.T);
       Q.pick({ type: 'site', id: 'hadar' }); ok(`${lang} a pick that moves time pauses`, !Q.playing);
@@ -208,5 +241,5 @@
     }
   } catch (e) { errors.push('smoke threw: ' + e.stack); }
   reset(); removeEventListener('error', onErr); removeEventListener('unhandledrejection', onErr); console.error = ce;
-  return { ok: !failed.length && !errors.length, passed, failed: failed.slice(0, 30), errors: errors.slice(0, 20), p95: Q.p95, frameP95: Q.frameP95 };
+  return { ok: !failed.length && !errors.length, passed, failed: failed.slice(0, 80), errors: errors.slice(0, 20), p95: Q.p95, frameP95: Q.frameP95 };
 })();

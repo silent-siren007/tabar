@@ -35,11 +35,12 @@ $('#dash').innerHTML = `<header id="top"><span class="brand" id="brand"></span><
 
 // A pick that moves time pauses Play; every other pick leaves it running.
 function pick(p) { if (!playing) hush(); const T = p ? resolve(D, p, S.T).T : S.T; if (T !== S.T) pause(); set({ pick: p || null, T }); }
-const api = { D, S, get, pick, main: id => { const n = { main: S.main, hidden: S.hidden }; makeMain(n, id); set(n); refocus(id); },
+const api = { D, S, get, pick, main: id => { const n = { main: S.main, hidden: S.hidden }; makeMain(n, id); const was = document.activeElement; set(n); refocus(id, was); },
   hide: id => { if (id === S.main) return; const at = document.activeElement; set({ hidden: PANES.map(p => p.id).filter(x => x === id || S.hidden.includes(x)) }); if ($('#pane-' + id).contains(at)) $(`#tray [data-show="${id}"]`)?.focus(); },
   view: (id, v) => set({ views: { ...S.views, [id]: v } }), mark };
 // Making a pane main disables or hides the very button that did it, so focus moves to the new main pane's view menu.
-function refocus(id) { const a = document.activeElement; if (a && a !== document.body && a.offsetWidth && !a.disabled) return; if (a?.closest('#panes')) $(`#pane-${id} .pview`).focus(); }
+// was: where focus was before, because the browser drops it as soon as its pane is gone (phone).
+function refocus(id, was) { const a = document.activeElement; if (a && a !== document.body && a.offsetWidth && !a.disabled && a.tabIndex >= 0) return; if (was?.closest?.('#panes')) $(`#pane-${id} .pview`).focus(); }
 const rail = createRail($('#rail'), { D, pick, setT: T => { pause(); const was = S.T; set({ T }); if (S.T !== was) dragged(); }, play: () => playing ? pause() : play(), sound: () => { sound.set(!sound.on); soundChrome(); }, setSpeed: v => { speed = v; rail.chrome(playing, speed); }, step });
 const card = createCard($('#card'), D, api);
 const panes = PANES.map(def => createPane(def, $('#panes'), api));
@@ -47,7 +48,7 @@ const panes = PANES.map(def => createPane(def, $('#panes'), api));
 function set(patch) { Object.assign(S, patch); if ('T' in patch) S.T = clampT(S.T); if ('main' in patch || 'hidden' in patch || 'views' in patch) chrome(); save(); mark(); }
 
 // ---------- sound: only while time moves (Play, or the rail being moved); see sound.js ----------
-const sound = createSound(D);
+const sound = createSound(D, undefined, () => soundChrome());
 const kind = () => S.main === 'brain' && S.views.brain === 'symphony' ? 'symphony' : 'flute';
 let lastDrag = -1e9;
 // One jump on the rail is not a drag; two changes close together are.
@@ -58,7 +59,7 @@ function soundChrome() { rail.sound(sound.available, sound.on); $('#invented').h
 
 // ---------- play ----------
 let playing = false, speed = 1, last = 0;
-function play() { hush(); if (S.T <= 0) set({ T: 7 }); playing = true; last = 0; rail.chrome(playing, speed); mark(); }
+function play() { hush(); sound.ready(); if (S.T <= 0) set({ T: 7 }); playing = true; last = 0; rail.chrome(playing, speed); mark(); }
 function pause() { if (playing) { playing = false; hush(); save(); rail.chrome(playing, speed); } }
 function step(d) { const i = stepMoment(D, S.T, d); if (i < 0) return; pause(); hush(); set({ pick: null, T: D.moments[i].time }); }
 // One full run takes a minute at 1×. A long gap between frames (a hidden tab) never makes time jump.
@@ -123,5 +124,5 @@ new ResizeObserver(mark).observe($('#rail')); panes.forEach(p => new ResizeObser
 document.fonts?.ready.then(mark); onPicture(mark);
 
 // Read-only handle for qa/final-smoke.js; the page itself never uses it.
-window.tabarFinal = { S, D, panes, set, pick, parse: read, get audio() { return sound.handle; }, pictures: stats, flush: () => frame(0), get playing() { return playing; }, get frameNo() { return frameNo; }, get lastCost() { return lastCost; } };
+window.tabarFinal = { S, D, panes, calm, set, pick, parse: read, get audio() { return sound.handle; }, pictures: stats, flush: () => frame(0), get playing() { return playing; }, get frameNo() { return frameNo; }, get lastCost() { return lastCost; } };
 chrome(); mark();

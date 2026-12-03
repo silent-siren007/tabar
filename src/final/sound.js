@@ -4,7 +4,7 @@
 // audio clock, so a hand that stops, a hidden tab or a stuck page closes it without anyone's help; close() does it now.
 import { aliveAt } from './rules.js';
 
-export const HOLD = .25, FADE = .1, AHEAD = .15;
+export const HOLD = .25, FADE = .1, AHEAD = .15, IDLE = 1; // after IDLE seconds of silence the audio itself sleeps
 const JUST = [1, 16 / 15, 9 / 8, 6 / 5, 5 / 4, 4 / 3, 45 / 32, 3 / 2, 8 / 5, 5 / 3, 9 / 5, 15 / 8]; // pure intervals
 export const hz = (n, sh = 0) => { const m = n - 60 + sh; return 261.63 * 2 ** Math.floor(m / 12) * JUST[((m % 12) + 12) % 12]; };
 const even = n => 440 * 2 ** ((n - 69) / 12);
@@ -24,7 +24,7 @@ export function symphonyAt(D, T, k) {
   return out;
 }
 
-export function createSound(D, Ctx = globalThis.AudioContext || globalThis.webkitAudioContext) {
+export function createSound(D, Ctx = globalThis.AudioContext || globalThis.webkitAudioContext, onFail = () => {}) {
   let c = null, master = null, meter = null, buf = null, noise = null, echo = null, run = null, blocked = false, refusal = '';
 
   function on() {
@@ -32,16 +32,21 @@ export function createSound(D, Ctx = globalThis.AudioContext || globalThis.webki
     const fill = (b, f) => { for (let k = 0; k < b.numberOfChannels; k++) { const d = b.getChannelData(k); f(d, k); } return b; }, sr = c.sampleRate;
     const nr = rng(31); noise = fill(c.createBuffer(1, sr * 2, sr), d => { for (let i = 0; i < d.length; i++) d[i] = nr() * 2 - 1; });
     const n = Math.floor(sr * 2.2); echo = fill(c.createBuffer(2, n, sr), (d, k) => { const r = rng(91 + k); for (let i = 0; i < n; i++) d[i] = (r() * 2 - 1) * (1 - i / n) ** 3; });
-    wake();
+    wake(true); rest();
   }
-  function wake() { if (c.state !== 'running') c.resume().then(() => { refusal = ''; }, e => { const m = String(e?.message || e); if (c && m !== refusal) { refusal = m; console.warn('sound not started:', m); } }); } // the browser wants a click first; the next move tries again
-  function off() { if (!c) return; close(); const old = c; c = null; setTimeout(() => old.close().catch(e => console.warn('sound not closed:', e.message)), (FADE + .1) * 1000); }
+  // Asked again at most twice a second while the browser refuses; a click (force) asks at once.
+  let asleep = false, asked = -1e9, idle = 0;
+  function rest() { clearTimeout(idle); idle = setTimeout(() => { if (!c || run) return; asleep = true; asked = -1e9; c.suspend().catch(e => console.warn('sound not paused:', e.message)); }, IDLE * 1000); }
+  function wake(force) { if (c.state === 'running' && !asleep) return; const now = performance.now(); if (!force && now - asked < 500) return; asked = now; asleep = false; c.resume().then(() => { refusal = ''; }, e => { const m = String(e?.message || e); if (c && m !== refusal) { refusal = m; console.warn('sound not started:', m); } }); } // the browser wants a click first; the next move tries again
+  function off() { if (!c) return; close(); clearTimeout(idle); asleep = false; asked = -1e9; const old = c; c = null; setTimeout(() => old.close().catch(e => console.warn('sound not closed:', e.message)), (FADE + .1) * 1000); }
 
   // A run is one stretch of moving time with its own reverb, so no echo of an earlier stretch is heard in the next.
-  let dying = null;
-  function dropDying() { if (!dying) return; clearTimeout(dying.timer); dying.out.disconnect(); dying = null; }
+  // A run that is closing keeps fading beside the next one, so nothing is cut with a click.
+  const dying = new Set();
+  function drop(r) { clearTimeout(r.timer); dying.delete(r); r.out.disconnect(); }
   function open(kind) {
-    dropDying(); const inp = c.createGain(), out = c.createGain();
+    clearTimeout(idle); for (const r of dying) { const p = r.out.gain, t = c.currentTime; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + .03); }
+    const inp = c.createGain(), out = c.createGain();
     if (kind === 'flute') {
       const dry = c.createGain(), cv = c.createConvolver(), lp = c.createBiquadFilter(), wet = c.createGain(), cp = c.createDynamicsCompressor();
       cv.buffer = echo; lp.type = 'lowpass'; lp.frequency.value = 2200; wet.gain.value = .35; dry.gain.value = 1 - .35 * .5; cp.threshold.value = -14; cp.ratio.value = 5; out.gain.value = 1.05;
@@ -55,10 +60,10 @@ export function createSound(D, Ctx = globalThis.AudioContext || globalThis.webki
     if (now < run.kept + .07) return; run.kept = now; const p = master.gain; p.cancelScheduledValues(now); p.setValueAtTime(1, now + HOLD); p.linearRampToValueAtTime(0, now + HOLD + FADE);
   }
   function close() {
-    if (!run) return; const r = run, now = c.currentTime, end = now + FADE, p = master.gain; run = null; clearTimeout(r.timer); dropDying();
+    if (!run) return; const r = run, now = c.currentTime, end = now + FADE, p = master.gain; run = null; clearTimeout(r.timer); rest();
     if (now < r.kept + HOLD) { p.cancelScheduledValues(now); p.setValueAtTime(p.value, now); p.linearRampToValueAtTime(0, end); }
     for (const s of r.live) s.stop(end); // also ends the notes that have not begun
-    dying = r; r.timer = setTimeout(() => { if (dying === r) dropDying(); }, (FADE + .1) * 1000);
+    dying.add(r); r.timer = setTimeout(() => drop(r), (FADE + .1) * 1000);
   }
 
   function voice(r, src, at, end) { r.live.add(src); src.onended = () => r.live.delete(src); src.start(at); src.stop(end); return src; }
@@ -78,7 +83,7 @@ export function createSound(D, Ctx = globalThis.AudioContext || globalThis.webki
   }
   function flute(r, T, now) {
     const alive = D.species.filter(s => aliveAt(s, T)), v = 1 / Math.sqrt(Math.max(1, alive.length));
-    for (const id of r.next.keys()) if (!alive.some(s => s.id === id)) r.next.delete(id);
+    // a species that ends and comes back (a hand wiggling over its edge) keeps its place: no second breath on top of the first
     const lead = r.next.size === 0; // the first breath comes at once, the others join within a second
     alive.forEach((s, k) => { const i = D.species.indexOf(s), note = D.notes[s.id]; let at = r.next.get(s.id); if (at === undefined || at < now - .3) at = now + .03 + (lead && !k ? 0 : hash(i + 17) * .9);
       while (at < now + AHEAD) { breath(r, hz(note, note > 84 ? -12 : 0), Math.max(at, now), v * .13, 2.4 + hash(i + 9) * 1.4); at += 3.6 + hash(i) * 2.4; }
@@ -105,17 +110,21 @@ export function createSound(D, Ctx = globalThis.AudioContext || globalThis.webki
 
   // Time has just moved to T, and a main view of this kind is open.
   function moved(T, kind) {
-    if (!c || blocked) return; wake(); if (c.state !== 'running') return; // nothing is queued for later
+    if (!c || blocked) return; wake(); if (asleep || c.state !== 'running') return; // nothing is queued for later
     const now = c.currentTime; if (run && (run.kind !== kind || now >= run.kept + HOLD)) close();
     if (run) keep(now); else open(kind);
-    clearTimeout(run.timer); run.timer = setTimeout(close, HOLD * 1000);
+    clearTimeout(run.timer); run.timer = setTimeout(guard(close), HOLD * 1000);
     (kind === 'symphony' ? symphony : flute)(run, T, now);
   }
 
   const handle = () => { const ctx = c, m = meter, b = buf; return { // the sound as it leaves for the speakers; a handle outlives ♪ off
     level() { if (ctx.state !== 'running') return 0; m.getFloatTimeDomainData(b); let x = 0; for (const v of b) x = Math.max(x, Math.abs(v)); return x; },
-    get state() { return ctx.state; }, get open() { return c === ctx && !!run; }, get kind() { return c === ctx && run ? run.kind : null; }, get queued() { return c === ctx ? (run?.live.size || 0) + (dying?.live.size || 0) : 0; } }; };
+    get state() { return ctx.state; }, get open() { return c === ctx && !!run; }, get kind() { return c === ctx && run ? run.kind : null; }, get queued() { return c === ctx ? (run?.live.size || 0) + [...dying].reduce((n, r) => n + r.live.size, 0) : 0; } }; };
   let shown = null;
-  return { available: !!Ctx, moved, close, block(v) { blocked = v; if (v) close(); },
-    set(v) { if (v === !!c) return; if (v) { on(); shown = handle(); } else { off(); shown = null; } }, get on() { return !!c; }, get handle() { return shown; } };
+  // Sound that breaks must not stop Play: it is said once and the sound is off.
+  function fail(e) { console.error('sound stopped:', e); const old = c; clearTimeout(idle); if (run) clearTimeout(run.timer); for (const r of dying) clearTimeout(r.timer); dying.clear(); c = run = shown = null; asleep = false; asked = -1e9;
+    if (old) old.close().catch(q => console.warn('sound not closed:', q.message)); onFail(); }
+  function guard(fn) { return (...a) => { try { fn(...a); } catch (e) { fail(e); } }; }
+  return { available: !!Ctx, moved: guard(moved), close: guard(close), ready: guard(() => { if (c && !blocked) wake(true); if (c && !run) rest(); }), block: guard(v => { blocked = v; if (v) close(); }),
+    set: guard(v => { if (v === !!c) return; if (v) { on(); shown = handle(); } else { off(); shown = null; } }), get on() { return !!c; }, get handle() { return shown; } };
 }

@@ -146,7 +146,7 @@ export const globe = { id: 'globe', name: { fa: 'کره', en: 'Globe' },
     if (id === 'borders' && own.layers.borders && !own.borders) try { own.borders = sharedLines(await get('countries-110m'), 'countries'); own.failed = false; } catch (e) { own.layers.borders = false; own.failed = true; throw e; }
   },
   drag(dx, dy, pane) { const own = pane.own, k = .32 / Math.max(.7, pane.main ? own.z : 1); own.lon = wrap(own.lon - dx * k); own.lat = clamp(own.lat + dy * k, -80, 80); own.goal = null; own.held = performance.now(); },
-  wheel(dy, pane) { pane.own.z = clamp(pane.own.z * Math.exp(-dy * .0015), .8, 3.2); },
+  zoom(k, pane) { pane.own.z = clamp(pane.own.z * k, .8, 3.2); },
   // A new pick turns the globe to its place; Play follows the newest site, unless the reader has just turned the globe.
   step(dt, f, pane) {
     const own = pane.own; // picking the same thing again turns back to it: every pick is a new object
@@ -166,5 +166,5 @@ export const globe = { id: 'globe', name: { fa: 'کره', en: 'Globe' },
     if (f.main && f.view === 'all' && own.layers.ice && own.geo) { const m = seaAt(own.geo, f.T), y = f.H - 10; if (m !== null) text(g, Math.abs(m) <= 10 ? tx('seaNow') : tx(m < 0 ? 'seaLow' : 'seaHigh')(num(Math.round(Math.abs(m)))), f.W - 10, y, { a: 'right', o: 1 }); }
   },
   items: (f, pane) => [...f.D.sites.filter(s => seen(s, f.T)).map(s => ({ label: `${L(s.name)}${sep()}${fmtT(s.time)}`, pick: { type: 'site', id: s.id } })),
-    ...f.D.species.filter(s => f.view === 'all' && pane.own.layers.folk && aliveAt(s, f.T)).map(s => ({ label: short(s.name), pick: { type: 'sp', id: s.id } })), ...f.D.meetings.filter(m => f.view === 'all' && pane.own.layers.meet && f.T <= m.time + 1e-9).map(m => ({ label: meetName(m), pick: { type: 'mix', id: m.id } }))]
+    ...f.D.species.filter(s => f.view === 'all' && aliveAt(s, f.T) && (pane.own.layers.folk || pane.own.layers.route && pane.own.pre.routes.some(q => q.s === s && q.P[0][2] >= f.T))).map(s => ({ label: short(s.name), pick: { type: 'sp', id: s.id } })), ...f.D.meetings.filter(m => f.view === 'all' && pane.own.layers.meet && f.T <= m.time + 1e-9).map(m => ({ label: meetName(m), pick: { type: 'mix', id: m.id } }))]
 };

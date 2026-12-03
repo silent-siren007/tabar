@@ -81,7 +81,7 @@ test('state text round trip, every pick', () => {
 // ---- the sound rule on a fake audio clock (what reaches the speakers is measured in final-smoke.js)
 const { createSound, symphonyAt, HOLD, FADE } = await import('../src/final/sound.js');
 function fakeAudio() {
-  const all = { ctx: null, params: [], sources: [] };
+  const all = { gains: [], ctx: null, params: [], sources: [] };
   class P { constructor(v = 0) { this.base = v; this.ev = []; }
     get value() { return this.at(all.ctx.currentTime); } set value(v) { this.base = v; }
     at(t) { let v = this.base, t0 = 0; for (const e of this.ev) { if (e.t <= t) { v = e.v; t0 = e.t; } else { if (e.ramp) v += (e.v - v) * (t - t0) / (e.t - t0); break; } } return v; }
@@ -90,13 +90,13 @@ function fakeAudio() {
   const node = x => ({ gain: new P(1), frequency: new P(), Q: new P(), threshold: new P(), ratio: new P(), to: [], connect(n) { this.to.push(n); }, disconnect() { this.to = []; }, ...x });
   const source = () => { const s = node({ from: Infinity, until: Infinity, start(t) { this.from = t; }, stop(t) { this.until = t; } }); all.sources.push(s); return s; };
   class Ctx { constructor() { all.ctx = this; this.currentTime = 0; this.sampleRate = 8000; this.state = 'running'; this.destination = node(); }
-    createGain() { const n = node(); if (!all.master) all.master = n; return n; } createAnalyser() { return node({ getFloatTimeDomainData(b) { b.fill(all.master.gain.value); } }); }
+    createGain() { const n = node(); if (all.broken) throw new Error('broken'); all.gains.push(n); if (!all.master) all.master = n; return n; } createAnalyser() { return node({ getFloatTimeDomainData(b) { b.fill(all.master.gain.value); } }); }
     createConvolver() { return node(); } createBiquadFilter() { return node(); } createDynamicsCompressor() { return node(); } createOscillator() { return source(); } createBufferSource() { return source(); }
-    createBuffer(k, n) { const d = new Float32Array(n); return { numberOfChannels: k, getChannelData: () => d }; } resume() { return Promise.resolve(); } close() { this.state = 'closed'; return Promise.resolve(); } }
+    createBuffer(k, n) { const d = new Float32Array(n); return { numberOfChannels: k, getChannelData: () => d }; } resume() { this.state = 'running'; return Promise.resolve(); } suspend() { this.state = 'suspended'; return Promise.resolve(); } close() { this.state = 'closed'; return Promise.resolve(); } }
   return { Ctx, all };
 }
 function scene(t, kind = 'flute', T = 1.85) {
-  t.mock.timers.enable({ apis: ['setTimeout'] }); const { Ctx, all } = fakeAudio(), s = createSound(D, Ctx);
+  t.mock.timers.enable({ apis: ['setTimeout'] }); const { Ctx, all } = fakeAudio(), s = createSound(D, Ctx, () => { all.failed = (all.failed || 0) + 1; });
   const pass = sec => { for (let k = 0; k < Math.round(sec * 100); k++) { all.ctx.currentTime += .01; for (const q of all.sources) if (q.until <= all.ctx.currentTime && q.onended) { q.onended(); q.onended = null; } t.mock.timers.tick(10); } };
   const play = sec => { for (let k = 0; k < Math.round(sec * 50); k++) { s.moved(T, kind); pass(.02); } };
   const level = () => all.master.gain.value, live = () => all.sources.filter(q => q.until > all.ctx.currentTime).length;
@@ -118,9 +118,33 @@ test('sound: a stuck page falls silent by the audio clock alone', t => {
 });
 test('sound: the level never dips while time keeps moving, and follows the instrument', t => {
   const x = scene(t); x.s.set(true); x.play(.2); for (let k = 0; k < 100; k++) { x.play(.02); assert.equal(x.level(), 1); } assert.equal(x.s.handle.kind, 'flute');
-  x.s.moved(.05, 'symphony'); assert.equal(x.s.handle.kind, 'symphony');
+  const old = x.all.sources.filter(q => q.until > x.all.ctx.currentTime), from = x.all.sources.length; assert.ok(old.length);
+  x.s.moved(.05, 'symphony'); assert.equal(x.s.handle.kind, 'symphony'); assert.ok(old.every(q => q.until <= x.all.ctx.currentTime + FADE + 1e-9), 'the flute ends');
+  for (let k = 0; k < 50; k++) { x.s.moved(.05, 'symphony'); x.pass(.02); } assert.ok(x.all.sources.length > from); assert.equal(x.level(), 1);
 });
 test('sound: the symphony is silent before the first sign and fills up', () => {
   const n = T => [...Array(64).keys()].reduce((a, k) => a + symphonyAt(D, T, k).length, 0);
   assert.equal(n(7), 0); assert.ok(n(3.3) > 0); assert.ok(n(1) > n(3.3)); assert.ok(n(0) > n(1)); assert.equal(new Set([...Array(64).keys()].flatMap(k => symphonyAt(D, 0, k).map(q => q[0]))).size, 7);
+});
+
+test('sound: every voice goes through the master level', t => {
+  for (const kind of ['flute', 'symphony']) { const x = scene(t, kind, .05); x.s.set(true); x.play(2); t.mock.timers.reset(); let n = 0;
+    const walk = (q, seen = new Set()) => { if (!q.to || seen.has(q) || q === x.all.master) return; seen.add(q); n++; assert.notEqual(q, x.all.ctx.destination); for (const r of q.to) walk(r, seen); };
+    for (const q of x.all.sources) walk(q); assert.ok(n > 20); }
+});
+test('sound: the audio sleeps while silent and wakes when time moves', t => {
+  const x = scene(t); x.s.set(true); x.pass(2); assert.equal(x.s.handle.state, 'suspended'); x.play(.6); assert.equal(x.s.handle.state, 'running'); assert.equal(x.level(), 1);
+  x.s.close(); x.pass(.3); assert.equal(x.level(), 0); x.pass(1.5); assert.equal(x.s.handle.state, 'suspended');
+  x.s.set(false); x.pass(2); // a closed one is left alone
+});
+test('sound: an exception never reaches Play; it is said once and the sound is off', t => {
+  const x = scene(t), ce = console.error; let said = 0; console.error = () => { said++; }; try { x.s.set(true); x.all.broken = true; x.play(.5); assert.equal(x.s.on, false); assert.equal(x.s.handle, null); assert.equal(said, 1); assert.equal(x.all.failed, 1); x.s.close(); x.s.block(true); } finally { console.error = ce; }
+});
+test('sound: opening again right after closing lets the old run fade, it is not cut', t => {
+  const x = scene(t); x.s.set(true); x.play(1); const outs = () => x.all.ctx && [...x.all.gains].filter(g => g.to.includes(x.all.master)); const old = outs()[0]; x.s.close(); x.pass(.02); x.s.moved(1.85, 'flute');
+  assert.ok(old.to.includes(x.all.master)); x.pass(.04); assert.equal(old.gain.value, 0); x.pass(.3); assert.ok(!old.to.length);
+});
+test('sound: wiggling over the edge of a species does not stack its breaths', t => {
+  const s = D.species.find(q => q.id === 'neanderthals'), count = (A, B) => { const x = scene(t); x.s.set(true); for (let k = 0; k < 600; k++) { x.s.moved(k % 100 < 50 ? A : B, 'flute'); x.pass(.02); } t.mock.timers.reset(); return x.all.sources.length; };
+  const inside = count(s.end * 1.01, s.end * 1.01), wiggle = count(s.end * 1.01, s.end * .99); assert.ok(wiggle <= inside, `${wiggle} sources, ${inside} without the wiggle`);
 });

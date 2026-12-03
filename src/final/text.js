@@ -18,6 +18,7 @@ U.noHeight = ['قد نامعلوم', 'height unknown'];
 U.noShape = ['داده‌ای از شکل نیست', 'no shape data'];
 U.turnL = ['چرخش به چپ', 'Turn left'];
 U.turnR = ['چرخش به راست', 'Turn right'];
+U.keys = ['کلیدهای جهت می‌چرخانند؛ + و − بزرگ و کوچک می‌کنند', 'arrow keys turn it, + and − zoom'];
 U.size = ['اندازه', 'Size'];
 U.shapeBig = ['شکل (اغراق‌شده)', 'Shape (exaggerated)'];
 U.voices = ['حوزه‌ی ذهن', 'areas of mind'];

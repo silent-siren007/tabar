@@ -1,5 +1,5 @@
 // The pane contract. A pane definition is
-//   { id, name: {fa, en}, views: [{ id, name: {fa, en}, note?: {fa, en}, credit?: {text, href} }], setup?(D) -> own, draw(g, f, pane), items(f, pane) -> [{ label, pick }], drag?(dx, dy, pane), wheel?(dy, pane),
+//   { id, name: {fa, en}, views: [{ id, name: {fa, en}, note?: {fa, en}, credit?: {text, href} }], setup?(D) -> own, draw(g, f, pane), items(f, pane) -> [{ label, pick }], drag?(dx, dy, pane), zoom?(factor, pane): the wheel, two fingers and the keys (with drag) all use these two,
 //     load?(own, get): fetch what the pane alone needs, opts?(view) -> [{ id, name, mark?, toggle? }] with isOn(own, id) and opt(own, id, get): buttons under the main pane,
 //     step?(dt, f, pane) -> true while the pane still moves by itself (f.still: the reader asked for no motion) }
 // draw gets a fitted 2D context g and the frame f = { n, T, t, W, H, S, D, focus, view, main, playing, still }; t is seconds for
@@ -58,18 +58,23 @@ export function createPane(def, host, api) {
 
   // Pointer: a still press picks the closest target. On empty canvas it clears the pick (main) or makes the pane main (side).
   const at = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  canvas.addEventListener('pointerdown', e => { if (e.button) return; press = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, m: 0 };
+  // Two fingers zoom; they never pick. When one of them is lifted, the other goes on turning from where it is.
+  const fingers = new Map(), gap = () => { const [a, b] = fingers.values(); return Math.hypot(a.x - b.x, a.y - b.y); }, lift = id => { fingers.delete(id); const [left] = fingers; if (fingers.size === 1) press = { id: left[0], x0: left[1].x, y0: left[1].y, x: left[1].x, y: left[1].y, m: 99 }; else if (!fingers.size) press = null; };
+  canvas.addEventListener('pointerdown', e => { if (e.button) return; if (e.isPrimary) fingers.clear(); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); press = fingers.size > 1 ? null : { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, m: 0 };
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events cannot be captured */ } });
-  canvas.addEventListener('pointermove', e => {
+  canvas.addEventListener('pointermove', e => { const q = fingers.get(e.pointerId);
+    if (q) { const two = fingers.size === 2, was = two ? gap() : 0; q.x = e.clientX; q.y = e.clientY; if (two) { const d = gap(); if (def.zoom && pane.main && was > 0 && d > 0) { def.zoom(d / was, pane); api.mark(); } return; } }
     if (press && press.id === e.pointerId) { const dx = e.clientX - press.x, dy = e.clientY - press.y; press.m = Math.max(press.m, Math.hypot(e.clientX - press.x0, e.clientY - press.y0)); press.x = e.clientX; press.y = e.clientY;
       if (press.m > 6 && def.drag) { def.drag(dx, dy, pane); api.mark(); } return; }
     if (e.pointerType !== 'mouse') return; const [x, y] = at(e), h = nearest(x, y); canvas.style.cursor = h ? 'pointer' : '';
     if (h) { over = { x, y, label: h.label }; tip.at(esc(h.label), e.clientX, e.clientY); } else if (over) { over = null; tip.hide(); } });
-  canvas.addEventListener('pointerup', e => { const p = press; press = null; if (!p || p.id !== e.pointerId || p.m > 6) return;
+  canvas.addEventListener('pointerup', e => { const p = press; lift(e.pointerId); if (!p || p.id !== e.pointerId || p.m > 6) return;
     const h = nearest(...at(e)); if (h) api.pick(h.pick); else if (el.classList.contains('main')) api.pick(null); else api.main(def.id); });
-  canvas.addEventListener('pointercancel', () => { press = null; });
+  canvas.addEventListener('pointercancel', e => lift(e.pointerId)); canvas.addEventListener('lostpointercapture', e => lift(e.pointerId));
   canvas.addEventListener('pointerleave', () => { if (over) { over = null; tip.hide(); } });
-  if (def.wheel) canvas.addEventListener('wheel', e => { if (!pane.main) return; e.preventDefault(); def.wheel(e.deltaY, pane); api.mark(); }, { passive: false });
+  if (def.zoom) { canvas.addEventListener('wheel', e => { if (!pane.main) return; e.preventDefault(); def.zoom(Math.exp(-e.deltaY * .0015), pane); api.mark(); }, { passive: false });
+    canvas.addEventListener('keydown', e => { if (!pane.main || e.ctrlKey || e.metaKey || e.altKey) return; const turn = { ArrowRight: [-30, 0], ArrowLeft: [30, 0], ArrowUp: [0, 30], ArrowDown: [0, -30] }[e.key], z = { '+': 1.3, '=': 1.3, '-': 1 / 1.3, '−': 1 / 1.3 }[e.key];
+      if (!turn && !z) return; e.preventDefault(); turn ? def.drag(...turn, pane) : def.zoom(z, pane); api.mark(); }); }
   el.querySelector('header').addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) a.dataset.act === 'main' ? api.main(def.id) : api.hide(def.id); });
   sel.addEventListener('change', () => api.view(def.id, sel.value));
 
@@ -78,7 +83,7 @@ export function createPane(def, host, api) {
   function options(S) {
     const v = def.views.find(x => x.id === viewId(S)), list = def.opts ? def.opts(v.id) : [], s = document.documentElement.lang + v.id; opts.hidden = !(list.length || v.note || v.credit);
     if (s !== optSig) { optSig = s; const open = opts.querySelector('details')?.open;
-      opts.innerHTML = list.map(o => `<button type="button" class="chip" data-opt="${o.id}" ${o.mark ? `aria-label="${esc(o.name)}">${o.mark}` : `>${esc(o.name)}`}</button>`).join('') + (v.credit ? `<a class="credit" dir="ltr" href="${esc(v.credit.href)}" target="_blank" rel="noopener">${esc(v.credit.text)}</a>` : '') + (v.note ? `<details class="pnote"${open ? ' open' : ''}><summary class="chip" aria-label="${tx('about')}: ${esc(L(v.name))}">${tx('ask')}</summary><p>${esc(L(v.note))}</p></details>` : ''); }
+      opts.innerHTML = list.map(o => `<button type="button" class="chip" data-opt="${o.id}" ${o.mark ? `aria-label="${esc(o.name)}">${o.mark}` : `>${esc(o.name)}`}</button>`).join('') + (v.credit ? `<a class="credit" dir="ltr" href="${esc(v.credit.href)}" target="_blank" rel="noopener">${esc(v.credit.text)}</a>` : '') + (v.note ? `<details class="pnote"${open ? ' open' : ''}><summary class="chip" aria-label="${tx('about')}: ${esc(L(v.name))}">${tx('ask')}</summary><p tabindex="0">${esc(L(v.note))}</p></details>` : ''); }
     for (const o of list) if (o.toggle) opts.querySelector(`[data-opt="${o.id}"]`).setAttribute('aria-pressed', String(def.isOn(pane.own, o.id)));
   }
   opts.addEventListener('click', async e => { const b = e.target.closest('[data-opt]'); if (!b) return;
@@ -88,7 +93,7 @@ export function createPane(def, host, api) {
   // Names, and which parts of the header make sense right now.
   function chrome(S, i) {
     const main = S.main === def.id, name = L(def.name); pane.main = main; options(S); el.classList.toggle('main', main); el.classList.toggle('off', S.hidden.includes(def.id));
-    el.setAttribute('aria-label', name); canvas.setAttribute('aria-hidden', 'true'); list.setAttribute('aria-label', `${name}: ${tx('listOf')}`);
+    el.setAttribute('aria-label', name); canvas.tabIndex = main && def.zoom ? 0 : -1; if (main && def.zoom) { canvas.removeAttribute('aria-hidden'); canvas.setAttribute('role', 'application'); canvas.setAttribute('aria-label', `${name}: ${tx('keys')}`); } else { canvas.setAttribute('aria-hidden', 'true'); canvas.removeAttribute('role'); canvas.removeAttribute('aria-label'); } list.setAttribute('aria-label', `${name}: ${tx('listOf')}`);
     const b = el.querySelector('.pname'); b.textContent = name; b.disabled = main; b.setAttribute('aria-label', main ? name : `${tx('makeMain')}: ${name} (${i + 1})`);
     const x = el.querySelector('.px'); x.hidden = main; x.setAttribute('aria-label', `${tx('hide')}: ${name}`);
     sel.hidden = def.views.length < 2; sel.setAttribute('aria-label', `${tx('view')}: ${name}`);

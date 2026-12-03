@@ -5,7 +5,7 @@ import { tip } from '../tip.js';
 import { toPos, toTime, label } from './time.js';
 import { tx } from './text.js';
 
-const PAD = 9, TICKS = [7, 4, 2, 1, .3, .05, 0], FEW = [7, 2, .3, 0];
+const PAD = 13, TICKS = [7, 4, 2, 1, .3, .05, 0], FEW = [7, 2, .3, 0];
 const ICON = { play: '<path d="M3 1l10 6-10 6z"/>', pause: '<rect x="2" y="1" width="4" height="12"/><rect x="8" y="1" width="4" height="12"/>' };
 
 export function createRail(el, { D, setT, pick, play, sound, setSpeed, step }) {
