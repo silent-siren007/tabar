@@ -10,7 +10,7 @@ button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 a{color:inherit}
 p,h2{margin:0}
-#dash{height:100dvh;min-height:560px;display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"top" "panes" "rail" "tabs";gap:8px;
+#dash{height:100dvh;min-height:560px;display:grid;grid-template:auto minmax(0,1fr) auto auto/clamp(230px,21vw,310px) minmax(0,1fr);grid-template-areas:"top top" "card panes" "rail rail" "tabs tabs";gap:8px;
   padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 #top{grid-area:top;display:flex;align-items:center;gap:12px;min-width:0}
 .brand{font:800 20px var(--display)}
@@ -32,16 +32,43 @@ p,h2{margin:0}
 .klist{position:absolute;inset-inline-start:10px;bottom:10px;max-height:calc(100% - 60px);max-width:calc(100% - 20px);overflow:auto;background:var(--panel2);border:1px solid var(--mut);border-radius:10px;padding:6px;opacity:0;pointer-events:none;display:grid}
 .klist:focus-within{opacity:1;pointer-events:auto}
 .klist button{padding:3px 8px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#rail{grid-area:rail;direction:ltr}
-#time{width:100%;margin:0;accent-color:var(--accent)}
+#rail{grid-area:rail;min-width:0}
+#ctl{display:flex;align-items:center;gap:6px;min-width:0}
+#speed{display:flex;gap:2px}#ctl .chip{min-height:34px}
+#play{display:grid;place-items:center;width:44px}
+#mname{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#track{position:relative;direction:ltr;height:60px}
+#track canvas{position:absolute;inset:0;width:100%;height:100%}
+#time{position:absolute;left:0;top:21px;width:100%;height:18px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:pan-y}
+#time::-webkit-slider-runnable-track{height:18px;background:none}
+#time::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--fg);border:3px solid var(--bg)}
+#time::-moz-range-track{height:18px;background:none}
+#time::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--fg);border:3px solid var(--bg);box-sizing:border-box}
+#card{grid-area:card;min-height:0;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+#card>*{flex:none}
+#card h2{font:800 20px/1.35 var(--display)}#card h3{margin:4px 0 0;font-size:13px;color:var(--mut);font-weight:500}
+#card .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mut);font-size:12.5px}
+#card .latin{font-style:italic;color:var(--mut)}[dir=rtl] #card .latin{text-align:right}#card .hush{color:var(--mut);font-size:12.5px}
+#card .note{border-inline-start:3px solid var(--accent);padding-inline-start:8px;font-size:13px}
+#card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px}#card dt{color:var(--mut)}#card dd{margin:0}
+#card ol{margin:0;padding-inline-start:20px}#card .chip{align-self:flex-start}
+#card .more{align-self:flex-start;color:var(--accent);text-underline-offset:3px}
+.sps{display:flex;flex-wrap:wrap;gap:6px}
+.sp{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px}.sp:hover{border-color:var(--mut)}
+.sp i{width:9px;height:9px;border-radius:50%}
+.cert{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}.cert i{width:10px;height:10px;border-radius:50%;border:2px solid var(--fg)}
+.cert.inferred i{border-style:dashed}.cert.debated i{border-style:dotted;border-color:var(--no)}
+.src{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);color:var(--mut);vertical-align:middle;cursor:help}.src svg{width:10px;height:10px}
 #tabs{grid-area:tabs;display:none}
 #tip{position:fixed;z-index:60;max-width:300px;padding:6px 10px;border-radius:10px;background:var(--fg);color:var(--bg);font-size:12.5px;line-height:1.6;pointer-events:none}
 #tip p{margin:0}#tip ol{margin:4px 0 0;padding-inline-start:16px;font-size:11.5px;direction:ltr;text-align:left}
+/* tablet: the card goes under the panes */
+@media (max-width:1000px){ #dash{grid-template:auto minmax(0,1fr) minmax(120px,26%) auto auto/minmax(0,1fr);grid-template-areas:"top" "panes" "card" "rail" "tabs"} }
 /* phone: the main pane and tabs; the other panes stay in step and are drawn only when opened (decision F) */
 @media (max-width:640px){
   #panes{grid-template:minmax(0,1fr)/minmax(0,1fr)}
   .pane,.pane.main{grid-area:1/1}.pane:not(.main),#tray,.pane .px{display:none}
-  #top{justify-content:space-between}
+  #top{justify-content:space-between}#mname{display:none}
   #tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
   #tabs button{min-height:44px;text-align:center;border-radius:10px;border:1px solid var(--line);font-size:13px}
   #tabs [aria-pressed=true]{background:var(--fg);color:var(--bg);font-weight:700}

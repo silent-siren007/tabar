@@ -13,7 +13,7 @@ export function createPane(def, host, api) {
   host.append(el);
   const canvas = el.querySelector('canvas'), ctx = canvas.getContext('2d'), list = el.querySelector('.klist'), sel = el.querySelector('.pview');
   let sig = null, broken = false, press = null, over = null;
-  const pane = { id: def.id, def, el, canvas, hits: [], own: def.setup ? def.setup() : {}, drawnFrame: -1, drawnT: null, draw, chrome, nearest,
+  const pane = { id: def.id, def, el, canvas, hits: [], own: def.setup ? def.setup() : {}, drawnFrame: -1, drawnT: null, drawnFocus: null, draw, chrome, nearest,
     hit(x, y, r, pick, label) { pane.hits.push({ x, y, r, pick, label }); } };
 
   // The closest target the point is inside of (a target's radius is at least 10 px, so a finger can reach it).
@@ -30,14 +30,14 @@ export function createPane(def, host, api) {
     ctx.save();
     try { def.draw(ctx, frame, pane); keys(def.items(frame, pane)); broken = false; }
     catch (e) { if (!broken) { broken = true; console.error(`pane ${def.id}:`, e); } } // reported once; the other panes go on
-    ctx.restore(); pane.drawnFrame = f.n; pane.drawnT = f.T;
+    ctx.restore(); pane.drawnFrame = f.n; pane.drawnT = f.T; pane.drawnFocus = f.focus;
     if (over) { const h2 = nearest(over.x, over.y); if (!h2 || h2.label !== over.label) { over = null; tip.hide(); } }
     return true;
   }
 
   // Keyboard list: one tab stop, arrows inside. Rebuilt only when it changes, and focus stays on the same thing.
   function keys(items) {
-    const s = items.map(i => i.pick.type + ':' + i.pick.id + i.label).join('|') + (pane.picked || ''); if (s === sig) return; sig = s;
+    const s = items.map(i => i.pick.type + ':' + i.pick.id + i.label).join('|'); if (s === sig) return; sig = s;
     const had = list.contains(document.activeElement) ? document.activeElement.dataset.k : null;
     list.innerHTML = items.map(i => `<button type="button" tabindex="-1" data-k="${esc(i.pick.type + ':' + i.pick.id)}">${esc(i.label)}</button>`).join('');
     const all = [...list.children], keep = had && (all.find(b => b.dataset.k === had) || all[0]);

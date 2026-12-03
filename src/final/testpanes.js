@@ -2,6 +2,7 @@
 // views are already the final ones, so links made now keep working. They draw real data, but only as simple marks.
 import { L, num, fmtT } from '../i18n.js';
 import { toPos, round10 } from './time.js';
+import { aliveAt as alive } from './rules.js';
 import { tx, short } from './text.js';
 
 const INK = '#ece6da', MUT = '#9a928c', LINE = '#2e2a31';
@@ -9,7 +10,6 @@ const rtl = () => document.documentElement.dir === 'rtl';
 function text(g, s, x, y, o = {}) { g.font = `${o.w || 400} ${o.z || 12}px Vazirmatn,system-ui,sans-serif`; g.textAlign = o.a || 'center'; g.direction = rtl() ? 'rtl' : 'ltr'; g.fillStyle = o.c || MUT; g.fillText(s, x, y); }
 const dot = (g, x, y, r, c) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = c; g.fill(); };
 const ring = (g, x, y, r, c) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.strokeStyle = c; g.lineWidth = 2; g.stroke(); };
-const alive = (s, T) => T <= s.start && T >= s.end;
 const tag = (g, f, view) => text(g, `${tx('testPane')} · ${view}`, f.W / 2, f.H - 8, { z: 11 });
 const viewName = (def, f) => L(def.views.find(v => v.id === f.view).name);
 const spItem = s => ({ label: short(s.name), pick: { type: 'sp', id: s.id } });
@@ -57,12 +57,11 @@ const brain = { id: 'brain', name: { fa: 'مغز و ذهن', en: 'Brain & mind' 
     const list = f.focus.shown, n = list.length, R = Math.min(f.W / n * .42, f.H * .3);
     list.forEach((q, i) => { const x = f.W * (i + .5) / n, y = f.H * .38; g.globalAlpha = q.alive ? .8 : .35; dot(g, x, y, R * Math.cbrt((q.cc || 0) / 1450), q.sp.color); g.globalAlpha = 1;
       text(g, q.cc ? `${num(round10(q.cc))} ${tx('cc')}` : tx('unknown'), x, y + 5, { c: '#fff', w: 700, z: 15 }); pane.hit(x, y, R * .5, { type: 'sp', id: q.sp.id }, short(q.sp.name)); });
-    const A = f.D.areas, y = f.H - 44, lit = litAreas(f.D, f.T);
+    const A = f.D.areas, y = f.H - 44, lit = f.D.litAreas(f.T);
     A.forEach((a, i) => { const x = f.W * (i + .5) / A.length, on = lit.includes(a.id); on ? dot(g, x, y, 6, INK) : ring(g, x, y, 5, LINE); if (f.main && f.W > 500) text(g, L(a.name), x, y + 20, { z: 11 }); });
+    f.D.regions.forEach((r, i) => { const x = f.W * (i + .5) / f.D.regions.length, on = f.T <= r.time + 1e-9, sel = f.S.pick?.type === 'region' && f.S.pick.id === r.id; g.fillStyle = on ? '#58b7c9' : LINE; g.fillRect(x - 5, y - 32, 10, 10); if (sel) ring(g, x, y - 27, 10, INK); pane.hit(x, y - 27, 10, { type: 'region', id: r.id }, L(r.name)); });
     tag(g, f, viewName(brain, f));
   },
-  items: f => f.focus.shown.map(q => spItem(q.sp)) };
+  items: f => [...f.focus.shown.map(q => spItem(q.sp)), ...f.D.regions.map(r => ({ label: L(r.name), pick: { type: 'region', id: r.id } }))] };
 
-// Areas of mind and culture with at least one known output by this time.
-export const litAreas = (D, T) => D.areas.filter(a => D.outputs.some(o => o.area === a.id && T <= o.time + 1e-9)).map(a => a.id);
 export const PANES = [globe, tree, body, brain];

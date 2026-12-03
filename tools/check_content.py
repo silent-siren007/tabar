@@ -74,6 +74,32 @@ for m in ix['moments']:
     if im is not None and not (im.get('src', '').startswith('https://commons.wikimedia.org/') and im.get('credit') and im.get('caption')):
         err(f"moment {m['id']}: image without Wikimedia source, credit or caption")
 
+# --- what the dashboard (final.html) needs; written by tools/derive_final.py ---
+try:
+    fin, geo = (json.loads((C / f).read_text(encoding='utf8')) for f in ('final.json', 'final-geo.json'))
+except (OSError, ValueError) as e:
+    err(f'final.json or final-geo.json: {e}')
+else:
+    walk(fin, 'final'); walk(geo, 'final-geo')
+    SITES, OUTS, MOMS = ({x['id'] for x in ix[k]} for k in ('sites', 'outputs', 'moments'))
+    for k in ('shades', 'notes'):
+        if set(fin['design'][k]) != SP: err(f'final.design.{k}: not exactly the species')
+    for k, want in (('makers', OUTS), ('moments', MOMS)):
+        if set(fin[k]) != want: err(f'final.{k}: ids differ from index.json')
+        for i, x in fin[k].items():
+            if set(x['species']) - SP: err(f'final.{k}.{i}: unknown species')
+            if not x.get('source'): err(f'final.{k}.{i}: no source')
+    for i, x in fin['places'].items():
+        if i not in OUTS or x['site'] not in SITES: err(f'final.places.{i}: unknown output or site')
+    for i, x in fin['moments'].items():
+        if x['site'] and x['site'] not in SITES: err(f'final.moments.{i}: unknown site')
+    if [x['index'] for x in fin['meetings']] != list(range(len(ix['mixing']))): err('final.meetings: not the meetings of index.mixing')
+    if len({x['id'] for x in fin['meetings']}) != len(fin['meetings']): err('final.meetings: duplicate ids')
+    for x in fin['meetings']:
+        if {x['from'], x['to']} - SP - {None}: err(f"final.meetings.{x['id']}: unknown species")
+    if {x['out'] for x in fin['tools']} - OUTS: err('final.tools: unknown output')
+    if len(fin['regions']) != 6: err(f"final.regions: {len(fin['regions'])}, expected 6")
+
 if errs:
     print(f'{len(errs)} problem(s):'); [print(' -', e) for e in errs[:80]]; sys.exit(1)
 print(f"content ok: {len(ix['species'])} species, {len(ix['sites'])} sites, {len(ix['moments'])} moments, {len(outs)} outputs, {len(REF_IDS)} references")

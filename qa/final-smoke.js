@@ -1,4 +1,5 @@
 // Smoke test of the dashboard (final.html). On a fresh load, run in the browser:
+// (a full run takes about half a minute; it needs a visible window, because the Play checks use real animation frames)
 //   await (0,eval)(await fetch('/qa/final-smoke.js',{cache:'reload'}).then(r=>r.text()))
 // It returns { ok, passed, failed, errors, p95 }. Run it once per viewport and colour scheme. Q numbers are the plan's.
 (async () => {
@@ -9,7 +10,7 @@
   const onErr = e => errors.push(String(e.message || e.reason || e));
   addEventListener('error', onErr); addEventListener('unhandledrejection', onErr);
   const ce = console.error; console.error = (...a) => { errors.push(a.join(' ')); ce.apply(console, a); };
-  const raf = () => Promise.race([new Promise(r => requestAnimationFrame(r)), wait(1500)]), settle = async () => { await wait(20); await raf(); await raf(); };
+  const raf = () => Promise.race([new Promise(r => requestAnimationFrame(r)), wait(250)]), settle = async () => { await wait(10); await raf(); Q.flush(); };
   const phone = matchMedia('(max-width:640px)').matches, shown = el => el.offsetWidth > 0 && el.offsetHeight > 0;
   const pane = id => Q.panes.find(p => p.id === id), key = (code, k) => document.body.dispatchEvent(new KeyboardEvent('keydown', { code, key: k, bubbles: true }));
   const clickHit = (p, h) => { const r = p.canvas.getBoundingClientRect(), o = { clientX: r.left + h.x, clientY: r.top + h.y, bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0 };
@@ -70,6 +71,30 @@
         ok(`${lang} ${id} canvas click picks`, Q.S.pick && Q.S.pick.type === top.type && Q.S.pick.id === top.id, Q.S.pick);
         Q.set({ pick: null, T: 1.85 }); await settle(); const b = p.el.querySelector('.klist button'); ok(`${lang} ${id} keyboard list`, !!b);
         if (b) { b.click(); await settle(); ok(`${lang} ${id} keyboard pick`, !!Q.S.pick); } }
+      // ---- S2. Q6 to Q9, live on the page
+      const card = () => $('#card').textContent, latin = x => x.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬,]/g, '');
+      const has = (...w) => w.every(x => latin(card()).includes(x)), year = () => latin($('#year').textContent);
+      reset(); Q.set({ T: 0 }); await settle(); ok(`${lang} today`, year() === (lang === 'fa' ? 'امروز' : 'today'), year());
+      Q.pick({ type: 'sp', id: 'neanderthals' }); await settle();
+      ok(`${lang} Q6 time`, Q.S.T > .04 && Q.S.T < .0405 && year().startsWith('40 '), [Q.S.T, year()]); ok(`${lang} Q6 card`, has('1450', '160'), card());
+      ok(`${lang} Q6 every visible pane drew it`, Q.panes.filter(p => shown(p.el)).every(p => p.drawnFocus.species.join() === 'neanderthals'));
+      for (const [id, sp, note] of [['sterkfontein', 'africanus', 'outside'], ['olduvai-gorge', 'habilis,boisei,erectus', ''], ['shangchen', '', 'unknown']]) {
+        Q.set({ T: 5 }); Q.pick({ type: 'site', id }); await settle(); const site = Q.D.site(id), f = pane(Q.S.main).drawnFocus;
+        ok(`${lang} Q7 ${id}`, Q.S.T === site.time && (sp ? f.species.join() === sp : f.line) && f.place === site.place, [Q.S.T, f.species]);
+        ok(`${lang} Q7 ${id} note`, ['outside', 'unknown'].every(k => !!$(`#card [data-note="${k}"]`) === (k === note))); }
+      Q.pick(null); Q.set({ T: .3 }); await settle(); ok(`${lang} Q8`, has('1290'), card());
+      Q.set({ T: 7 }); await settle(); ok(`${lang} Q9`, has('360') && Q.D.litAreas(Q.S.T).length === 0, card());
+      // Play, and what pauses it
+      $('#play').click(); await wait(700); ok(`${lang} play moves time`, Q.playing && Q.S.T < 7, Q.S.T);
+      Q.pick({ type: 'site', id: 'hadar' }); ok(`${lang} a pick that moves time pauses`, !Q.playing);
+      Q.pick(null); $('#play').click(); await wait(100); Q.pick({ type: 'region', id: 'broca' }); ok(`${lang} a region pick does not pause`, Q.playing); drag(500); ok(`${lang} the rail pauses`, !Q.playing);
+      Q.pick(null); Q.set({ T: .0005 }); $('#speed [data-s="4"]').click(); $('#play').click(); for (let i = 0; i < 40 && Q.playing; i++) await wait(100); ok(`${lang} play ends at today`, !Q.playing && Q.S.T === 0, Q.S.T); $('#speed [data-s="1"]').click();
+      // Back and Next through the fourteen
+      reset(); await settle(); ok(`${lang} Back off at the start`, $('#prev').disabled); let n = 0; while (!$('#next').disabled && n < 20) { $('#next').click(); n++; await settle(); } ok(`${lang} 13 steps of Next`, n === 13 && Q.S.T === Q.D.moments[13].time, n);
+      // every kind of pick gives a full card in this language, with no hole in it
+      for (const [type, l] of [['sp', Q.D.species], ['site', Q.D.sites], ['out', Q.D.outputs], ['m', Q.D.moments], ['mix', Q.D.meetings], ['region', Q.D.regions]])
+        for (const x of l) { Q.pick({ type, id: x.id }); Q.flush(); if (!$('#card h2')?.textContent.trim() || /undefined|NaN|null|\[object/.test($('#card').innerHTML + $('#year').textContent)) failed.push(`${lang} card ${type}:${x.id}`); else passed++; }
+      Q.pick({ type: 'sp', id: 'naledi' }); Q.flush(); ok(`${lang} more opens the old page`, $('#card a.more')?.getAttribute('href') === 'index.html#sp-naledi');
     }
   } catch (e) { errors.push('smoke threw: ' + e.stack); }
   reset(); removeEventListener('error', onErr); removeEventListener('unhandledrejection', onErr); console.error = ce;
