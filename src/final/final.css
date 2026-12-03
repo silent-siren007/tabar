@@ -30,6 +30,8 @@ p,h2{margin:0}
 .pane canvas{flex:1;min-height:0;width:100%;height:0;display:block;touch-action:none}
 /* buttons under the main pane; only the main pane shows them */
 .popts{display:none}.pane.main .popts:not([hidden]){display:flex;gap:6px;align-items:center;padding:6px 10px;overflow-x:auto}
+/* a side pane keeps only the credit of its pictures */
+.pane:not(.main) .popts:not([hidden]):has(.credit){display:flex;padding:0 8px 3px}.pane:not(.main) .popts>:not(.credit){display:none}.pane:not(.main) .credit{margin-inline-start:auto;font-size:9.5px;line-height:1.3}
 .popts .chip{flex:none;min-height:32px;min-width:38px;text-align:center}
 .credit{flex:none;margin-inline-start:auto;color:var(--mut);font-size:11.5px;white-space:nowrap;text-underline-offset:3px}
 .pnote{flex:none;margin-inline-start:auto}.credit+.pnote{margin-inline-start:0}.pnote summary{list-style:none;cursor:pointer;display:grid;place-items:center;border-radius:999px}.pnote summary::-webkit-details-marker{display:none}

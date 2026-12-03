@@ -40,7 +40,7 @@ export function blend(g, list, x, y, w, h, alpha = 1) {
   const on = list.filter(q => q[0].ok && q[1] > .01); if (!on.length || alpha <= .01) return false;
   const was = g.globalAlpha; g.globalAlpha = was * alpha;
   if (on.length === 1) g.drawImage(on[0][0].im, x, y, w, h);
-  else { const k = g.getTransform().a, W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)), sum = on.reduce((s, q) => s + q[1], 0);
+  else { const m = g.getTransform(), k = Math.hypot(m.a, m.b), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)), sum = on.reduce((s, q) => s + q[1], 0);
     if (off.width < W || off.height < H) { off.width = Math.max(off.width, W); off.height = Math.max(off.height, H); }
     ox.globalCompositeOperation = 'source-over'; ox.clearRect(0, 0, W, H); ox.globalCompositeOperation = 'lighter';
     for (const q of on) { ox.globalAlpha = q[1] / sum; ox.drawImage(q[0].im, 0, 0, W, H); }

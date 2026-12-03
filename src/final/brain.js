@@ -49,8 +49,9 @@ function rivers(g, f, pane, x0, y0, w, h, big) {
     if (big) text(g, L(a.name), x0 + 4, y - rh * .22, { a: 'left', c: n ? '#fff' : '#6b6470', z: Math.min(12, Math.max(10, rh * .5)), o: 1 }); });
   return lanes;
 }
-// The regions shown in colour: those of our line by now, or of a picked species on our line while it lives.
-const litNow = f => { const q = f.focus.shown[0]; return f.focus.line || (f.focus.shown.length === 1 && q.alive && lineIds.includes(q.sp.id)) ? f.D.regions.filter(r => LIT.includes(r.id) && f.T <= r.time + 1e-9) : []; };
+// The regions shown in colour: those of our line by now, or of a picked species on our line while it lives. The parietal
+// change is described for Homo sapiens only.
+const litNow = f => { const q = f.focus.shown[0]; return f.focus.line || (f.focus.shown.length === 1 && q.alive && lineIds.includes(q.sp.id)) ? f.D.regions.filter(r => LIT.includes(r.id) && f.T <= r.time + 1e-9 && (f.focus.line || r.id !== 'parietal' || q.sp.id === 'sapiens')) : []; };
 const regHit = (pane, x, y, r) => pane.hit(x, y, 10, { type: 'region', id: r.id }, `${L(r.name)}${sep()}${L(r.certainty_label)}`);
 const ccText = (f, q) => q.cc ? `${num(round10(q.cc))} ${tx('cc')}${!f.focus.line && q.sp.brain_estimated ? ' ≈' : ''}` : tx('unknown');
 
@@ -66,7 +67,7 @@ const VIEW = {
       // everyone alive, on one scale
       const A = D.species.filter(s => aliveAt(s, f.T)), dim = s => f.S.pick && !f.focus.line && !f.focus.species.includes(s.id) ? .35 : 1;
       A.forEach((s, i) => { const step = wide ? (uh - 10) / Math.max(1, A.length) : Math.min(58, (f.W - 8) / A.length), S2 = wide ? Math.min(uh * .28, Math.max(54, step * 1.3)) : 52, x = wide ? S2 * .45 + 8 : f.W / 2 + (i - (A.length - 1) / 2) * step, yy = wide ? top + step * (i + .5) : top + uh - 26; draw(g, x, yy, S2, s.brain_cc, lookOf(s, f.T), 90, { al: dim(s) });
-        g.globalAlpha = dim(s); if (wide) text(g, short(s.name), x + S2 * .45, yy + 4, { a: 'left', c: s.color, z: 11.5, o: 1 }); else dot(g, x, yy + 22, 3, s.color); g.globalAlpha = 1; spHit(pane, x, yy, 14, s); });
+        g.globalAlpha = dim(s); if (wide) text(g, short(s.name) + (s.brain_estimated ? ' ≈' : ''), x + S2 * .45, yy + 4, { a: 'left', c: s.color, z: 11.5, o: 1 }); else dot(g, x, yy + 22, 3, s.color); g.globalAlpha = 1; spHit(pane, x, yy, 14, s); });
       // the regions by name: what fossils say something about by now
       D.regions.filter(r => f.T <= r.time + 1e-9).sort((a, b) => b.time - a.time).forEach((r, i) => { const x = wide ? f.W - 18 : f.W - 14, yy = top + 14 + i * (wide ? 20 : 22), sel = isPick(f, 'region', r.id); if (r.certainty === 'direct') dot(g, x, yy, 5, REGION[r.id]); else { g.setLineDash(r.certainty === 'debated' ? [2, 2] : [4, 2]); ring(g, x, yy, 5, REGION[r.id], 2); g.setLineDash([]); } if (sel) ring(g, x, yy, 9, '#fff', 2); if (wide) text(g, L(REG[r.id]), x - 14, yy + 4, { a: 'right', c: INK, z: 12, o: 1 }); pane.hit(x, yy, 10, { type: 'region', id: r.id }, `${L(r.name)}${sep()}${L(r.certainty_label)}`); });
       const now = D.tools.map(q => ({ q, o: D.out(q.out) })).filter(q => open(q.o, f.T)).sort((a, b) => a.o.time - b.o.time)[0];
@@ -76,17 +77,18 @@ const VIEW = {
   },
   // Two things at once: size reaches today's range early, the round shape late.
   shape(g, f, pane) {
-    const D = f.D, q = f.focus.shown[0], cc = q.cc, look = f.focus.line ? roundAt(f.T) : lookOf(q.sp, f.T).round, top = f.main ? 10 : 4, bh = (f.H - top) * (f.main ? .46 : .5), S = Math.min(f.W * .42, bh * 1.2), y = top + bh * .48, xs = f.W * .74, xr = f.W * .26;
-    draw(g, xs, y, S, cc, { smooth: 0, round: 1 }, 90, { al: q.alive ? 1 : .45 }); draw(g, xr, y, S, FULL, { smooth: 0, round: look * 1.6 - .6 }, 90, { al: q.alive ? 1 : .45 });
+    const D = f.D, list = f.focus.shown, n = list.length, q = list[0], line = f.focus.line, sap = line ? q : list.find(x => x.sp.id === 'sapiens'), known = !!sap && sap.alive && f.T <= .3, folds = x => line ? smoothAt(f.T) : lookOf(x.sp, f.T).smooth, top = f.main ? 10 : 4, bh = (f.H - top) * (f.main ? .46 : .5), S = Math.min(f.W * .42, bh * 1.2), y = top + bh * .48, xr = f.W * .26;
+    list.forEach((x, i) => { const w = f.W * .48 / n, at = f.W * .5 + w * (i + .5), s = Math.min(S, w * 1.05); draw(g, at, y, s, x.cc || 1, { smooth: folds(x), round: 1 }, 90, { al: x.alive ? 1 : .45 }); if (f.main) { text(g, line ? `${tx('size')}${sep()}${ccText(f, x)}` : short(x.sp.name), at, y + S * .42 + 8, { c: line ? INK : x.sp.color, w: 500, z: n > 1 ? 11 : 13, o: 1 }); if (!line) text(g, ccText(f, x) + (x.alive ? '' : sep() + tx('notAlive')), at, y + S * .42 + 24, { z: 11, o: 1, max: f.W }); } });
+    draw(g, xr, y, S, FULL, { smooth: known ? 0 : folds(q), round: known ? roundAt(f.T) * 1.6 - .6 : 1 }, 90, { al: known ? 1 : .18 });
     g.setLineDash([4, 5]); g.beginPath(); g.ellipse(xr, y - S * .02, S * .395, S * .3, 0, 0, TAU); g.strokeStyle = '#e2557a88'; g.lineWidth = 1; g.stroke(); g.setLineDash([]);
-    if (f.main) { text(g, `${tx('size')}${sep()}${ccText(f, q)}`, xs, y + S * .42 + 8, { c: f.focus.line ? INK : q.sp.color, w: 500, z: 13, o: 1 }); text(g, tx('shapeBig'), xr, y + S * .42 + 8, { c: '#f391aa', w: 500, z: 13, o: 1 }); }
+    if (f.main) { text(g, known ? tx('shapeBig') : tx('noShape'), xr, y + S * .42 + 8, { c: '#f391aa', w: 500, z: 13, o: 1 }); }
     const g0 = f.H - (f.main ? 22 : 6), gt = top + bh + (f.main ? 34 : 6), X = T => 16 + toPos(T) * (f.W - 32), Y = v => g0 - v * (g0 - gt) / 1.15; g.fillStyle = '#e2557a18'; g.fillRect(X(.1), gt, X(.035) - X(.1), g0 - gt);
     const curve = (fn, from, w, c) => { const p0 = toPos(Math.min(7, from)), p1 = toPos(f.T); if (p1 <= p0) return; g.beginPath(); for (let i = 0; i <= 120; i++) { const T = toTime(mix(p0, p1, i / 120)); g.lineTo(X(T), Y(fn(T))); } g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
-    curve(T => ccAt(D, T) / FULL, 7, f.main ? 2.5 : 1.5, INK); curve(T => .18 + .82 * roundAt(T), .32, f.main ? 3.5 : 2, PINK);
+    curve(T => ccAt(D, T) / FULL, 7, f.main ? 2.5 : 1.5, INK); if (sap) curve(T => .18 + .82 * roundAt(T), .32, f.main ? 3.5 : 2, PINK);
     for (const v of D.brain_volumes) { if (v.time < f.T - 1e-9) continue; const s = D.sp(v.species); g.globalAlpha = f.S.pick && !f.focus.line && !f.focus.species.includes(s.id) ? .35 : 1; dot(g, X(v.time), Y(v.cc / FULL), f.main ? 4 : 2, s.color); if (!f.focus.line && f.focus.species.includes(s.id)) ring(g, X(v.time), Y(v.cc / FULL), 8, '#fff', 1.5); g.globalAlpha = 1; pane.hit(X(v.time), Y(v.cc / FULL), 11, { type: 'sp', id: s.id }, `${short(s.name)}${sep()}${num(round10(v.cc))} ${tx('cc')}${sep()}${fmtT(v.time)}`); }
-    if (f.T <= .3) { const r = D.region('globe'), x = X(f.T), yy = Y(.18 + .82 * roundAt(f.T)); ring(g, x, yy, isPick(f, 'region', 'globe') ? 9 : 6, PINK, 2.5); if (f.main) text(g, L(REG.globe), x - 8, yy + 24, { c: '#f391aa', z: 13, o: 1, max: f.W }); regHit(pane, x, yy, r); }
+    if (sap && f.T <= .3) { const r = D.region('globe'), x = X(f.T), yy = Y(.18 + .82 * roundAt(f.T)); ring(g, x, yy, isPick(f, 'region', 'globe') ? 9 : 6, PINK, 2.5); if (f.main) text(g, L(REG.globe), x - 8, yy + 24, { c: '#f391aa', z: 13, o: 1, max: f.W }); regHit(pane, x, yy, r); }
     g.strokeStyle = '#ece6da55'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(f.T), gt); g.lineTo(X(f.T), g0); g.stroke();
-    return { cc, lit: [], areas: [] };
+    return { cc: q.cc, species: list.map(x => x.sp.id), shape: known, lit: [], areas: [] };
   },
   symphony(g, f, pane) {
     const top = f.main ? 26 : 6, areas = rivers(g, f, pane, 14, top, f.W - 28, f.H - top - 8, f.main); if (f.main) text(g, areas.length ? `${num(areas.length)} ${tx('voices')}` : tx('hush'), f.W / 2, areas.length ? 16 : f.H / 2, { c: INK, w: 500, z: areas.length ? 13 : 18, o: 1 });
@@ -99,7 +101,7 @@ const MODEL = { fa: 'مغز: مدل یک مرد امروزی از BodyParts3D، 
 export const brain = { id: 'brain', name: { fa: 'مغز و ذهن', en: 'Brain & mind' },
   views: [
     { id: 'all', name: { fa: 'همه با هم', en: 'All together' }, credit: BRAIN_CREDIT, note: { fa: `ناحیه در زمانی رنگ می‌گیرد که فسیل درباره‌اش حرفی دارد، فقط برای خط ما؛ هرچه شاهد قوی‌تر، پررنگ‌تر؛ چشمک یعنی محل بحث. هم‌زمانی علت نیست. نقطه‌ی توخالی یعنی محل بحث. ابزارها بازسازی‌اند و هم‌مقیاس نیستند. ≈ یعنی برآورد. ${MODEL.fa}`, en: `A region gains its colour when fossils say something about it, for our line only; the stronger the evidence the stronger the colour; a pulse means debated. Happening together is not a cause. A hollow dot means debated. The tools are reconstructions, not to one scale. ≈ means an estimate. ${MODEL.en}` } },
-    { id: 'shape', name: { fa: 'اندازه و شکل', en: 'Size and shape' }, credit: BRAIN_CREDIT, note: { fa: `سفید: اندازه؛ نقطه‌ها اندازه‌گیری، خط درون‌یابی. صورتی: گردی؛ فقط زمان آغاز و پایانش داده است (Neubauer 2018، ۲۰ فسیل ساپینس)، راه میانش شماتیک و شکل اغراق‌شده است. ${MODEL.fa}`, en: `White: size; dots are measured, the line is blended. Pink: roundness; only its start and end are data (Neubauer 2018, 20 sapiens fossils), the way between is schematic and the shape is exaggerated. ${MODEL.en}` } },
+    { id: 'shape', name: { fa: 'اندازه و شکل', en: 'Size and shape' }, credit: BRAIN_CREDIT, note: { fa: `سفید: اندازه؛ نقطه‌ها حجم‌های ثبت‌شده (بعضی برآورد)، خط درون‌یابی. صورتی: گردی؛ فقط زمان آغاز و پایانش داده است (Neubauer 2018، ۲۰ فسیل ساپینس)، راه میانش شماتیک و شکل اغراق‌شده است؛ برای دیگران داده‌ی شکل نداریم. ${MODEL.fa}`, en: `White: size; dots are listed volumes (some are estimates), the line is blended. Pink: roundness; only its start and end are data (Neubauer 2018, 20 sapiens fossils), the way between is schematic and the shape is exaggerated; there is no shape data for the others. ${MODEL.en}` } },
     { id: 'symphony', name: { fa: 'سمفونی ذهن', en: 'Symphony of mind' }, note: { fa: '۲۹ نشانه در هفت حوزه؛ توخالی یعنی محل بحث. بخشی از شلوغی آخر به این خاطر است که شواهد جوان‌تر بهتر مانده‌اند. موج معنای زیستی ندارد. صدا هنوز نیست.', en: '29 signs in seven areas; hollow means debated. Part of the crowd at the end is there because younger evidence survives better. The waves mean nothing in biology. There is no sound yet.' } }],
   setup: () => ({ a: 90, last: null }),
   opts: view => view === 'all' ? [{ id: 'left', mark: '↺', name: tx('turnL') }, { id: 'right', mark: '↻', name: tx('turnR') }] : [],

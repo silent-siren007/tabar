@@ -1,6 +1,6 @@
 // The body: our line photographed across seven million years (or the picked species), in three views. One body with what
 // the mind made growing from the organ that made it possible; everyone alive at once; the face.
-import { L, num } from '../i18n.js';
+import { L, num, t, sep } from '../i18n.js';
 import { toPos } from './time.js';
 import { aliveAt } from './rules.js';
 import { tx, short } from './text.js';
@@ -15,9 +15,9 @@ function project(v, a, R) { const c = Math.cos(a * RAD), s = Math.sin(a * RAD), 
 function joint(own, p, id, name) { if (id) return own.joints.species[id][name]; const s = p * STEPS, i = Math.min(STEPS - 1, Math.floor(s)), A = own.joints.line[i][name], B = own.joints.line[i + 1][name]; return A.map((v, k) => mix(v, B[k], s - i)); }
 const ORGAN = { tools: ['finger3-1.R', 0, 0], fire: ['finger3-1.L', 0, 0], diet: ['oris05', 0, 0], language: ['jaw', 0, 0], social: ['spine02', -.1, 0], symbols: ['head', -.04, .12], culture: ['head', .02, .13] };
 const FAN = { tools: -.12, fire: Math.PI + .12, diet: -.42, language: -.06, social: Math.PI - .3, symbols: -1.15, culture: -2 };
-const maker = (D, o) => { const l = D.makers[o.id].species.map(D.sp); return l.find(s => aliveAt(s, o.time)) || l[0]; };
+const maker = (D, o) => { if (D.makers[o.id].unknown) return null; const l = D.makers[o.id].species.map(D.sp); return l.find(s => aliveAt(s, o.time)) || l[0]; };
 // Our line gets everything made by now; a picked species only what it is named for.
-const made = (f, q) => f.D.outputs.filter(o => o.time >= f.T - 1e-9 && (f.focus.line || f.D.makers[o.id].species.includes(q.sp.id)));
+const made = (f, q) => f.D.outputs.filter(o => o.time >= f.T - 1e-9 && (f.focus.line || (!f.D.makers[o.id].unknown && f.D.makers[o.id].species.includes(q.sp.id))));
 
 function fan(g, f, pane, R, p, q) {
   const own = pane.own, list = made(f, q), reach = Math.min(f.W * .46, R.h * .42), a = own.a, id = f.focus.line ? null : q.sp.id;
@@ -35,10 +35,13 @@ function fan(g, f, pane, R, p, q) {
   }
 }
 function floor(g, f, y) { const q = g.createLinearGradient(0, y - 20, 0, f.H); q.addColorStop(0, 'rgba(70,66,74,0)'); q.addColorStop(.25, 'rgba(70,66,74,.28)'); q.addColorStop(1, 'rgba(20,18,22,0)'); g.fillStyle = q; g.fillRect(0, y - 20, f.W, f.H - y + 20); }
+// Our line passes through times when none of its anchors was alive: then it is only "our line".
+const lineName = (f, s) => aliveAt(s, f.T) ? short(s.name) : t('line');
+const nameOf = (f, q) => f.focus.line ? lineName(f, q.sp) : short(q.sp.name) + (q.alive ? '' : sep() + tx('notAlive'));
 // Name and, when there is room, height under a body.
 function caption(g, f, q, x, y, max) {
-  const name = short(q.sp.name) + (q.alive ? '' : `، ${tx('notAlive')}`); text(g, name, x, y, { c: f.focus.line ? INK : q.sp.color, w: 500, z: f.main ? 13 : 11, o: 1, max });
-  if (f.main) text(g, q.h ? `${num(Math.round(q.h))} ${tx('cm')}` : tx('unknown'), x, y + 17, { o: 1, max });
+  text(g, nameOf(f, q), x, y, { c: f.focus.line ? INK : q.sp.color, w: 500, z: f.main ? 13 : 11, o: 1, max });
+  if (f.main) text(g, q.h ? `${num(Math.round(q.h))} ${tx('cm')}${!f.focus.line && q.sp.height_estimated ? ' ≈' : ''}` : tx('noHeight'), x, y + 17, { o: 1, max });
 }
 // A species' own render, or our line's when nothing is picked.
 const renders = (f, q, p, sub) => f.focus.line ? lineSet('body/line', p, sub) : turned('body/species', q.sp.id, sub);
@@ -60,20 +63,20 @@ const VIEW = {
     for (const q of slots) { const hh = h * q.z, ww = hh * 2 / 3, yy = f.H - foot - hh - (1 - q.z) * h * .1, al = aliveAt(q.s, f.T); blend(g, turned('body/species', q.s.id, sub), q.x - ww / 2, yy, ww, hh, .94 * dim(q.s.id) * (al ? 1 : .45));
       names.push([q.s, q.x, al]); for (const k of [.35, .65]) spHit(pane, clamp(q.x, 0, f.W), yy + hh * (.97 - k * (q.s.height_cm || 120) / 200), 12, q.s); }
     blend(g, lineSet('body/line', p, sub), f.W / 2 - w / 2, y, w, h, dim(mid.id)); for (const k of [.35, .65]) spHit(pane, f.W / 2, y + h * (.97 - k * (mid.height_cm || 120) / 200), 12, mid);
-    if (f.main) { const used = []; for (const [s, x, al] of [[mid, f.W / 2, true], ...names]) { let yy = f.H - foot + 14; while (used.some(u => Math.abs(u[0] - x) < 118 && Math.abs(u[1] - yy) < 13) && yy > y) yy = yy + 13 > f.H - 4 ? f.H - foot - 12 : yy < f.H - foot ? yy - 13 : yy + 13; used.push([x, yy]); text(g, short(s.name) + (al ? '' : `، ${tx('notAlive')}`), x, yy, { c: s === mid && f.focus.line ? INK : s.color, w: s === mid ? 600 : 400, z: 11.5, o: 1, max: f.W }); } }
+    if (f.main) { const used = []; for (const [s, x, al] of [[mid, f.W / 2, true], ...names]) { let yy = f.H - foot + 14; while (used.some(u => Math.abs(u[0] - x) < 118 && Math.abs(u[1] - yy) < 13) && yy > y) yy = yy + 13 > f.H - 4 ? f.H - foot - 12 : yy < f.H - foot ? yy - 13 : yy + 13; used.push([x, yy]); text(g, (s === mid ? lineName(f, s) : short(s.name) + (s.height_cm ? '' : sep() + tx('noHeight'))) + (al ? '' : sep() + tx('notAlive')), x, yy, { c: s === mid && f.focus.line ? INK : s.color, w: s === mid ? 600 : 400, z: 11.5, o: 1, max: f.W }); } }
     return [mid.id, ...others.map(s => s.id)];
   },
   face(g, f, pane, p) {
     const list = f.focus.shown, n = list.length, foot = f.main ? 26 : 16, cell = f.W / n, s = Math.min(cell * 1.08, f.H - foot - 4), y = f.H - foot - s, a = deg(pane.own.a), turnedTo = Math.min(90, a > 180 ? 360 - a : a);
     const k = turnedTo <= 35 ? 0 : 1, POS = [0, 35, 90], w = sharp(k ? (turnedTo - 35) / 55 : turnedTo / 35), sub = [[POS[k], 1 - w], [POS[k + 1], w]].filter(q => q[1] > .01);
     list.forEach((q, i) => { const x = cell * (i + .5); g.save(); if (a > 180) { g.translate(x * 2, 0); g.scale(-1, 1); } blend(g, f.focus.line ? lineSet('body/face', p, sub) : turned('body/face', q.sp.id, sub), x - s / 2, y, s, s, q.alive ? 1 : .45); g.restore();
-      text(g, short(q.sp.name) + (q.alive ? '' : `، ${tx('notAlive')}`), x, f.H - foot + 14, { c: f.focus.line ? INK : q.sp.color, w: 500, z: f.main ? 13 : 11, o: 1, max: f.W }); spHit(pane, x, y + s / 2, s * .25, q.sp); });
+      text(g, nameOf(f, q), x, f.H - foot + 14, { c: f.focus.line ? INK : q.sp.color, w: 500, z: f.main ? 13 : 11, o: 1, max: f.W }); spHit(pane, x, y + s / 2, s * .25, q.sp); });
     if (f.focus.line) ahead('body/face', p, sub); return list.map(q => q.sp.id);
   }
 };
 
-const GUESS = { fa: 'قد از تبار است. بقیه بازسازی شماتیک است: رنگ پوست، چشم، بینی، لب، گوش و عضله از فسیل به دست نمی‌آید؛ مو عمداً نیست. میان گونه‌ها درون‌یابی شده و گذار واقعی را نشان نمی‌دهد. همه با یک الگوی مرد جوان ساخته شده‌اند تا مقایسه‌پذیر باشند. مدل پایه: MakeHuman (CC0)؛ رندر: Blender.',
-  en: 'Heights come from Tabar. The rest is a schematic reconstruction: skin colour, eyes, nose, lips, ears and muscle do not fossilise; hair is left out on purpose. Between species the body is blended and shows no real transition. All are built on one young male template so that they can be compared. Base model: MakeHuman (CC0); rendered with Blender.' };
+const GUESS = { fa: 'قد از تبار است؛ ≈ یعنی برآورد، و جایی که قد نامعلوم است اندازه‌ی تن هم حدس است. بقیه بازسازی شماتیک است: رنگ پوست، چشم، بینی، لب، گوش و عضله از فسیل به دست نمی‌آید؛ مو عمداً نیست. میان گونه‌ها درون‌یابی شده و گذار واقعی را نشان نمی‌دهد. همه با یک الگوی مرد جوان ساخته شده‌اند تا مقایسه‌پذیر باشند. مدل پایه: MakeHuman (CC0)؛ رندر: Blender.',
+  en: 'Heights come from Tabar; ≈ means an estimate, and where the height is unknown the size is a guess too. The rest is a schematic reconstruction: skin colour, eyes, nose, lips, ears and muscle do not fossilise; hair is left out on purpose. Between species the body is blended and shows no real transition. All are built on one young male template so that they can be compared. Base model: MakeHuman (CC0); rendered with Blender.' };
 const note = (fa, en) => ({ fa: `${fa} ${GUESS.fa}`, en: `${en} ${GUESS.en}` });
 export const body = { id: 'body', name: { fa: 'تن', en: 'Body' },
   views: [
@@ -90,4 +93,4 @@ export const body = { id: 'body', name: { fa: 'تن', en: 'Body' },
     const p = toPos(f.T), sub = angles(pane.own.a); f.lineNow = f.D.lineAt(f.T); pane.own.last = { species: VIEW[f.view](g, f, pane, p, sub) };
     if (f.view !== 'face' && (f.focus.line || f.view === 'together')) ahead('body/line', p, sub);
   },
-  items: (f, pane) => { const sp = pane.own.last.species.map(id => ({ label: short(f.D.sp(id).name), pick: { type: 'sp', id } })); return f.view === 'one' && f.main && f.focus.shown.length === 1 ? [...sp, ...made(f, f.focus.shown[0]).map(o => ({ label: L(o.name), pick: { type: 'out', id: o.id } }))] : sp; } };
+  items: (f, pane) => { const sp = pane.own.last.species.map(id => ({ label: short(f.D.sp(id).name), pick: { type: 'sp', id } })); return f.view === 'one' && f.main && f.focus.shown.length === 1 && pane.own.joints ? [...sp, ...made(f, f.focus.shown[0]).map(o => ({ label: L(o.name), pick: { type: 'out', id: o.id } }))] : sp; } };
