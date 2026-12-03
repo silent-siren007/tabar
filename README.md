@@ -25,7 +25,7 @@ See `CONTRIBUTING.md` for the layout and content rules.
 
 ## Licence
 
-Code: MIT. Content under `content/`: CC BY-NC 4.0.
+Code: MIT. Content under `content/`: CC BY-NC 4.0. Pictures under `assets/`: see [assets/LICENSES.md](assets/LICENSES.md).
 
 ---
 

@@ -101,6 +101,28 @@ else:
     if {x['out'] for x in fin['tools']} - OUTS: err('final.tools: unknown output')
     if len(fin['regions']) != 6: err(f"final.regions: {len(fin['regions'])}, expected 6")
 
+# --- pictures: every file belongs to a folder with a known licence, and the credits reach the screen ---
+A = ROOT / 'assets'
+LIC = {'body': ('CC0 1.0', 'MakeHuman'), 'brain': ('CC BY 4.0', 'BodyParts3D, © The Database Center for Life Science'), 'tools': ('CC BY-NC 4.0', 'modelled from scratch')}
+try: lic = (A / 'LICENSES.md').read_text(encoding='utf8')
+except OSError as e: err(f'assets/LICENSES.md: {e}'); lic = ''
+for d, (name, credit) in LIC.items():
+    row = next((l for l in lic.splitlines() if l.startswith(f'| `{d}/` |')), '')
+    if name not in row: err(f'assets/LICENSES.md: no {name} row for {d}/')
+    if credit not in lic: err(f'assets/LICENSES.md: {d}/ has no credit {credit!r}')
+    if not list((A / d).rglob('*.webp')): err(f'assets/{d}: no pictures')
+if 'Changes made for Tabar' not in lic: err('assets/LICENSES.md: no note of the changes (CC BY 4.0 asks for it)')
+for f in sorted(A.rglob('*')):
+    if f.is_dir() or f.name == '.DS_Store': continue
+    r = f.relative_to(A)
+    if r.as_posix() in ('LICENSES.md', 'body/joints.json'): continue
+    if r.parts[0] not in LIC or f.suffix != '.webp': err(f'assets/{r.as_posix()}: no licence covers it')
+for f, words in {'src/final/pictures.js': ['MakeHuman · CC0', 'BodyParts3D © DBCLS · CC BY 4.0'], 'src/final/body.js': ['BODY_CREDIT'], 'src/final/brain.js': ['BRAIN_CREDIT', 'The Database Center for Life Science', 'changed: simplified'],
+                 'src/final/globe.js': ['BODY_CREDIT'], 'src/final/tree.js': ['BODY_CREDIT'], 'LICENSE-CONTENT.md': ['assets/LICENSES.md'], 'README.md': ['assets/LICENSES.md']}.items():
+    src = (ROOT / f).read_text(encoding='utf8')
+    for w in words:
+        if w not in src: err(f'{f}: credit {w!r} is missing')
+
 if errs:
     print(f'{len(errs)} problem(s):'); [print(' -', e) for e in errs[:80]]; sys.exit(1)
 print(f"content ok: {len(ix['species'])} species, {len(ix['sites'])} sites, {len(ix['moments'])} moments, {len(outs)} outputs, {len(REF_IDS)} references")

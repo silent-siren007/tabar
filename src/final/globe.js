@@ -5,6 +5,7 @@ import { L, num, t, fmtT, sep } from '../i18n.js';
 import { record, aliveAt } from './rules.js';
 import { tx, short } from './text.js';
 import { rings, sharedLines } from './topo.js';
+import { stand, BODY_CREDIT } from './pictures.js';
 import { INK, TAU, clamp, mix, rgba, dot, ring, glow, text, since, meetName } from './draw.js';
 
 const RAD = Math.PI / 180, KM = 1300; // a trace lights land up to this far away: a convention, said on screen
@@ -114,12 +115,12 @@ const VIEW = {
   }
 };
 function borders(g, C, own, on) { if (!on.borders || !own.borders) return; g.strokeStyle = '#ece6da70'; g.lineWidth = .7; for (const b of own.borders) line(g, C, b); }
-// One point per living species, where it is at home. The bodies that stand here arrive with the Body pane's pictures.
+// One body per living species, standing where it is at home (a point that stands for its range), all on one scale.
 function homes(g, f, pane, C, dim) {
-  const used = [];
-  for (const s of f.D.species) { if (!aliveAt(s, f.T)) continue; const p = C.P(...s.home); if (p[2] < .02) continue; g.globalAlpha = dim(s.id) ? .35 : 1; dot(g, p[0], p[1], f.main ? 5 : 3, s.color); ring(g, p[0], p[1], f.main ? 7 : 4.5, '#fff', 1.2);
+  const used = [], tall = C.r * .34; pane.own.bodies = 0;
+  for (const s of f.D.species) { if (!aliveAt(s, f.T)) continue; const p = C.P(...s.home); if (p[2] < .02) continue; g.globalAlpha = dim(s.id) ? .35 : 1; if (stand(g, s.id, p[0], p[1], tall)) pane.own.bodies++; dot(g, p[0], p[1], f.main ? 5 : 3, s.color); ring(g, p[0], p[1], f.main ? 7 : 4.5, '#fff', 1.2);
     if (f.main) { let y = p[1] + 20; while (used.some(q => Math.abs(q[1] - y) < 16 && Math.abs(q[0] - p[0]) < 120)) y += 16; used.push([p[0], y]); text(g, short(s.name), p[0], y, { c: '#fff', o: 1, max: f.W }); }
-    g.globalAlpha = 1; pane.hit(p[0], p[1], 10, { type: 'sp', id: s.id }, short(s.name)); }
+    g.globalAlpha = 1; pane.hit(p[0], p[1], 10, { type: 'sp', id: s.id }, short(s.name)); if (f.main) pane.hit(p[0], p[1] - tall * .35, 12, { type: 'sp', id: s.id }, short(s.name)); }
 }
 
 // ---------- turning ----------
@@ -129,7 +130,7 @@ function turn(own, to, k) { const dx = wrap(to[0] - own.lon), dy = clamp(to[1], 
 const LAYERS = [['range', { fa: 'پهنه', en: 'Ranges' }], ['route', { fa: 'راه', en: 'Routes' }], ['ice', { fa: 'یخ و خشکی', en: 'Ice and land' }], ['folk', { fa: 'ساکنان', en: 'Residents' }], ['meet', { fa: 'آمیزش', en: 'Meetings' }]];
 export const globe = { id: 'globe', name: { fa: 'کره', en: 'Globe' },
   views: [
-    { id: 'all', name: { fa: 'همه با هم', en: 'All together' }, note: { fa: 'خود مسیرها فرض‌اند؛ خط‌چین یعنی محل بحث. پهنه‌ها کلی‌اند. جای بیشتر حلقه‌های آمیزش نمادین است، نه محلِ دانسته. یخ و خشکی فقط ۸۰۰ هزار سال آخر: تراز دریا از Spratt و Lisiecki (۲۰۱۶)، خطای میانگین ۹ تا ۱۲ متر و صفرِ منحنی جابه‌جاست؛ یخ از Batchelor (۲۰۱۹)، Davies (۲۰۲۰)، Clark (۲۰۰۹) و Farmer (۲۰۲۳)، فقط در لحظه‌های تاریخ‌دار؛ شکل خشکی‌ها از Voris (۲۰۰۰) و عمق امروز دریا (ETOPO1). پیش از آن داده نداریم.', en: 'The routes are hypotheses; a dashed line means debated. Ranges are rough. Most meeting rings are placed as symbols, not at a known place. Ice and dry land only for the last 800,000 years: sea level from Spratt and Lisiecki (2016), mean error 9 to 12 m, and the curve’s zero is offset; ice from Batchelor (2019), Davies (2020), Clark (2009) and Farmer (2023), only at dated moments; dry-land shapes from Voris (2000) and today’s sea depth (ETOPO1). Earlier there is no data here.' } },
+    { id: 'all', name: { fa: 'همه با هم', en: 'All together' }, credit: BODY_CREDIT, note: { fa: 'خود مسیرها فرض‌اند؛ خط‌چین یعنی محل بحث. پهنه‌ها کلی‌اند. تنِ ساکنان رندر است: پوست و تناسب حدس، مو عمداً نیست. جای بیشتر حلقه‌های آمیزش نمادین است، نه محلِ دانسته. یخ و خشکی فقط ۸۰۰ هزار سال آخر: تراز دریا از Spratt و Lisiecki (۲۰۱۶)، خطای میانگین ۹ تا ۱۲ متر و صفرِ منحنی جابه‌جاست؛ یخ از Batchelor (۲۰۱۹)، Davies (۲۰۲۰)، Clark (۲۰۰۹) و Farmer (۲۰۲۳)، فقط در لحظه‌های تاریخ‌دار؛ شکل خشکی‌ها از Voris (۲۰۰۰) و عمق امروز دریا (ETOPO1). پیش از آن داده نداریم.', en: 'The routes are hypotheses; a dashed line means debated. Ranges are rough. The residents’ bodies are renders: skin and proportions are guesses, hair is left out on purpose. Most meeting rings are placed as symbols, not at a known place. Ice and dry land only for the last 800,000 years: sea level from Spratt and Lisiecki (2016), mean error 9 to 12 m, and the curve’s zero is offset; ice from Batchelor (2019), Davies (2020), Clark (2009) and Farmer (2023), only at dated moments; dry-land shapes from Voris (2000) and today’s sea depth (ETOPO1). Earlier there is no data here.' } },
     { id: 'fog', name: { fa: 'مه', en: 'Fog' }, note: { fa: 'مه یعنی «نمی‌دانیم»، نه «نبود». شعاع ۱۳۰۰ کیلومتر دور هر رد قراردادی است؛ خشکیِ دورتر تا یک‌چهارم دیرتر روشن می‌شود و رنگ از همان رد است. این‌ها انتخاب تصویرند، نه داده. ۵۵ محوطه فقط بخشی از آنچه کشف شده، و مسیرها فرض‌اند.', en: 'Fog means “we do not know”, not “no one was there”. The 1,300 km around each trace is a convention; land lights up to a quarter later the farther it is, in the colour of the trace that lights it. These are choices of the picture, not data. The 55 sites are only part of what has been found, and the routes are hypotheses.' } },
     { id: 'lamps', name: { fa: 'چراغ‌ها', en: 'Lamps' }, note: { fa: 'هر چراغ یک محوطه است، در زمان خودش روشن و بعد کم‌سو. تاریکی یعنی «نمی‌دانیم». ۵۵ محوطه فقط بخشی از آنچه کشف شده.', en: 'Each lamp is a site, bright in its own time and dim after. Darkness means “we do not know”. The 55 sites are only part of what has been found.' } }],
   setup: D => ({ lon: 34, lat: 12, z: 1, layers: { range: true, route: true, ice: true, folk: true, meet: true, borders: false }, land: null, geo: null, borders: null, grid: null, pre: prepare(D), goal: null, seenPick: undefined, failed: false }),

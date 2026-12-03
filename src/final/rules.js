@@ -8,6 +8,7 @@ export function load(ix, fin) {
   D.meetings = fin.meetings.map(m => ({ ...ix.mixing[m.index], ...m }));
   const by = list => { const m = new Map(list.map(x => [x.id, x])); return id => m.get(id); };
   D.sp = by(D.species); D.site = by(D.sites); D.out = by(D.outputs); D.moment = by(D.moments); D.meeting = by(D.meetings); D.region = by(D.regions);
+  D.lineAt = T => onLine(D.sp, T).near;
   const fam = D.families.map(f => f.id);
   D.tree = [...D.species].sort((a, b) => fam.indexOf(a.family) - fam.indexOf(b.family) || b.start - a.start);
   D.litAreas = T => D.areas.filter(a => D.outputs.some(o => o.area === a.id && T <= o.time + 1e-9)).map(a => a.id);

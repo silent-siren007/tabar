@@ -4,6 +4,7 @@ import { L, num, t } from '../i18n.js';
 import { toPos, LINE } from './time.js';
 import { aliveAt } from './rules.js';
 import { tx, short } from './text.js';
+import { stand, BODY_CREDIT } from './pictures.js';
 import { INK, LINE as RULE, TAU, mix, rgba, dot, ring, glow, text, meetName } from './draw.js';
 
 const onLineIds = LINE.map(l => l[0]), GAP = .15; // million years kept free between two threads on one row
@@ -51,9 +52,10 @@ const VIEW = {
   },
   windows(g, f, pane, own) {
     const top = f.main ? 10 : 4, foot = f.main ? 30 : 4, cols = f.W < 500 ? 4 : 6, n = own.byTime.length, rowsN = Math.ceil(n / cols), gp = f.main ? 8 : 4, cw = (f.W - gp * (cols + 1)) / cols, ch = (f.H - top - foot - gp * rowsN) / rowsN, right = t('brand') === 'تبار', far = fade(f);
+    own.bodies = 0;
     own.byTime.forEach((s, i) => { const c = i % cols, x = right ? f.W - gp - cw - c * (cw + gp) : gp + c * (cw + gp), y = top + Math.floor(i / cols) * (ch + gp), st = state(s, f.T), sel = chosen(f, s.id); g.globalAlpha = far(s.id);
       g.fillStyle = st === 'on' ? rgba(s.color, .26) : st === 'gone' ? rgba(s.color, .07) : '#0d0c0f'; g.fillRect(x, y, cw, ch);
-      if (st === 'on') { g.save(); g.beginPath(); g.rect(x, y, cw, ch); g.clip(); glow(g, x + cw / 2, y + ch * .55, Math.max(cw, ch) * .6, s.color, .95); g.restore(); }
+      if (st === 'on') { g.save(); g.beginPath(); g.rect(x, y, cw, ch); g.clip(); glow(g, x + cw / 2, y + ch * .55, Math.max(cw, ch) * .6, s.color, .95); if (stand(g, s.id, x + cw / 2, y + ch * .97, Math.min(ch * 1.13, cw * 2))) own.bodies++; g.restore(); }
       g.strokeStyle = sel ? '#fff' : st === 'on' ? s.color : st === 'gone' ? rgba(s.color, .35) : RULE; g.lineWidth = sel ? 3 : st === 'on' ? 2 : 1; g.strokeRect(x, y, cw, ch);
       g.beginPath(); g.moveTo(x + cw / 2, y); g.lineTo(x + cw / 2, y + ch); g.moveTo(x, y + ch / 2); g.lineTo(x + cw, y + ch / 2); g.lineWidth = 1; g.strokeStyle = '#0b0a0c88'; g.stroke();
       if (f.main) { const name = short(s.name); let z = 12; g.font = `400 ${z}px Vazirmatn,system-ui,sans-serif`; while (z > 9 && g.measureText(name).width > cw - 6) g.font = `400 ${--z}px Vazirmatn,system-ui,sans-serif`; if (g.measureText(name).width <= cw - 6) text(g, name, x + cw / 2, y + ch - 7, { z, c: st === 'on' ? '#fff' : st === 'gone' ? rgba(s.color, .8) : '#6b6470', o: 1 }); }
@@ -66,7 +68,7 @@ export const tree = { id: 'tree', name: { fa: 'درخت', en: 'Tree' },
   views: [
     { id: 'woven', name: { fa: 'بافته', en: 'Woven' }, note: { fa: 'هر رشته یک گونه و کلفتی‌اش حجم مغز است (برای بعضی گونه‌ها فقط برآورد). خط‌چین یعنی خویشاوندیِ محل بحث. حلقه‌ها شش آمیزشی است که از ژن می‌دانیم. موج رشته‌ها فقط برای دیدن است.', en: 'Each thread is a species, as thick as its brain (for some species only an estimate). A dashed link means the kinship is debated. The rings are the six meetings known from genes. The wave in the threads is only for the eye.' } },
     { id: 'harmony', name: { fa: 'هم‌نوایی', en: 'Harmony' }, note: { fa: 'هر سیم یک گونه است و تا زنده است می‌لرزد. نت‌ها ساختگی‌اند و معنای زیستی ندارند. صدا هنوز نیست.', en: 'Each string is a species and vibrates while it lives. The notes are invented and mean nothing in biology. There is no sound yet.' } },
-    { id: 'windows', name: { fa: 'پنجره‌ها', en: 'Windows' }, note: { fa: 'هر پنجره یک گونه است و تا زنده است روشن. در پایان یک پنجره روشن می‌ماند. بازه‌ی زندگی هر گونه تقریبی است.', en: 'Each window is a species, lit while it lives. In the end one window stays lit. The span of each species is approximate.' } }],
+    { id: 'windows', name: { fa: 'پنجره‌ها', en: 'Windows' }, credit: BODY_CREDIT, note: { fa: 'هر پنجره یک گونه است و تا زنده است روشن. در پایان یک پنجره روشن می‌ماند. بازه‌ی زندگی هر گونه تقریبی است. پوست و تناسب تن حدس است؛ مو عمداً نیست.', en: 'Each window is a species, lit while it lives. In the end one window stays lit. The span of each species is approximate. Skin and proportions are guesses; hair is left out on purpose.' } }],
   setup(D) { const row = rows(D), v = Object.values(row); return { row, min: Math.min(...v), max: Math.max(...v), width: id => D.sp(id).brain_cc / 1350, byTime: [...D.species].sort((a, b) => b.start - a.start) }; },
   // Strings move while time moves, and in the main pane also while it stands still.
   step: (dt, f) => f.view === 'harmony' && !f.still && (f.main || f.playing) && f.D.species.some(s => aliveAt(s, f.T)),

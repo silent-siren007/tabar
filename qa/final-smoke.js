@@ -118,6 +118,39 @@
         const look = () => v === 'harmony' ? Tr.canvas.getContext('2d').getImageData(0, Math.round(11 * Tr.canvas.width / Tr.canvas.clientWidth), Tr.canvas.width, 4).data.join() : inkT(), a = look(); Q.set({ pick: { type: 'sp', id: 'sapiens' } }); await settle(); ok(`${lang} ${v} shows the pick`, look() !== a); noteSeen(Tr, v); }
       ok(`${lang} three tree views differ`, seenT.size === 3, seenT.size);
       Q.set({ views: { tree: 'woven' }, T: .05, pick: { type: 'mix', id: Q.D.meetings[0].id } }); await settle(); ok(`${lang} a meeting lights both`, Tr.drawnFocus.species.length === 2); Q.set({ main: 'globe', views: {}, pick: null });
+      // ---- S5. The real body: rendered pictures, three views, a fan of what the mind made, turning, credits
+      const inkOf = p => { const d = p.canvas.getContext('2d').getImageData(0, 0, p.canvas.width, p.canvas.height).data; let n = 0; for (let i = 0; i < d.length; i += 28) n = (n * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0; return n; };
+      const pics = async () => { await settle(); for (let i = 0; i < 100 && (!Q.pictures || Q.pictures.pending); i++) { await wait(Q.pictures ? 50 : 1); Q.flush(); } await settle(); };
+      const inside = p => p.hits.every(h => h.x >= 0 && h.y >= 0 && h.x <= p.canvas.clientWidth && h.y <= p.canvas.clientHeight);
+      const idsOf = (p, type, can) => new Set(p.hits.filter(h => h.pick.type === type && (!can || p.nearest(h.x, h.y).pick.id === h.pick.id)).map(h => h.pick.id)).size;
+      const fetched = part => performance.getEntriesByType('resource').some(r => r.name.includes(part));
+      const credit = (p, ...w) => { const a = p.el.querySelector('a.credit'); ok(`${lang} ${p.id} ${Q.S.views[p.id] || ''} credit on screen`, !!a && shown(a) && w.every(x => a.textContent.includes(x)) && a.href.startsWith('https://'), a && a.textContent); };
+      ok(`${lang} pictures are known to the test handle`, !!Q.pictures); const Bo = pane('body');
+      reset(); Q.set({ T: .05, main: 'body' }); await pics(); ok(`${lang} body joints loaded`, Bo.own.joints?.line?.length === 25); ok(`${lang} body pictures come from assets`, fetched('assets/body/line/'));
+      const bodyLooks = new Set(); for (const v of ['one', 'together', 'face']) { Q.set({ T: .05, views: { body: v } }); await pics(); bodyLooks.add(inkOf(Bo)); noteSeen(Bo, `body ${v}`); credit(Bo, 'MakeHuman', 'CC0'); ok(`${lang} body ${v} inside its pane`, inside(Bo));
+        const a = inkOf(Bo), btn = Bo.el.querySelector('[data-opt="left"]'); ok(`${lang} body ${v} turn button`, !!btn && shown(btn)); btn?.click(); await pics(); ok(`${lang} body ${v} turns`, inkOf(Bo) !== a); Bo.el.querySelector('[data-opt="right"]')?.click(); await pics();
+        Q.pick({ type: 'sp', id: 'neanderthals' }); await pics(); ok(`${lang} body ${v} shows the pick`, inkOf(Bo) !== a && Bo.own.last?.species.includes('neanderthals'), Bo.own.last); Q.pick(null); }
+      ok(`${lang} three body views differ`, bodyLooks.size === 3); ok(`${lang} a species off our line has its own face`, fetched('assets/body/face/neanderthals-'));
+      Q.set({ T: 0, views: {} }); await pics(); ok(`${lang} body: all 29 outputs at today`, idsOf(Bo, 'out') === Q.D.outputs.length && idsOf(Bo, 'out', true) >= 20, [idsOf(Bo, 'out'), idsOf(Bo, 'out', true)]);
+      Q.set({ T: 7 }); await pics(); ok(`${lang} body: nothing grows from it at 7 million`, idsOf(Bo, 'out') === 0);
+      Q.set({ T: 0 }); await pics(); { const h = Bo.hits.find(x => x.pick.type === 'out' && Bo.nearest(x.x, x.y).pick.id === x.pick.id); clickHit(Bo, h || { x: 0, y: 0 }); await settle(); ok(`${lang} body: an output is picked by click`, h && Q.S.pick?.id === h.pick.id && Q.S.T === Q.D.out(h.pick.id).time, Q.S.pick); }
+      Q.set({ pick: null, T: 1.85, views: { body: 'together' } }); await pics(); { const al = Q.D.species.filter(s => s.start >= 1.85 && s.end <= 1.85); ok(`${lang} contemporaries: everyone alive is there`, al.every(s => Bo.hits.some(h => h.pick.id === s.id)) && idsOf(Bo, 'sp', true) >= al.length, [al.length, idsOf(Bo, 'sp', true)]); }
+      Q.pick({ type: 'site', id: 'olduvai-gorge' }); Q.set({ views: { body: 'one' } }); await pics(); ok(`${lang} a site with three species shows three bodies`, Bo.own.last?.species.join() === 'habilis,boisei,erectus', Bo.own.last);
+      reset(); await pics(); ok(`${lang} residents have bodies`, fetched('assets/body/species/') && G.own.bodies > 0, G.own.bodies); credit(G, 'MakeHuman');
+      Q.set({ main: 'tree', T: .05, views: { tree: 'windows' } }); await pics(); ok(`${lang} windows have bodies`, Tr.own.bodies === Q.D.species.filter(s => s.start >= .05 && s.end <= .05).length, Tr.own.bodies); credit(Tr, 'MakeHuman');
+      ok(`${lang} no picture failed`, Q.pictures && !Q.pictures.failed.length, Q.pictures?.failed);
+      // ---- S6. The real brain: Q9, three views, six regions, seven areas, silent
+      const Br = pane('brain'); reset(); Q.set({ main: 'brain', T: 7 }); await pics(); ok(`${lang} Q9 brain 360 cc, nothing lit`, Br.own.last && Math.round(Br.own.last.cc) === 360 && !Br.own.last.lit.length && !Br.own.last.areas.length && !idsOf(Br, 'out') && !idsOf(Br, 'region'), Br.own.last);
+      ok(`${lang} brain pictures come from assets`, fetched('assets/brain/smooth/')); Q.set({ T: 0 }); await pics();
+      ok(`${lang} today: four areas of the brain lit, seven areas of mind`, Br.own.last?.lit.length === 4 && Br.own.last.areas.length === 7, Br.own.last); ok(`${lang} today: 6 regions and 29 outputs clickable`, idsOf(Br, 'region', true) === 6 && idsOf(Br, 'out') === 29 && idsOf(Br, 'out', true) >= 24, [idsOf(Br, 'region', true), idsOf(Br, 'out'), idsOf(Br, 'out', true)]);
+      Q.set({ T: 2.5 }); await pics(); ok(`${lang} 2.5 million: occipital and frontal only`, Br.own.last?.lit.slice().sort().join() === 'frontal,occ', Br.own.last?.lit);
+      const brainLooks = new Set(); for (const v of ['all', 'shape', 'symphony']) { Q.set({ T: .05, views: { brain: v } }); await pics(); brainLooks.add(inkOf(Br)); noteSeen(Br, `brain ${v}`); ok(`${lang} brain ${v} inside its pane`, inside(Br)); if (v !== 'symphony') credit(Br, 'BodyParts3D', 'CC BY 4.0');
+        ok(`${lang} brain ${v} silent`, !Q.audio && !$$('audio,video').length); ok(`${lang} brain ${v} keyboard list matches the picture`, [...Br.el.querySelectorAll('.klist [data-k^="out:"],.klist [data-k^="region:"]')].every(b => Br.hits.some(h => `${h.pick.type}:${h.pick.id}` === b.dataset.k)));
+        if (v !== 'symphony') { Q.pick({ type: 'sp', id: 'neanderthals' }); await pics(); ok(`${lang} brain ${v} shows the pick`, Math.round(Br.own.last?.cc) === 1450, Br.own.last); Q.pick(null); } }
+      ok(`${lang} three brain views differ`, brainLooks.size === 3);
+      Q.set({ T: .3, views: { brain: 'shape' } }); await settle(); ok(`${lang} Q8 brain 1,290 cc`, Math.round(Br.own.last?.cc / 10) * 10 === 1290); Q.set({ T: 0 }); await settle(); ok(`${lang} shape: every measured volume`, Br.hits.filter(h => h.pick.type === 'sp').length >= Q.D.brain_volumes.length, Br.hits.length);
+      Q.set({ views: {}, T: 0 }); await pics(); { const a = inkOf(Br); Br.def.drag?.(60, 0, Br); await pics(); ok(`${lang} brain turns`, inkOf(Br) !== a); const h = Br.hits.find(x => x.pick.type === 'region'); Q.set({ T: .01 }); if (h) clickHit(Br, h); await settle(); ok(`${lang} a region pick keeps the time`, Q.S.pick?.type === 'region' && Q.S.T === .01, [Q.S.pick, Q.S.T]); }
+      ok(`${lang} no picture failed after the brain`, Q.pictures && !Q.pictures.failed.length, Q.pictures?.failed); reset();
       // Play, and what pauses it
       $('#play').click(); await wait(700); ok(`${lang} play moves time`, Q.playing && Q.S.T < 7, Q.S.T);
       Q.pick({ type: 'site', id: 'hadar' }); ok(`${lang} a pick that moves time pauses`, !Q.playing);

@@ -5,10 +5,11 @@ import { tip } from '../tip.js';
 import { toPos, toTime, clampT, label } from './time.js';
 import { KEY, parse, write, hasState, makeMain } from './state.js';
 import { createPane } from './pane.js';
-import { PANES } from './testpanes.js';
+import { PANES } from './panes.js';
 import { load, known, resolve, focusOf, momentAt, stepMoment } from './rules.js';
 import { createRail } from './rail.js';
 import { createCard } from './card.js';
+import { onPicture, stats } from './pictures.js';
 import { tx } from './text.js';
 
 // Old links to the full pages (#sp-…, #site-…) open on the existing page.
@@ -108,8 +109,8 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape' && S.pick) api.pick(null);
 });
 new ResizeObserver(mark).observe($('#rail')); panes.forEach(p => new ResizeObserver(mark).observe(p.canvas));
-document.fonts?.ready.then(mark);
+document.fonts?.ready.then(mark); onPicture(mark);
 
 // Read-only handle for qa/final-smoke.js; the page itself never uses it.
-window.tabarFinal = { S, D, panes, set, pick, parse: read, audio: null, flush: () => frame(0), get playing() { return playing; }, get frameNo() { return frameNo; }, get lastCost() { return lastCost; } };
+window.tabarFinal = { S, D, panes, set, pick, parse: read, audio: null, pictures: stats, flush: () => frame(0), get playing() { return playing; }, get frameNo() { return frameNo; }, get lastCost() { return lastCost; } };
 chrome(); mark();

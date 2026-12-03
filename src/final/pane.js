@@ -1,5 +1,5 @@
 // The pane contract. A pane definition is
-//   { id, name: {fa, en}, views: [{ id, name: {fa, en}, note?: {fa, en} }], setup?(D) -> own, draw(g, f, pane), items(f, pane) -> [{ label, pick }], drag?(dx, dy, pane), wheel?(dy, pane),
+//   { id, name: {fa, en}, views: [{ id, name: {fa, en}, note?: {fa, en}, credit?: {text, href} }], setup?(D) -> own, draw(g, f, pane), items(f, pane) -> [{ label, pick }], drag?(dx, dy, pane), wheel?(dy, pane),
 //     load?(own, get): fetch what the pane alone needs, opts?(view) -> [{ id, name, mark?, toggle? }] with isOn(own, id) and opt(own, id, get): buttons under the main pane,
 //     step?(dt, f, pane) -> true while the pane still moves by itself (f.still: the reader asked for no motion) }
 // draw gets a fitted 2D context g and the frame f = { n, T, t, W, H, S, D, focus, view, main, playing, still }; t is seconds for
@@ -76,9 +76,9 @@ export function createPane(def, host, api) {
   // Buttons under the main pane (zoom, layers) and a note on what the picture does and does not claim.
   const opts = el.querySelector('.popts'); let optSig = null;
   function options(S) {
-    const v = def.views.find(x => x.id === viewId(S)), list = def.opts ? def.opts(v.id) : [], s = document.documentElement.lang + v.id; opts.hidden = !(list.length || v.note);
+    const v = def.views.find(x => x.id === viewId(S)), list = def.opts ? def.opts(v.id) : [], s = document.documentElement.lang + v.id; opts.hidden = !(list.length || v.note || v.credit);
     if (s !== optSig) { optSig = s; const open = opts.querySelector('details')?.open;
-      opts.innerHTML = list.map(o => `<button type="button" class="chip" data-opt="${o.id}" ${o.mark ? `aria-label="${esc(o.name)}">${o.mark}` : `>${esc(o.name)}`}</button>`).join('') + (v.note ? `<details class="pnote"${open ? ' open' : ''}><summary class="chip" aria-label="${tx('about')}: ${esc(L(v.name))}">${tx('ask')}</summary><p>${esc(L(v.note))}</p></details>` : ''); }
+      opts.innerHTML = list.map(o => `<button type="button" class="chip" data-opt="${o.id}" ${o.mark ? `aria-label="${esc(o.name)}">${o.mark}` : `>${esc(o.name)}`}</button>`).join('') + (v.credit ? `<a class="credit" dir="ltr" href="${esc(v.credit.href)}" target="_blank" rel="noopener">${esc(v.credit.text)}</a>` : '') + (v.note ? `<details class="pnote"${open ? ' open' : ''}><summary class="chip" aria-label="${tx('about')}: ${esc(L(v.name))}">${tx('ask')}</summary><p>${esc(L(v.note))}</p></details>` : ''); }
     for (const o of list) if (o.toggle) opts.querySelector(`[data-opt="${o.id}"]`).setAttribute('aria-pressed', String(def.isOn(pane.own, o.id)));
   }
   opts.addEventListener('click', async e => { const b = e.target.closest('[data-opt]'); if (!b) return;
