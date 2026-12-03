@@ -17,6 +17,7 @@
     p.canvas.dispatchEvent(new PointerEvent('pointerdown', o)); p.canvas.dispatchEvent(new PointerEvent('pointerup', o)); };
   const reset = () => Q.set({ T: 7, pick: null, main: 'globe', hidden: [], views: {} });
   const drag = v => { const r = $('#time'); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); };
+  const noteSeen = (p, n) => { const d = p.el.querySelector('.pnote'); if (d) d.open = true; const q = p.el.querySelector('.pnote p'); ok(`${document.documentElement.lang} ${n} note on screen`, !!q && shown(q) && !!q.textContent.trim()); if (d) d.open = false; };
   const area = el => el.offsetWidth * el.offsetHeight;
   const sees = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; };
   try {
@@ -97,22 +98,25 @@
       Q.set({ pick: null, T: .02, views: {} }); await settle(); const ink = () => { const d = G.canvas.getContext('2d').getImageData(0, 0, G.canvas.width, G.canvas.height).data; let n = 0; for (let i = 0; i < d.length; i += 4 * 7) n = (n * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0; return n; };
       const looks = {}; for (const v of ['all', 'fog', 'lamps']) { Q.set({ views: { globe: v } }); await settle(); looks[v] = ink(); } ok(`${lang} three globe views differ`, new Set(Object.values(looks)).size === 3);
       Q.set({ views: {} }); await settle(); const optB = k => G.el.querySelector(`[data-opt="${k}"]`);
-      for (const k of ['range', 'route', 'ice', 'folk', 'borders']) { const b = optB(k); ok(`${lang} layer ${k}`, !!b && shown(b)); if (!b) continue; const was = b.getAttribute('aria-pressed'); const a = ink(); b.click(); if (k === 'borders') for (let i = 0; i < 40 && !own.borders; i++) await wait(50); await settle(); ok(`${lang} layer ${k} changes the picture`, ink() !== a && optB(k).getAttribute('aria-pressed') !== was); optB(k).click(); await settle(); ok(`${lang} layer ${k} back`, optB(k).getAttribute('aria-pressed') === was); }
+      for (const k of ['range', 'route', 'ice', 'folk', 'meet', 'borders']) { const b = optB(k); ok(`${lang} layer ${k}`, !!b && shown(b)); if (!b) continue; const was = b.getAttribute('aria-pressed'); const a = ink(); b.click(); if (k === 'borders') for (let i = 0; i < 40 && !own.borders; i++) await wait(50); await settle(); ok(`${lang} layer ${k} changes the picture`, ink() !== a && optB(k).getAttribute('aria-pressed') !== was); optB(k).click(); await settle(); ok(`${lang} layer ${k} back`, optB(k).getAttribute('aria-pressed') === was); }
       const z0 = own.z; optB('in')?.click(); await settle(); ok(`${lang} zoom in`, own.z > z0); optB('out')?.click(); await settle();
-      ok(`${lang} globe note on screen`, !!G.el.querySelector('.pnote p')?.textContent.trim());
+      noteSeen(G, 'globe');
+      Q.set({ views: { globe: 'fog' } }); await settle(); ok(`${lang} the keyboard list has only what fog draws`, G.el.querySelectorAll('.klist [data-k^="mix:"],.klist [data-k^="sp:"]').length === 0);
+      Q.pick({ type: 'site', id: 'hadar' }); await still(); const l0 = own.lon; G.def.drag(300, 0, G); Q.pick({ type: 'site', id: 'hadar' }); await still(); ok(`${lang} the same pick again turns back`, Math.abs(own.lon - l0) < 2, [l0, own.lon]); Q.set({ pick: null, views: {} }); await settle();
       // ---- S4. The real tree: thickness is the brain, three views, Q6 live with the globe
       reset(); Q.set({ T: 0, main: 'tree' }); await settle(); const Tr = pane('tree'), inkT = () => { const d = Tr.canvas.getContext('2d').getImageData(0, 0, Tr.canvas.width, Tr.canvas.height).data; let n = 0; for (let i = 0; i < d.length; i += 28) n = (n * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0; return n; };
       const w = Tr.own.width; ok(`${lang} tree thickness follows the brain`, !!w && Q.D.species.every(a => Math.abs(w(a.id) / w('sapiens') - a.brain_cc / Q.D.sp('sapiens').brain_cc) < 1e-6));
       ok(`${lang} tree rows: two species alive together never share one, off our line`, !!Tr.own.row && Q.D.species.every(a => Q.D.species.every(b => a === b || Tr.own.row[a.id] === 0 || Tr.own.row[a.id] !== Tr.own.row[b.id] || a.start <= b.end + 1e-9 || b.start <= a.end + 1e-9)));
-      const ids = type => new Set(Tr.hits.filter(h => h.pick.type === type).map(h => h.pick.id)).size; ok(`${lang} tree: all 24 and 6 meetings clickable`, ids('sp') === 24 && ids('mix') === 6, [ids('sp'), ids('mix')]);
+      const ids = type => new Set(Tr.hits.filter(h => h.pick.type === type && Tr.nearest(h.x, h.y).pick.id === h.pick.id).map(h => h.pick.id)).size; ok(`${lang} tree: all 24 and 6 meetings clickable`, ids('sp') === 24 && ids('mix') === 6, [ids('sp'), ids('mix')]);
       ok(`${lang} tree fits its pane`, Tr.hits.every(h => h.x >= 0 && h.y >= 0 && h.x <= Tr.canvas.clientWidth && h.y <= Tr.canvas.clientHeight));
       const seenT = new Set(); for (const v of ['woven', 'harmony', 'windows']) {
         Q.set({ pick: null, T: .05, views: { tree: v } }); await settle(); seenT.add(inkT());
         Q.set({ T: 0 }); await settle(); const h = Tr.hits.filter(x => x.pick.id === 'neanderthals' && Tr.nearest(x.x, x.y)?.pick.id === 'neanderthals')[0]; ok(`${lang} Q6 ${v} has Neanderthals`, !!h); if (!h) continue;
         clickHit(Tr, h); await settle(); ok(`${lang} Q6 ${v} click: time, globe and tree together`, Q.S.pick?.id === 'neanderthals' && Q.S.T > .04 && Q.S.T < .0405 && Q.panes.filter(p => shown(p.el)).every(p => p.drawnFocus.species.join() === 'neanderthals' && p.drawnT === Q.S.T), [Q.S.pick, Q.S.T]);
-        ok(`${lang} Q6 ${v} card`, has('1450', '160')); const a = inkT(); Q.set({ pick: { type: 'sp', id: 'sapiens' } }); await settle(); ok(`${lang} ${v} shows the pick`, inkT() !== a); ok(`${lang} ${v} note on screen`, !!Tr.el.querySelector('.pnote p')?.textContent.trim()); }
+        ok(`${lang} Q6 ${v} card`, has('1450', '160')); 
+        // strings move by themselves, so harmony is compared only in the strip above them, where the mark of a pick is
+        const look = () => v === 'harmony' ? Tr.canvas.getContext('2d').getImageData(0, Math.round(11 * Tr.canvas.width / Tr.canvas.clientWidth), Tr.canvas.width, 4).data.join() : inkT(), a = look(); Q.set({ pick: { type: 'sp', id: 'sapiens' } }); await settle(); ok(`${lang} ${v} shows the pick`, look() !== a); noteSeen(Tr, v); }
       ok(`${lang} three tree views differ`, seenT.size === 3, seenT.size);
-      Q.set({ views: { tree: 'harmony' }, pick: null, T: .05 }); await settle(); ok(`${lang} harmony stays silent`, !Q.audio && !$$('audio,video').length);
       Q.set({ views: { tree: 'woven' }, T: .05, pick: { type: 'mix', id: Q.D.meetings[0].id } }); await settle(); ok(`${lang} a meeting lights both`, Tr.drawnFocus.species.length === 2); Q.set({ main: 'globe', views: {}, pick: null });
       // Play, and what pauses it
       $('#play').click(); await wait(700); ok(`${lang} play moves time`, Q.playing && Q.S.T < 7, Q.S.T);

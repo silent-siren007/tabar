@@ -1,6 +1,6 @@
 // Small canvas helpers shared by the panes. No state here.
 import { toPos } from './time.js';
-import { L } from '../i18n.js';
+import { L, fmtT, sep } from '../i18n.js';
 
 export const INK = '#ece6da', MUT = '#9a928c', LINE = '#2e2a31', TAU = Math.PI * 2;
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -19,4 +19,4 @@ export function text(g, s, x, y, o = {}) {
 }
 // How far time has moved on since T0, in rail lengths.
 export const since = (T, T0) => toPos(T) - toPos(T0);
-export const meetName = m => L(m.pair);
+export const meetName = m => `${L(m.pair)}${sep()}${fmtT(m.time)}`; // two meetings can share one pair of names

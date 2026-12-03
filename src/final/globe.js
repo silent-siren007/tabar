@@ -1,7 +1,7 @@
 // The globe: one turning sphere with three views. All together: ranges, routes, ice and dry land, homes, sites, meetings.
 // Fog: land appears only where a trace has been found by now. Lamps: each site is a light. The view (longitude, latitude,
 // zoom) and the layer switches are private to the pane.
-import { L, num, t, fmtT } from '../i18n.js';
+import { L, num, t, fmtT, sep } from '../i18n.js';
 import { record, aliveAt } from './rules.js';
 import { tx, short } from './text.js';
 import { rings, sharedLines } from './topo.js';
@@ -129,8 +129,8 @@ function turn(own, to, k) { const dx = wrap(to[0] - own.lon), dy = clamp(to[1], 
 const LAYERS = [['range', { fa: 'پهنه', en: 'Ranges' }], ['route', { fa: 'راه', en: 'Routes' }], ['ice', { fa: 'یخ و خشکی', en: 'Ice and land' }], ['folk', { fa: 'ساکنان', en: 'Residents' }], ['meet', { fa: 'آمیزش', en: 'Meetings' }]];
 export const globe = { id: 'globe', name: { fa: 'کره', en: 'Globe' },
   views: [
-    { id: 'all', name: { fa: 'همه با هم', en: 'All together' }, note: { fa: 'خود مسیرها فرض‌اند؛ خط‌چین یعنی محل بحث. پهنه‌ها کلی‌اند. جای بیشتر حلقه‌های آمیزش نمادین است، نه محلِ دانسته. یخ و خشکی فقط ۸۰۰ هزار سال آخر: تراز دریا از Spratt و Lisiecki (۲۰۱۶)، یخ از Batchelor (۲۰۱۹) و Davies (۲۰۲۰)، فقط در لحظه‌های تاریخ‌دار.', en: 'The routes are hypotheses; a dashed line means debated. Ranges are rough. Most meeting rings are placed as symbols, not at a known place. Ice and dry land only for the last 800,000 years: sea level from Spratt and Lisiecki (2016), ice from Batchelor (2019) and Davies (2020), only at dated moments.' } },
-    { id: 'fog', name: { fa: 'مه', en: 'Fog' }, note: { fa: 'مه یعنی «نمی‌دانیم»، نه «نبود». شعاع ۱۳۰۰ کیلومتر دور هر رد قراردادی است. رنگ، کهن‌ترین رد نزدیک است. ۵۵ محوطه فقط بخشی از آنچه کشف شده، و مسیرها فرض‌اند.', en: 'Fog means “we do not know”, not “no one was there”. The 1,300 km around each trace is a convention. The colour is the oldest trace nearby. The 55 sites are only part of what has been found, and the routes are hypotheses.' } },
+    { id: 'all', name: { fa: 'همه با هم', en: 'All together' }, note: { fa: 'خود مسیرها فرض‌اند؛ خط‌چین یعنی محل بحث. پهنه‌ها کلی‌اند. جای بیشتر حلقه‌های آمیزش نمادین است، نه محلِ دانسته. یخ و خشکی فقط ۸۰۰ هزار سال آخر: تراز دریا از Spratt و Lisiecki (۲۰۱۶)، خطای میانگین ۹ تا ۱۲ متر و صفرِ منحنی جابه‌جاست؛ یخ از Batchelor (۲۰۱۹)، Davies (۲۰۲۰)، Clark (۲۰۰۹) و Farmer (۲۰۲۳)، فقط در لحظه‌های تاریخ‌دار؛ شکل خشکی‌ها از Voris (۲۰۰۰) و عمق امروز دریا (ETOPO1). پیش از آن داده نداریم.', en: 'The routes are hypotheses; a dashed line means debated. Ranges are rough. Most meeting rings are placed as symbols, not at a known place. Ice and dry land only for the last 800,000 years: sea level from Spratt and Lisiecki (2016), mean error 9 to 12 m, and the curve’s zero is offset; ice from Batchelor (2019), Davies (2020), Clark (2009) and Farmer (2023), only at dated moments; dry-land shapes from Voris (2000) and today’s sea depth (ETOPO1). Earlier there is no data here.' } },
+    { id: 'fog', name: { fa: 'مه', en: 'Fog' }, note: { fa: 'مه یعنی «نمی‌دانیم»، نه «نبود». شعاع ۱۳۰۰ کیلومتر دور هر رد قراردادی است؛ خشکیِ دورتر تا یک‌چهارم دیرتر روشن می‌شود و رنگ از همان رد است. این‌ها انتخاب تصویرند، نه داده. ۵۵ محوطه فقط بخشی از آنچه کشف شده، و مسیرها فرض‌اند.', en: 'Fog means “we do not know”, not “no one was there”. The 1,300 km around each trace is a convention; land lights up to a quarter later the farther it is, in the colour of the trace that lights it. These are choices of the picture, not data. The 55 sites are only part of what has been found, and the routes are hypotheses.' } },
     { id: 'lamps', name: { fa: 'چراغ‌ها', en: 'Lamps' }, note: { fa: 'هر چراغ یک محوطه است، در زمان خودش روشن و بعد کم‌سو. تاریکی یعنی «نمی‌دانیم». ۵۵ محوطه فقط بخشی از آنچه کشف شده.', en: 'Each lamp is a site, bright in its own time and dim after. Darkness means “we do not know”. The 55 sites are only part of what has been found.' } }],
   setup: D => ({ lon: 34, lat: 12, z: 1, layers: { range: true, route: true, ice: true, folk: true, meet: true, borders: false }, land: null, geo: null, borders: null, grid: null, pre: prepare(D), goal: null, seenPick: undefined, failed: false }),
   async load(own, get) {
@@ -142,14 +142,14 @@ export const globe = { id: 'globe', name: { fa: 'کره', en: 'Globe' },
   async opt(own, id, get) {
     if (id === 'in' || id === 'out') { own.z = clamp(own.z * (id === 'in' ? 1.3 : 1 / 1.3), .8, 3.2); return; }
     own.layers[id] = !own.layers[id];
-    if (id === 'borders' && own.layers.borders && !own.borders) try { own.borders = sharedLines(await get('countries-110m'), 'countries'); } catch (e) { own.layers.borders = false; throw e; }
+    if (id === 'borders' && own.layers.borders && !own.borders) try { own.borders = sharedLines(await get('countries-110m'), 'countries'); own.failed = false; } catch (e) { own.layers.borders = false; own.failed = true; throw e; }
   },
-  drag(dx, dy, pane) { const own = pane.own, k = .32 / Math.max(.7, own.z); own.lon = wrap(own.lon - dx * k); own.lat = clamp(own.lat + dy * k, -80, 80); own.goal = null; own.held = performance.now(); },
+  drag(dx, dy, pane) { const own = pane.own, k = .32 / Math.max(.7, pane.main ? own.z : 1); own.lon = wrap(own.lon - dx * k); own.lat = clamp(own.lat + dy * k, -80, 80); own.goal = null; own.held = performance.now(); },
   wheel(dy, pane) { pane.own.z = clamp(pane.own.z * Math.exp(-dy * .0015), .8, 3.2); },
   // A new pick turns the globe to its place; Play follows the newest site, unless the reader has just turned the globe.
   step(dt, f, pane) {
-    const own = pane.own, key = f.S.pick ? f.S.pick.type + f.S.pick.id : null;
-    if (key !== own.seenPick) { own.seenPick = key; own.goal = target(f, own); }
+    const own = pane.own; // picking the same thing again turns back to it: every pick is a new object
+    if (f.S.pick !== own.seenPick) { own.seenPick = f.S.pick; own.goal = target(f, own); }
     let go = null, rate = 4; if (own.goal) go = own.goal;
     else if (f.playing && !f.still && !f.S.pick && performance.now() - (own.held || -1e9) > 3500) { let n = null; for (const s of f.D.sites) if (s.time >= f.T && (!n || s.time < n.time)) n = s; go = n ? [n.place[0], n.place[1] * .75] : null; rate = 1.2; }
     let moved = false; if (go) { moved = turn(own, go, f.still ? 1 : Math.min(1, dt * rate)); if (!moved) own.goal = null; else if (f.still) { own.goal = null; } }
@@ -160,9 +160,10 @@ export const globe = { id: 'globe', name: { fa: 'کره', en: 'Globe' },
     g.save(); VIEW[f.view](g, f, pane, C, own); g.restore();
     if (f.focus.place) { const p = C.P(...f.focus.place); if (p[2] > 0) { ring(g, p[0], p[1], f.main ? 12 : 8, '#e8b04b', 2.5); if (f.main) { const x = record(f.D, f.S.pick), s = f.D.sites.find(q => q.place === f.focus.place); text(g, s ? L(s.name) : L(x.name), p[0], p[1] - 18, { c: '#fff', w: 500, z: 13, o: 1, max: f.W }); } } }
     else if (f.S.pick?.type === 'sp') { const q = f.focus.shown[0], p = C.P(...q.sp.home); if (p[2] > 0) ring(g, p[0], p[1], f.main ? 13 : 8, q.sp.color, 2.5); }
+    if (f.S.pick?.type === 'mix' && !f.focus.place && f.view !== 'all') { const q = own.pre.meets.find(x => x.m.id === f.S.pick.id), p = C.P(...q.at); if (p[2] > 0) ring(g, p[0], p[1], 12, '#e8b04b', 3); }
     if (own.failed && f.main) text(g, tx('loadFail'), f.W / 2, 22, { c: INK, o: 1 });
-    if (f.main && f.view === 'all' && own.layers.ice && own.geo) { const m = seaAt(own.geo, f.T), y = f.H - 10; if (m !== null) text(g, m < -2 ? tx('seaLow')(num(Math.abs(Math.round(m)))) : tx('seaNow'), f.W - 10, y, { a: 'right', o: 1 }); }
+    if (f.main && f.view === 'all' && own.layers.ice && own.geo) { const m = seaAt(own.geo, f.T), y = f.H - 10; if (m !== null) text(g, Math.abs(m) <= 10 ? tx('seaNow') : tx(m < 0 ? 'seaLow' : 'seaHigh')(num(Math.round(Math.abs(m)))), f.W - 10, y, { a: 'right', o: 1 }); }
   },
-  items: f => [...f.D.sites.filter(s => seen(s, f.T)).map(s => ({ label: `${L(s.name)}، ${fmtT(s.time)}`, pick: { type: 'site', id: s.id } })),
-    ...f.D.species.filter(s => aliveAt(s, f.T)).map(s => ({ label: short(s.name), pick: { type: 'sp', id: s.id } })), ...f.D.meetings.filter(m => f.T <= m.time + 1e-9).map(m => ({ label: meetName(m), pick: { type: 'mix', id: m.id } }))]
+  items: (f, pane) => [...f.D.sites.filter(s => seen(s, f.T)).map(s => ({ label: `${L(s.name)}${sep()}${fmtT(s.time)}`, pick: { type: 'site', id: s.id } })),
+    ...f.D.species.filter(s => f.view === 'all' && pane.own.layers.folk && aliveAt(s, f.T)).map(s => ({ label: short(s.name), pick: { type: 'sp', id: s.id } })), ...f.D.meetings.filter(m => f.view === 'all' && pane.own.layers.meet && f.T <= m.time + 1e-9).map(m => ({ label: meetName(m), pick: { type: 'mix', id: m.id } }))]
 };

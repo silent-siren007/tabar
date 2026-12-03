@@ -69,7 +69,7 @@ export function createPane(def, host, api) {
     const h = nearest(...at(e)); if (h) api.pick(h.pick); else if (el.classList.contains('main')) api.pick(null); else api.main(def.id); });
   canvas.addEventListener('pointercancel', () => { press = null; });
   canvas.addEventListener('pointerleave', () => { if (over) { over = null; tip.hide(); } });
-  if (def.wheel) canvas.addEventListener('wheel', e => { e.preventDefault(); def.wheel(e.deltaY, pane); api.mark(); }, { passive: false });
+  if (def.wheel) canvas.addEventListener('wheel', e => { if (!pane.main) return; e.preventDefault(); def.wheel(e.deltaY, pane); api.mark(); }, { passive: false });
   el.querySelector('header').addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) a.dataset.act === 'main' ? api.main(def.id) : api.hide(def.id); });
   sel.addEventListener('change', () => api.view(def.id, sel.value));
 
