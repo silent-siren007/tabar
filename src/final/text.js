@@ -12,6 +12,8 @@ const U = {
   outside: ['این زمان بیرون از بازه‌ی ثبت‌شده‌ی این گونه است', 'This time is outside the listed span of'],
   candidates: ['نامزدها', 'Candidates'], meeting: ['آمیختگی', 'Meeting'], direction: ['جهت ژن‌ها', 'Gene flow']
 };
+U.sound = ['صدا هنگام حرکت زمان؛ نت‌ها ساختگی‌اند', 'Sound while time moves; the notes are invented'];
+U.invented = ['نت‌ها ساختگی‌اند', 'The notes are invented'];
 U.noHeight = ['قد نامعلوم', 'height unknown'];
 U.noShape = ['داده‌ای از شکل نیست', 'no shape data'];
 U.turnL = ['چرخش به چپ', 'Turn left'];

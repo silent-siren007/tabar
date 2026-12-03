@@ -8,14 +8,14 @@ import { tx } from './text.js';
 const PAD = 9, TICKS = [7, 4, 2, 1, .3, .05, 0], FEW = [7, 2, .3, 0];
 const ICON = { play: '<path d="M3 1l10 6-10 6z"/>', pause: '<rect x="2" y="1" width="4" height="12"/><rect x="8" y="1" width="4" height="12"/>' };
 
-export function createRail(el, { D, setT, pick, play, setSpeed, step }) {
+export function createRail(el, { D, setT, pick, play, sound, setSpeed, step }) {
   el.innerHTML = `<div id="ctl"><button type="button" class="chip" id="play"></button><div id="speed" role="group"></div>
-    <button type="button" class="chip" id="prev"></button><button type="button" class="chip" id="next"></button><span id="mname"></span></div>
+    <button type="button" class="chip" id="prev"></button><button type="button" class="chip" id="next"></button><button type="button" class="chip" id="snd" aria-pressed="false">♪</button><span id="mname"></span></div>
     <div id="track"><canvas></canvas><input type="range" id="time" min="0" max="1000" step="1"></div>`;
   const $ = s => el.querySelector(s), cv = $('canvas'), g = cv.getContext('2d'), time = $('#time'), track = $('#track');
   const X = T => PAD + toPos(T) * (cv.clientWidth - PAD * 2);
   time.addEventListener('input', () => setT(toTime(time.value / 1000)));
-  $('#play').addEventListener('click', () => play());
+  $('#play').addEventListener('click', () => play()); $('#snd').addEventListener('click', () => sound());
   $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
   $('#speed').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) setSpeed(+b.dataset.s); });
   // The strip above the slider: the closest moment within reach. The keyboard reaches the same moments with Back and Next.
@@ -38,6 +38,7 @@ export function createRail(el, { D, setT, pick, play, setSpeed, step }) {
       $('#mname').textContent = L(D.moments[mi].name);
       for (const [id, on] of [['prev', can.prev], ['next', can.next]]) { const b = $('#' + id); if (b.disabled !== on) continue; const had = document.activeElement === b; b.disabled = !on; if (had && !on) $(id === 'prev' ? '#next' : '#prev').focus(); }
     },
+    sound(can, on) { const b = $('#snd'); b.hidden = !can; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', tx('sound')); },
     chrome(playing, speed) {
       time.setAttribute('aria-label', t('time')); $('#prev').textContent = t('prevM'); $('#next').textContent = t('nextM');
       const p = $('#play'); p.setAttribute('aria-label', t(playing ? 'pauseL' : 'playL')); p.innerHTML = `<svg viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true">${ICON[playing ? 'pause' : 'play']}</svg>`;

@@ -1,5 +1,6 @@
 // Smoke test of the dashboard (final.html). On a fresh load, run in the browser:
-// (a full run takes about half a minute; it needs a visible window, because the Play checks use real animation frames)
+// (a full run takes about four minutes; it needs a visible window, for real animation frames and for sound, and one real
+// click on the page first, because browsers keep sound off until then. Store the result: window.R = await ...)
 //   await (0,eval)(await fetch('/qa/final-smoke.js',{cache:'reload'}).then(r=>r.text()))
 // It returns { ok, passed, failed, errors, p95 }. Run it once per viewport and colour scheme. Q numbers are the plan's.
 (async () => {
@@ -156,6 +157,39 @@
       Q.set({ T: .3, views: { brain: 'shape' } }); await settle(); ok(`${lang} Q8 brain 1,290 cc`, Math.round(Br.own.last?.cc / 10) * 10 === 1290); Q.set({ T: 0 }); await settle(); ok(`${lang} shape: every measured volume`, Br.hits.filter(h => h.pick.type === 'sp').length >= Q.D.brain_volumes.length, Br.hits.length);
       Q.set({ views: {}, T: 0 }); await pics(); { const a = inkOf(Br); Br.def.drag?.(60, 0, Br); await pics(); ok(`${lang} brain turns`, inkOf(Br) !== a); const h = Br.hits.find(x => x.pick.type === 'region'); Q.set({ T: .01 }); if (h) clickHit(Br, h); await settle(); ok(`${lang} a region pick keeps the time`, Q.S.pick?.type === 'region' && Q.S.T === .01, [Q.S.pick, Q.S.T]); }
       ok(`${lang} no picture failed after the brain`, Q.pictures && !Q.pictures.failed.length, Q.pictures?.failed); reset();
+      // ---- S7. Sound, measured after the master level. Needs one real click on the page before (browsers keep sound off until then).
+      { const snd = $('#snd'); ok(`${lang} ♪ on the rail, off`, !!snd && shown(snd) && snd.getAttribute('aria-pressed') === 'false' && !Q.audio);
+        for (const [p, v] of [['tree', 'harmony'], ['brain', 'symphony']]) { Q.set({ main: p, views: { [p]: v } }); await settle(); const n = pane(p).el.querySelector('.pnote p').textContent; ok(`${lang} ${v}: notes said to be invented, no "no sound yet"`, /ساختگی|invented/.test(n) && !/صدا هنوز|no sound yet/.test(n), n); }
+        if (snd) {
+          const peak = async ms => { let m = 0; for (const end = performance.now() + ms; performance.now() < end;) { m = Math.max(m, Q.audio?.level() ?? NaN); await wait(15); } return m; };
+          const loud = async (ms = 5000) => { for (const end = performance.now() + ms; performance.now() < end;) { if (Q.audio.level() > .003) return true; await wait(15); } return false; };
+          const hush = async (n, act) => { const on = await loud(); await act(); await wait(450); const l = await peak(120); await wait(800); const later = await peak(2200); ok(`${lang} ${n}: heard, then silent within 0.5 s and after, queue empty`, on && l < 1e-4 && later < 1e-4 && Q.audio.queued === 0, { on, l, later, queued: Q.audio.queued }); };
+          const start = async (o = {}) => { if (Q.playing) $('#play').click(); Q.set({ T: 1.85, pick: null, main: 'globe', views: {}, ...o }); await settle(); $('#play').click(); }, stop = () => { if (Q.playing) $('#play').click(); };
+          Q.set({ T: 1.85, pick: null, main: 'globe', views: {} }); $('#play').click(); await wait(500); ok(`${lang} Play without ♪ makes no sound`, !Q.audio); stop();
+          snd.click(); for (let i = 0; i < 40 && Q.audio?.state !== 'running'; i++) await wait(50);
+          ok(`${lang} ♪ on, audio running`, Q.audio?.state === 'running' && snd.getAttribute('aria-pressed') === 'true', Q.audio?.state);
+          ok(`${lang} says the notes are invented`, shown($('#invented')) && sees($('#invented')) && /ساختگی|invented/.test($('#invented').textContent));
+          ok(`${lang} no sideways scroll with ♪ on`, document.documentElement.scrollWidth <= innerWidth && sees(snd));
+          ok(`${lang} Q12 ♪ alone is silent`, await peak(1200) < 1e-4);
+          await start(); await hush('Q11 pause', stop);
+          await start(); await hush('Q12 Next', () => $('#next').click());
+          await start(); await hush('Q12 Back', () => $('#prev').click());
+          await start(); await hush('Q12 a pick', () => Q.pick({ type: 'site', id: 'hadar' }));
+          await start({ T: .0006 }); await hush('Q12 end of time', async () => { for (let i = 0; i < 400 && Q.playing; i++) await wait(20); });
+          let v = 480; const move = async ms => { for (const end = performance.now() + ms; performance.now() < end; v = v > 600 ? 480 : v + 1) { drag(v); await wait(30); } };
+          stop(); Q.set({ T: 1.85, pick: null }); await settle(); let heard = false; const w0 = move(1500).then(() => { heard = true; }); ok(`${lang} Q12 dragging is heard`, await loud(1500)); await w0; await wait(450); ok(`${lang} Q12 hold still after a drag: silent`, heard && await peak(2500) < 1e-4 && Q.audio.queued === 0, Q.audio.queued);
+          { const m = move(800); await m; Q.pick({ type: 'sp', id: 'erectus' }); await wait(450); ok(`${lang} Q12 drag, then a pick: silent`, await peak(1500) < 1e-4); Q.pick(null); }
+          drag(300); ok(`${lang} Q12 one jump on the rail is silent`, await peak(1200) < 1e-4);
+          await start(); await hush('Q12 hidden tab', () => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+          delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); await start(); ok(`${lang} heard again after the tab comes back`, await loud());
+          // a page that stops running cannot leave a note sounding: the level falls by the audio clock
+          { const on = await loud(), end = performance.now() + 700; while (performance.now() < end); ok(`${lang} Q12 a stuck page falls silent`, on && Q.audio.level() < 1e-4, Q.audio.level()); }
+          await start({ main: 'brain', views: { brain: 'symphony' }, T: .05 }); ok(`${lang} symphony plays in its own view`, await loud() && Q.audio.kind === 'symphony', Q.audio.kind); await hush('Q11 symphony pause', stop);
+          await start({ main: 'brain', views: { brain: 'symphony' }, T: 3.9 }); ok(`${lang} no sign of the mind yet: the symphony is silent`, await peak(1500) < 1e-4 && Q.playing, Q.S.T); stop();
+          await start({ main: 'tree', views: { tree: 'harmony', brain: 'symphony' } }); ok(`${lang} harmony uses the flute`, await loud() && Q.audio.kind === 'flute', Q.audio.kind);
+          Q.set({ main: 'brain', views: { brain: 'symphony' }, T: .05 }); await wait(300); ok(`${lang} the instrument follows the main view`, Q.audio.kind === 'symphony', Q.audio.kind); stop();
+          await start(); await hush('♪ off', async () => { const a = Q.audio; snd.click(); ok(`${lang} ♪ off`, snd.getAttribute('aria-pressed') === 'false'); await wait(500); ok(`${lang} ♪ off level`, a.level() < 1e-4); snd.click(); stop(); });
+          if (Q.audio) snd.click(); await wait(300); ok(`${lang} ♪ off again`, !Q.audio && !shown($('#invented'))); reset(); } }
       // Play, and what pauses it
       $('#play').click(); await wait(700); ok(`${lang} play moves time`, Q.playing && Q.S.T < 7, Q.S.T);
       Q.pick({ type: 'site', id: 'hadar' }); ok(`${lang} a pick that moves time pauses`, !Q.playing);

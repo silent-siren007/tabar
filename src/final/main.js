@@ -8,6 +8,7 @@ import { createPane } from './pane.js';
 import { PANES } from './panes.js';
 import { load, known, resolve, focusOf, momentAt, stepMoment } from './rules.js';
 import { createRail } from './rail.js';
+import { createSound } from './sound.js';
 import { createCard } from './card.js';
 import { onPicture, stats } from './pictures.js';
 import { tx } from './text.js';
@@ -29,30 +30,40 @@ const saved = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) 
 const S = read(hasState(location.search) ? location.search : saved());
 
 tip.init();
-$('#dash').innerHTML = `<header id="top"><span class="brand" id="brand"></span><output id="year"></output><div id="tray" role="group"></div><button type="button" class="chip" id="lang"></button></header>
+$('#dash').innerHTML = `<header id="top"><span class="brand" id="brand"></span><output id="year"></output><span id="invented" hidden></span><div id="tray" role="group"></div><button type="button" class="chip" id="lang"></button></header>
 <aside id="card"></aside><div id="panes"></div><section id="rail"></section><nav id="tabs"></nav>`;
 
 // A pick that moves time pauses Play; every other pick leaves it running.
-function pick(p) { const T = p ? resolve(D, p, S.T).T : S.T; if (T !== S.T) pause(); set({ pick: p || null, T }); }
+function pick(p) { if (!playing) hush(); const T = p ? resolve(D, p, S.T).T : S.T; if (T !== S.T) pause(); set({ pick: p || null, T }); }
 const api = { D, S, get, pick, main: id => { const n = { main: S.main, hidden: S.hidden }; makeMain(n, id); set(n); refocus(id); },
   hide: id => { if (id === S.main) return; const at = document.activeElement; set({ hidden: PANES.map(p => p.id).filter(x => x === id || S.hidden.includes(x)) }); if ($('#pane-' + id).contains(at)) $(`#tray [data-show="${id}"]`)?.focus(); },
   view: (id, v) => set({ views: { ...S.views, [id]: v } }), mark };
 // Making a pane main disables or hides the very button that did it, so focus moves to the new main pane's view menu.
 function refocus(id) { const a = document.activeElement; if (a && a !== document.body && a.offsetWidth && !a.disabled) return; if (a?.closest('#panes')) $(`#pane-${id} .pview`).focus(); }
-const rail = createRail($('#rail'), { D, pick, setT: T => { pause(); set({ T }); }, play: () => playing ? pause() : play(), setSpeed: v => { speed = v; rail.chrome(playing, speed); }, step });
+const rail = createRail($('#rail'), { D, pick, setT: T => { pause(); const was = S.T; set({ T }); if (S.T !== was) dragged(); }, play: () => playing ? pause() : play(), sound: () => { sound.set(!sound.on); soundChrome(); }, setSpeed: v => { speed = v; rail.chrome(playing, speed); }, step });
 const card = createCard($('#card'), D, api);
 const panes = PANES.map(def => createPane(def, $('#panes'), api));
 
 function set(patch) { Object.assign(S, patch); if ('T' in patch) S.T = clampT(S.T); if ('main' in patch || 'hidden' in patch || 'views' in patch) chrome(); save(); mark(); }
 
+// ---------- sound: only while time moves (Play, or the rail being moved); see sound.js ----------
+const sound = createSound(D);
+const kind = () => S.main === 'brain' && S.views.brain === 'symphony' ? 'symphony' : 'flute';
+let lastDrag = -1e9;
+// One jump on the rail is not a drag; two changes close together are.
+function dragged() { const now = performance.now(), near = now - lastDrag < 250; lastDrag = now; if (near) sound.moved(S.T, kind()); }
+const hush = () => { lastDrag = -1e9; sound.close(); };
+const tab = () => sound.block(document.hidden); document.addEventListener('visibilitychange', tab); addEventListener('pagehide', hush); tab();
+function soundChrome() { rail.sound(sound.available, sound.on); $('#invented').hidden = !sound.on; $('#invented').textContent = tx('invented'); }
+
 // ---------- play ----------
 let playing = false, speed = 1, last = 0;
-function play() { if (S.T <= 0) set({ T: 7 }); playing = true; last = 0; rail.chrome(playing, speed); mark(); }
-function pause() { if (playing) { playing = false; save(); rail.chrome(playing, speed); } }
-function step(d) { const i = stepMoment(D, S.T, d); if (i < 0) return; pause(); set({ pick: null, T: D.moments[i].time }); }
+function play() { hush(); if (S.T <= 0) set({ T: 7 }); playing = true; last = 0; rail.chrome(playing, speed); mark(); }
+function pause() { if (playing) { playing = false; hush(); save(); rail.chrome(playing, speed); } }
+function step(d) { const i = stepMoment(D, S.T, d); if (i < 0) return; pause(); hush(); set({ pick: null, T: D.moments[i].time }); }
 // One full run takes a minute at 1×. A long gap between frames (a hidden tab) never makes time jump.
 function advance(now) { const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; const p = toPos(S.T) + dt / 60 * speed;
-  if (p >= 1) { pause(); set({ T: 0 }); } else set({ T: toTime(p) }); }
+  if (p >= 1) { pause(); set({ T: 0 }); } else { set({ T: toTime(p) }); if (dt) sound.moved(S.T, kind()); } }
 
 // ---------- one frame for everything ----------
 // mark() asks for a full frame. A pane that only moves by itself (a turning globe, a vibrating string) redraws alone.
@@ -88,7 +99,7 @@ addEventListener('pagehide', () => { if (timer) flushSave(); });
 // ---------- words, tray, tabs ----------
 function chrome() {
   document.documentElement.lang = lang.lang; document.documentElement.dir = lang.lang === 'fa' ? 'rtl' : 'ltr'; document.title = tx('title');
-  $('#brand').textContent = t('brand'); $('#lang').textContent = lang.lang === 'fa' ? 'English' : 'فارسی'; rail.chrome(playing, speed);
+  $('#brand').textContent = t('brand'); $('#lang').textContent = lang.lang === 'fa' ? 'English' : 'فارسی'; rail.chrome(playing, speed); soundChrome();
   panes.forEach((p, i) => p.chrome(S, i));
   const side = panes.length - 1 - S.hidden.length; $('#panes').style.setProperty('--n', Math.max(1, side)); $('#panes').classList.toggle('solo', !side);
   $('#tray').setAttribute('aria-label', tx('tray'));
@@ -112,5 +123,5 @@ new ResizeObserver(mark).observe($('#rail')); panes.forEach(p => new ResizeObser
 document.fonts?.ready.then(mark); onPicture(mark);
 
 // Read-only handle for qa/final-smoke.js; the page itself never uses it.
-window.tabarFinal = { S, D, panes, set, pick, parse: read, audio: null, pictures: stats, flush: () => frame(0), get playing() { return playing; }, get frameNo() { return frameNo; }, get lastCost() { return lastCost; } };
+window.tabarFinal = { S, D, panes, set, pick, parse: read, get audio() { return sound.handle; }, pictures: stats, flush: () => frame(0), get playing() { return playing; }, get frameNo() { return frameNo; }, get lastCost() { return lastCost; } };
 chrome(); mark();

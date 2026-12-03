@@ -77,3 +77,50 @@ test('state text round trip, every pick', () => {
   const S = { main: 'globe', hidden: ['tree'] }; makeMain(S, 'tree'); assert.deepEqual(S, { main: 'tree', hidden: [] });
   assert.equal(write(fresh(), '?x=1&t=3'), 'x=1&t=7&main=globe');
 });
+
+// ---- the sound rule on a fake audio clock (what reaches the speakers is measured in final-smoke.js)
+const { createSound, symphonyAt, HOLD, FADE } = await import('../src/final/sound.js');
+function fakeAudio() {
+  const all = { ctx: null, params: [], sources: [] };
+  class P { constructor(v = 0) { this.base = v; this.ev = []; }
+    get value() { return this.at(all.ctx.currentTime); } set value(v) { this.base = v; }
+    at(t) { let v = this.base, t0 = 0; for (const e of this.ev) { if (e.t <= t) { v = e.v; t0 = e.t; } else { if (e.ramp) v += (e.v - v) * (t - t0) / (e.t - t0); break; } } return v; }
+    setValueAtTime(v, t) { this.ev.push({ v, t }); } linearRampToValueAtTime(v, t) { this.ev.push({ v, t, ramp: true }); } exponentialRampToValueAtTime(v, t) { this.ev.push({ v, t, ramp: true }); }
+    cancelScheduledValues(t) { this.ev = this.ev.filter(e => e.t < t); } }
+  const node = x => ({ gain: new P(1), frequency: new P(), Q: new P(), threshold: new P(), ratio: new P(), to: [], connect(n) { this.to.push(n); }, disconnect() { this.to = []; }, ...x });
+  const source = () => { const s = node({ from: Infinity, until: Infinity, start(t) { this.from = t; }, stop(t) { this.until = t; } }); all.sources.push(s); return s; };
+  class Ctx { constructor() { all.ctx = this; this.currentTime = 0; this.sampleRate = 8000; this.state = 'running'; this.destination = node(); }
+    createGain() { const n = node(); if (!all.master) all.master = n; return n; } createAnalyser() { return node({ getFloatTimeDomainData(b) { b.fill(all.master.gain.value); } }); }
+    createConvolver() { return node(); } createBiquadFilter() { return node(); } createDynamicsCompressor() { return node(); } createOscillator() { return source(); } createBufferSource() { return source(); }
+    createBuffer(k, n) { const d = new Float32Array(n); return { numberOfChannels: k, getChannelData: () => d }; } resume() { return Promise.resolve(); } close() { this.state = 'closed'; return Promise.resolve(); } }
+  return { Ctx, all };
+}
+function scene(t, kind = 'flute', T = 1.85) {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); const { Ctx, all } = fakeAudio(), s = createSound(D, Ctx);
+  const pass = sec => { for (let k = 0; k < Math.round(sec * 100); k++) { all.ctx.currentTime += .01; for (const q of all.sources) if (q.until <= all.ctx.currentTime && q.onended) { q.onended(); q.onended = null; } t.mock.timers.tick(10); } };
+  const play = sec => { for (let k = 0; k < Math.round(sec * 50); k++) { s.moved(T, kind); pass(.02); } };
+  const level = () => all.master.gain.value, live = () => all.sources.filter(q => q.until > all.ctx.currentTime).length;
+  return { s, all, pass, play, level, live };
+}
+test('sound: off until asked, silent until time moves', t => {
+  const { Ctx, all } = fakeAudio(), s = createSound(D, Ctx); s.moved(1, 'flute'); assert.equal(all.ctx, null); assert.equal(s.handle, null);
+  const x = scene(t); x.s.set(true); x.pass(2); assert.equal(x.level(), 0); assert.equal(x.all.sources.length, 0);
+});
+for (const kind of ['flute', 'symphony']) for (const [how, act] of [['close', x => x.s.close()], ['hidden tab', x => x.s.block(true)], ['nothing moves', () => {}], ['♪ off', x => x.s.set(false)]])
+  test(`sound: ${kind}, ${how}: level 0 within 0.5 s, every note ended, and it stays so`, t => {
+    const x = scene(t, kind, kind === 'flute' ? 1.85 : .05); x.s.set(true); x.play(2); assert.equal(x.level(), 1); assert.ok(x.live() > 0); const h = x.s.handle;
+    act(x); x.pass(.45); assert.equal(x.level(), 0); assert.equal(x.live(), 0); assert.equal(h.queued, 0); x.pass(5); assert.equal(x.level(), 0); assert.equal(x.live(), 0);
+    if (how === 'hidden tab') { x.play(1); assert.equal(x.level(), 0); x.s.block(false); } if (how === '♪ off') { x.play(1); assert.equal(x.s.handle, null); return; }
+    x.play(1); assert.equal(x.level(), 1); assert.ok(x.live() > 0);
+  });
+test('sound: a stuck page falls silent by the audio clock alone', t => {
+  const x = scene(t); x.s.set(true); x.play(1); x.all.ctx.currentTime += HOLD + FADE + .01; assert.equal(x.level(), 0); // no timer ran
+});
+test('sound: the level never dips while time keeps moving, and follows the instrument', t => {
+  const x = scene(t); x.s.set(true); x.play(.2); for (let k = 0; k < 100; k++) { x.play(.02); assert.equal(x.level(), 1); } assert.equal(x.s.handle.kind, 'flute');
+  x.s.moved(.05, 'symphony'); assert.equal(x.s.handle.kind, 'symphony');
+});
+test('sound: the symphony is silent before the first sign and fills up', () => {
+  const n = T => [...Array(64).keys()].reduce((a, k) => a + symphonyAt(D, T, k).length, 0);
+  assert.equal(n(7), 0); assert.ok(n(3.3) > 0); assert.ok(n(1) > n(3.3)); assert.ok(n(0) > n(1)); assert.equal(new Set([...Array(64).keys()].flatMap(k => symphonyAt(D, 0, k).map(q => q[0]))).size, 7);
+});

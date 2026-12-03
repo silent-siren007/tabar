@@ -1,5 +1,5 @@
 // The tree: 24 species in three views. Woven: a thread per species, as thick as its brain, meetings as rings.
-// Harmony: a string per species that vibrates while it lives (its sound comes with S7). Windows: lit while it lives.
+// Harmony: a string per species that vibrates while it lives. Windows: lit while it lives.
 import { L, num, t } from '../i18n.js';
 import { toPos, LINE } from './time.js';
 import { aliveAt } from './rules.js';
@@ -67,7 +67,7 @@ const VIEW = {
 export const tree = { id: 'tree', name: { fa: 'درخت', en: 'Tree' },
   views: [
     { id: 'woven', name: { fa: 'بافته', en: 'Woven' }, note: { fa: 'هر رشته یک گونه و کلفتی‌اش حجم مغز است (برای بعضی گونه‌ها فقط برآورد). خط‌چین یعنی خویشاوندیِ محل بحث. حلقه‌ها شش آمیزشی است که از ژن می‌دانیم. موج رشته‌ها فقط برای دیدن است.', en: 'Each thread is a species, as thick as its brain (for some species only an estimate). A dashed link means the kinship is debated. The rings are the six meetings known from genes. The wave in the threads is only for the eye.' } },
-    { id: 'harmony', name: { fa: 'هم‌نوایی', en: 'Harmony' }, note: { fa: 'هر سیم یک گونه است و تا زنده است می‌لرزد. نت‌ها ساختگی‌اند و معنای زیستی ندارند. صدا هنوز نیست.', en: 'Each string is a species and vibrates while it lives. The notes are invented and mean nothing in biology. There is no sound yet.' } },
+    { id: 'harmony', name: { fa: 'هم‌نوایی', en: 'Harmony' }, note: { fa: 'هر سیم یک گونه است و تا زنده است می‌لرزد. نت‌ها ساختگی‌اند و معنای زیستی ندارند. با ♪ فقط هنگام حرکت زمان صدا دارد.', en: 'Each string is a species and vibrates while it lives. The notes are invented and mean nothing in biology. With ♪ it sounds only while time moves.' } },
     { id: 'windows', name: { fa: 'پنجره‌ها', en: 'Windows' }, credit: BODY_CREDIT, note: { fa: 'هر پنجره یک گونه است و تا زنده است روشن. در پایان یک پنجره روشن می‌ماند. بازه‌ی زندگی هر گونه تقریبی است. پوست و تناسب تن حدس است؛ مو عمداً نیست.', en: 'Each window is a species, lit while it lives. In the end one window stays lit. The span of each species is approximate. Skin and proportions are guesses; hair is left out on purpose.' } }],
   setup(D) { const row = rows(D), v = Object.values(row); return { row, min: Math.min(...v), max: Math.max(...v), width: id => D.sp(id).brain_cc / 1350, byTime: [...D.species].sort((a, b) => b.start - a.start) }; },
   // Strings move while time moves, and in the main pane also while it stands still.

@@ -1,6 +1,6 @@
 // Brain and mind. All together: the brain of our line (or the pick) with the regions fossils say something about, everyone
 // else's brain on one scale, the tool of the moment and seven rivers of the mind. Size and shape: two curves. Symphony: the
-// rivers alone (their sound comes with S7).
+// rivers alone (with their own sound, see sound.js).
 import { L, num, fmtT, sep } from '../i18n.js';
 import { toPos, toTime, onLine, round10, LINE } from './time.js';
 import { aliveAt } from './rules.js';
@@ -102,7 +102,7 @@ export const brain = { id: 'brain', name: { fa: 'مغز و ذهن', en: 'Brain &
   views: [
     { id: 'all', name: { fa: 'همه با هم', en: 'All together' }, credit: BRAIN_CREDIT, note: { fa: `ناحیه در زمانی رنگ می‌گیرد که فسیل درباره‌اش حرفی دارد، فقط برای خط ما؛ هرچه شاهد قوی‌تر، پررنگ‌تر؛ چشمک یعنی محل بحث. هم‌زمانی علت نیست. نقطه‌ی توخالی یعنی محل بحث. ابزارها بازسازی‌اند و هم‌مقیاس نیستند. ≈ یعنی برآورد. ${MODEL.fa}`, en: `A region gains its colour when fossils say something about it, for our line only; the stronger the evidence the stronger the colour; a pulse means debated. Happening together is not a cause. A hollow dot means debated. The tools are reconstructions, not to one scale. ≈ means an estimate. ${MODEL.en}` } },
     { id: 'shape', name: { fa: 'اندازه و شکل', en: 'Size and shape' }, credit: BRAIN_CREDIT, note: { fa: `سفید: اندازه؛ نقطه‌ها حجم‌های ثبت‌شده (بعضی برآورد)، خط درون‌یابی. صورتی: گردی؛ فقط زمان آغاز و پایانش داده است (Neubauer 2018، ۲۰ فسیل ساپینس)، راه میانش شماتیک و شکل اغراق‌شده است؛ برای دیگران داده‌ی شکل نداریم. ${MODEL.fa}`, en: `White: size; dots are listed volumes (some are estimates), the line is blended. Pink: roundness; only its start and end are data (Neubauer 2018, 20 sapiens fossils), the way between is schematic and the shape is exaggerated; there is no shape data for the others. ${MODEL.en}` } },
-    { id: 'symphony', name: { fa: 'سمفونی ذهن', en: 'Symphony of mind' }, note: { fa: '۲۹ نشانه در هفت حوزه؛ توخالی یعنی محل بحث. بخشی از شلوغی آخر به این خاطر است که شواهد جوان‌تر بهتر مانده‌اند. موج معنای زیستی ندارد. صدا هنوز نیست.', en: '29 signs in seven areas; hollow means debated. Part of the crowd at the end is there because younger evidence survives better. The waves mean nothing in biology. There is no sound yet.' } }],
+    { id: 'symphony', name: { fa: 'سمفونی ذهن', en: 'Symphony of mind' }, note: { fa: '۲۹ نشانه در هفت حوزه؛ توخالی یعنی محل بحث. بخشی از شلوغی آخر به این خاطر است که شواهد جوان‌تر بهتر مانده‌اند. نت‌ها ساختگی‌اند و موج و نت معنای زیستی ندارند. با ♪ فقط هنگام حرکت زمان صدا دارد.', en: '29 signs in seven areas; hollow means debated. Part of the crowd at the end is there because younger evidence survives better. The notes are invented; waves and notes mean nothing in biology. With ♪ it sounds only while time moves.' } }],
   setup: () => ({ a: 90, last: null }),
   opts: view => view === 'all' ? [{ id: 'left', mark: '↺', name: tx('turnL') }, { id: 'right', mark: '↻', name: tx('turnR') }] : [],
   isOn: () => false,
