@@ -4,7 +4,7 @@ const U = {
   title: ['تبار، داشبورد', 'Tabar dashboard'],
   listOf: ['فهرست برای صفحه‌کلید', 'list for the keyboard'], makeMain: ['بزرگ کن', 'Make main'], hide: ['پنهان کن', 'Hide'], view: ['نما', 'View'],
   hideAll: ['فقط پنجره‌ی اصلی', 'Main pane only'], showAll: ['همه‌ی پنجره‌ها', 'All panes'], tray: ['پنجره‌های پنهان', 'Hidden panes'], tabs: ['پنجره‌ها', 'Panes'],
-  about: ['درباره‌ی این نما', 'About this view'], testPane: ['نقاشی آزمایشی', 'test drawing'], loadFail: ['داده بار نشد. صفحه را دوباره باز کن.', 'The data did not load. Please reload the page.'],
+  about: ['درباره‌ی این نما', 'About this view'], ask: ['؟', '?'], aliveN: ['گونه‌ی زنده', 'species alive'], testPane: ['نقاشی آزمایشی', 'test drawing'], loadFail: ['داده بار نشد. صفحه را دوباره باز کن.', 'The data did not load. Please reload the page.'],
   notAlive: ['در این زمان زنده نبود', 'not alive at this time'], unknown: ['نامعلوم', 'unknown'], cc: ['سی‌سی', 'cc'], cm: ['سانتی‌متر', 'cm'],
   M: ['م', 'M'], K: ['هزار', 'k'], gap: ['در این لحظه هیچ فسیلی نداریم', 'No fossil from this moment'],
   lineNote: ['از اندازه‌گیری‌های دو سوی این لحظه درون‌یابی شده', 'Blended between the measurements on both sides of this moment'],

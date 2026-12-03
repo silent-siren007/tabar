@@ -78,7 +78,7 @@ export function createPane(def, host, api) {
   function options(S) {
     const v = def.views.find(x => x.id === viewId(S)), list = def.opts ? def.opts(v.id) : [], s = document.documentElement.lang + v.id; opts.hidden = !(list.length || v.note);
     if (s !== optSig) { optSig = s; const open = opts.querySelector('details')?.open;
-      opts.innerHTML = list.map(o => `<button type="button" class="chip" data-opt="${o.id}" ${o.mark ? `aria-label="${esc(o.name)}">${o.mark}` : `>${esc(o.name)}`}</button>`).join('') + (v.note ? `<details class="pnote"${open ? ' open' : ''}><summary class="chip" aria-label="${tx('about')}: ${esc(L(v.name))}">؟</summary><p>${esc(L(v.note))}</p></details>` : ''); }
+      opts.innerHTML = list.map(o => `<button type="button" class="chip" data-opt="${o.id}" ${o.mark ? `aria-label="${esc(o.name)}">${o.mark}` : `>${esc(o.name)}`}</button>`).join('') + (v.note ? `<details class="pnote"${open ? ' open' : ''}><summary class="chip" aria-label="${tx('about')}: ${esc(L(v.name))}">${tx('ask')}</summary><p>${esc(L(v.note))}</p></details>` : ''); }
     for (const o of list) if (o.toggle) opts.querySelector(`[data-opt="${o.id}"]`).setAttribute('aria-pressed', String(def.isOn(pane.own, o.id)));
   }
   opts.addEventListener('click', async e => { const b = e.target.closest('[data-opt]'); if (!b) return;
