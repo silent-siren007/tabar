@@ -20,7 +20,8 @@
   const drag = v => { const r = $('#time'); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); };
   const noteSeen = (p, n) => { const d = p.el.querySelector('.pnote'); if (d) d.open = true; const q = p.el.querySelector('.pnote p'); ok(`${document.documentElement.lang} ${n} note on screen`, !!q && shown(q) && !!q.textContent.trim()); if (d) d.open = false; };
   const area = el => el.offsetWidth * el.offsetHeight;
-  const sees = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; };
+  // clientWidth, not innerWidth: a phone widens innerWidth to fit content that overflows, which would hide the overflow.
+  const sees = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.top >= -1 && r.left >= -1 && r.bottom <= document.documentElement.clientHeight + 1 && r.right <= document.documentElement.clientWidth + 1; };
   try {
     for (const lang of ['fa', 'en']) {
       if (document.documentElement.lang !== lang) { $('#lang').click(); await settle(); }
@@ -31,7 +32,7 @@
       ok(`${lang} Q1 panes shown`, $$('.pane').filter(shown).length === (phone ? 1 : 4), $$('.pane').filter(shown).length);
       ok(`${lang} Q1 silent`, !Q.audio && !$$('audio,video').length);
       ok(`${lang} no empty names`, $$('button,select,input').filter(shown).every(b => (b.getAttribute('aria-label') || b.textContent || '').trim()));
-      ok(`${lang} no sideways scroll`, document.documentElement.scrollWidth <= innerWidth, document.documentElement.scrollWidth);
+      ok(`${lang} no sideways scroll`, document.documentElement.scrollWidth <= document.documentElement.clientWidth, document.documentElement.scrollWidth);
       ok(`${lang} main and rail on screen`, sees($('.pane.main')) && sees($('#rail')) && (!phone || sees($('#tabs'))));
       // Q2, and the keys 1 to 4
       Q.set({ T: 1 }); await settle();
@@ -169,7 +170,7 @@
           snd.click(); for (let i = 0; i < 40 && Q.audio?.state !== 'running'; i++) await wait(50);
           ok(`${lang} ♪ on, audio running`, Q.audio?.state === 'running' && snd.getAttribute('aria-pressed') === 'true', Q.audio?.state);
           ok(`${lang} says the notes are invented`, shown($('#invented')) && sees($('#invented')) && /ساختگی|invented/.test($('#invented').textContent));
-          ok(`${lang} no sideways scroll with ♪ on`, document.documentElement.scrollWidth <= innerWidth && sees(snd));
+          for (const T of [7, ...Q.D.moments.map(m => m.time), 1.234567, .123456, 0]) { Q.set({ T }); await settle(); ok(`${lang} no sideways scroll with ♪ on at ${T}`, document.documentElement.scrollWidth <= document.documentElement.clientWidth && [snd, $('#lang'), $('#invented'), $('#year')].every(sees), document.documentElement.scrollWidth); }
           ok(`${lang} Q12 ♪ alone is silent`, await peak(1200) < 1e-4);
           await start(); await hush('Q11 pause', stop);
           await start(); await hush('Q12 Next', () => $('#next').click());

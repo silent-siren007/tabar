@@ -79,7 +79,7 @@ p,h2{margin:0}
   #panes{grid-template:minmax(0,1fr)/minmax(0,1fr)}
   .pane,.pane.main{grid-area:1/1}.pane:not(.main),#tray,.pane .px{display:none}
   .pnote{order:-2;margin:0}.credit{order:-1;margin:0}
-  #top{justify-content:space-between}#mname{display:none}#top{gap:8px}#ctl{gap:4px}#ctl .chip{padding-inline:8px}#invented{font-size:11px}
+  #top{justify-content:space-between;gap:4px 8px;flex-wrap:wrap}#mname{display:none}#ctl{gap:4px}#ctl .chip{padding-inline:8px}#invented{order:1;flex-basis:100%;font-size:11px}
   #tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
   #tabs button{min-height:44px;text-align:center;border-radius:10px;border:1px solid var(--line);font-size:13px}
   #tabs [aria-pressed=true]{background:var(--fg);color:var(--bg);font-weight:700}
