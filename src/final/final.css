@@ -1,0 +1,48 @@
+/* The dashboard. Dark in both phone modes (decision D); the full pages keep light and dark. */
+:root{--bg:#0b0a0c;--panel:#131115;--panel2:#1b181e;--line:#2e2a31;--fg:#ece6da;--mut:#9a928c;--accent:#e8b04b;--no:#e07a66;
+  --body:"Vazirmatn",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;--display:"Bricolage Grotesque","Vazirmatn",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.7 var(--body)}
+[hidden]{display:none!important}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:inherit}
+p,h2{margin:0}
+#dash{height:100dvh;min-height:560px;display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"top" "panes" "rail" "tabs";gap:8px;
+  padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#top{grid-area:top;display:flex;align-items:center;gap:12px;min-width:0}
+.brand{font:800 20px var(--display)}
+#year{font-weight:700;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#tray{flex:1;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:999px;padding:3px 12px;background:var(--panel);font-size:13px;white-space:nowrap}
+.chip:hover:not(:disabled){border-color:var(--mut)}.chip:disabled{opacity:.4;cursor:default}.chip[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+#panes{grid-area:panes;min-height:0;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) clamp(200px,23vw,340px);grid-template-rows:repeat(var(--n,3),minmax(0,1fr))}
+#panes.solo{grid-template-columns:minmax(0,1fr)}
+.pane{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;grid-column:2}
+.pane.main{grid-column:1;grid-row:1/span var(--n,3)}
+.pane.off{display:none}
+.pane header{display:flex;align-items:center;gap:8px;padding:4px 10px;min-height:38px}
+.pname{font-weight:700;white-space:nowrap;min-height:28px}.pname:disabled{cursor:default;color:var(--fg)}.pane:not(.main) .pname:hover{color:var(--accent)}
+.pview{margin-inline-start:auto;min-width:0;max-width:60%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px 6px;font-size:12.5px}
+.px{width:28px;height:28px;text-align:center;color:var(--mut)}.px:hover{color:var(--fg)}
+.pane canvas{flex:1;min-height:0;width:100%;height:0;display:block;touch-action:none}
+/* the keyboard list is out of sight until it has focus */
+.klist{position:absolute;inset-inline-start:10px;bottom:10px;max-height:calc(100% - 60px);max-width:calc(100% - 20px);overflow:auto;background:var(--panel2);border:1px solid var(--mut);border-radius:10px;padding:6px;opacity:0;pointer-events:none;display:grid}
+.klist:focus-within{opacity:1;pointer-events:auto}
+.klist button{padding:3px 8px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rail{grid-area:rail;direction:ltr}
+#time{width:100%;margin:0;accent-color:var(--accent)}
+#tabs{grid-area:tabs;display:none}
+#tip{position:fixed;z-index:60;max-width:300px;padding:6px 10px;border-radius:10px;background:var(--fg);color:var(--bg);font-size:12.5px;line-height:1.6;pointer-events:none}
+#tip p{margin:0}#tip ol{margin:4px 0 0;padding-inline-start:16px;font-size:11.5px;direction:ltr;text-align:left}
+/* phone: the main pane and tabs; the other panes stay in step and are drawn only when opened (decision F) */
+@media (max-width:640px){
+  #panes{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+  .pane,.pane.main{grid-area:1/1}.pane:not(.main),#tray,.pane .px{display:none}
+  #top{justify-content:space-between}
+  #tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  #tabs button{min-height:44px;text-align:center;border-radius:10px;border:1px solid var(--line);font-size:13px}
+  #tabs [aria-pressed=true]{background:var(--fg);color:var(--bg);font-weight:700}
+}
