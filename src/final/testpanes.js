@@ -1,9 +1,10 @@
-// Four plain test panes for sprints S1 and S2. The real Globe, Tree, Body and Brain replace them in S3 to S6; ids, names and
+// The list of panes. Tree, Body and Brain are still plain test panes; the real ones replace them in S4 to S6; ids, names and
 // views are already the final ones, so links made now keep working. They draw real data, but only as simple marks.
-import { L, num, fmtT } from '../i18n.js';
+import { L, num } from '../i18n.js';
 import { toPos, round10 } from './time.js';
 import { aliveAt as alive } from './rules.js';
 import { tx, short } from './text.js';
+import { globe } from './globe.js';
 
 const INK = '#ece6da', MUT = '#9a928c', LINE = '#2e2a31';
 const rtl = () => document.documentElement.dir === 'rtl';
@@ -13,18 +14,6 @@ const ring = (g, x, y, r, c) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.strokeS
 const tag = (g, f, view) => text(g, `${tx('testPane')} · ${view}`, f.W / 2, f.H - 8, { z: 11 });
 const viewName = (def, f) => L(def.views.find(v => v.id === f.view).name);
 const spItem = s => ({ label: short(s.name), pick: { type: 'sp', id: s.id } });
-
-const globe = { id: 'globe', name: { fa: 'کره', en: 'Globe' },
-  views: [{ id: 'all', name: { fa: 'همه با هم', en: 'All together' } }, { id: 'fog', name: { fa: 'مه', en: 'Fog' } }, { id: 'lamps', name: { fa: 'چراغ‌ها', en: 'Lamps' } }],
-  draw(g, f, pane) {
-    const w = Math.min(f.W - 20, (f.H - 30) * 2), h = w / 2, x0 = (f.W - w) / 2, y0 = (f.H - 16 - h) / 2, P = ([lo, la]) => [x0 + (lo + 180) / 360 * w, y0 + (90 - la) / 180 * h];
-    g.strokeStyle = LINE; g.strokeRect(x0, y0, w, h);
-    for (const s of f.D.species) if (alive(s, f.T)) { const [x, y] = P(s.home), on = f.focus.species.includes(s.id); g.globalAlpha = on ? .55 : .2; dot(g, x, y, on ? 12 : 8, s.color); g.globalAlpha = 1; }
-    for (const s of f.D.sites) { if (f.T > s.time + 1e-9) continue; const [x, y] = P(s.place), c = s.species.length ? f.D.sp(s.species[0]).color : INK; dot(g, x, y, 3, c); pane.hit(x, y, 4, { type: 'site', id: s.id }, L(s.name)); }
-    if (f.focus.place) { const [x, y] = P(f.focus.place); ring(g, x, y, 9, INK); }
-    tag(g, f, viewName(globe, f));
-  },
-  items: f => f.D.sites.filter(s => f.T <= s.time + 1e-9).map(s => ({ label: `${L(s.name)}، ${fmtT(s.time)}`, pick: { type: 'site', id: s.id } })) };
 
 const tree = { id: 'tree', name: { fa: 'درخت', en: 'Tree' },
   views: [{ id: 'woven', name: { fa: 'بافته', en: 'Woven' } }, { id: 'harmony', name: { fa: 'هم‌نوایی', en: 'Harmony' } }, { id: 'windows', name: { fa: 'پنجره‌ها', en: 'Windows' } }],

@@ -1,7 +1,10 @@
 // The pane contract. A pane definition is
-//   { id, name: {fa, en}, views: [{ id, name: {fa, en} }], setup?() -> own, draw(g, f, pane), items(f, pane) -> [{ label, pick }], drag?(dx, dy, pane), wheel?(dy, pane) }
-// draw gets a fitted 2D context g and the frame f = { n, T, W, H, S, D, focus, view, main }; it never keeps state outside
-// pane.own and reports what can be clicked with pane.hit(x, y, r, pick, label). items is the same things as a list for the keyboard.
+//   { id, name: {fa, en}, views: [{ id, name: {fa, en}, note?: {fa, en} }], setup?(D) -> own, draw(g, f, pane), items(f, pane) -> [{ label, pick }], drag?(dx, dy, pane), wheel?(dy, pane),
+//     load?(own, get): fetch what the pane alone needs, opts?(view) -> [{ id, name, mark?, toggle? }] with isOn(own, id) and opt(own, id, get): buttons under the main pane,
+//     step?(dt, f, pane) -> true while the pane still moves by itself (f.still: the reader asked for no motion) }
+// draw gets a fitted 2D context g and the frame f = { n, T, t, W, H, S, D, focus, view, main, playing, still }; t is seconds for
+// small motion, always 0 when still. It never keeps state outside pane.own and reports what can be clicked with
+// pane.hit(x, y, r, pick, label). items is the same things as a list for the keyboard.
 import { L, esc } from '../i18n.js';
 import { tip } from '../tip.js';
 import { tx } from './text.js';
@@ -9,16 +12,21 @@ import { tx } from './text.js';
 export function createPane(def, host, api) {
   const el = document.createElement('section'); el.className = 'pane'; el.dataset.pane = def.id; el.id = 'pane-' + def.id;
   el.innerHTML = `<header><button type="button" class="pname" data-act="main"></button><select class="pview"></select><button type="button" class="px" data-act="hide">✕</button></header>
-    <canvas></canvas><div class="klist" role="group"></div>`;
+    <canvas></canvas><div class="popts"></div><div class="klist" role="group"></div>`;
   host.append(el);
   const canvas = el.querySelector('canvas'), ctx = canvas.getContext('2d'), list = el.querySelector('.klist'), sel = el.querySelector('.pview');
-  let sig = null, broken = false, press = null, over = null;
-  const pane = { id: def.id, def, el, canvas, hits: [], own: def.setup ? def.setup() : {}, drawnFrame: -1, drawnT: null, drawnFocus: null, draw, chrome, nearest,
+  let sig = null, broken = false, stuck = false, press = null, over = null;
+  const pane = { id: def.id, def, el, canvas, hits: [], own: def.setup ? def.setup(api.D) : {}, main: false, drawnFrame: -1, drawnT: null, drawnFocus: null, draw, step, chrome, nearest,
     hit(x, y, r, pick, label) { pane.hits.push({ x, y, r, pick, label }); } };
 
   // The closest target the point is inside of (a target's radius is at least 10 px, so a finger can reach it).
   function nearest(x, y) { let best = null, bd = 0;
     for (const h of pane.hits) { const d = Math.hypot(h.x - x, h.y - y) - Math.max(10, h.r); if (d < bd) { bd = d; best = h; } } return best; }
+
+  const frameOf = f => ({ ...f, W: canvas.clientWidth, H: canvas.clientHeight, view: viewId(f.S), main: f.S.main === def.id });
+  const viewId = S => S.views[def.id] || def.views[0].id;
+  // One bad step must not stop the other panes; it is reported once, with the drawing errors.
+  function step(dt, f) { if (!def.step || !canvas.clientWidth) return false; try { return !!def.step(dt, frameOf(f), pane); } catch (e) { if (!stuck) { stuck = true; console.error(`pane ${def.id}:`, e); } return false; } }
 
   // The canvas drops its backing store size when the element changes size; a pane that is not on screen is skipped.
   function draw(f) {
@@ -26,7 +34,7 @@ export function createPane(def, host, api) {
     const d = Math.min(2, devicePixelRatio || 1), w = Math.round(W * d), h = Math.round(H * d);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, H); pane.hits = [];
-    const frame = { ...f, W, H, view: f.S.views[def.id] || def.views[0].id, main: f.S.main === def.id };
+    const frame = frameOf(f);
     ctx.save();
     try { def.draw(ctx, frame, pane); keys(def.items(frame, pane)); broken = false; }
     catch (e) { if (!broken) { broken = true; console.error(`pane ${def.id}:`, e); } } // reported once; the other panes go on
@@ -65,9 +73,21 @@ export function createPane(def, host, api) {
   el.querySelector('header').addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) a.dataset.act === 'main' ? api.main(def.id) : api.hide(def.id); });
   sel.addEventListener('change', () => api.view(def.id, sel.value));
 
+  // Buttons under the main pane (zoom, layers) and a note on what the picture does and does not claim.
+  const opts = el.querySelector('.popts'); let optSig = null;
+  function options(S) {
+    const v = def.views.find(x => x.id === viewId(S)), list = def.opts ? def.opts(v.id) : [], s = document.documentElement.lang + v.id; opts.hidden = !(list.length || v.note);
+    if (s !== optSig) { optSig = s; const open = opts.querySelector('details')?.open;
+      opts.innerHTML = list.map(o => `<button type="button" class="chip" data-opt="${o.id}" ${o.mark ? `aria-label="${esc(o.name)}">${o.mark}` : `>${esc(o.name)}`}</button>`).join('') + (v.note ? `<details class="pnote"${open ? ' open' : ''}><summary class="chip" aria-label="${tx('about')}: ${esc(L(v.name))}">؟</summary><p>${esc(L(v.note))}</p></details>` : ''); }
+    for (const o of list) if (o.toggle) opts.querySelector(`[data-opt="${o.id}"]`).setAttribute('aria-pressed', String(def.isOn(pane.own, o.id)));
+  }
+  opts.addEventListener('click', async e => { const b = e.target.closest('[data-opt]'); if (!b) return;
+    const done = def.opt(pane.own, b.dataset.opt, api.get); options(api.S); api.mark(); try { await done; } catch (err) { console.error(`pane ${def.id}:`, err); } options(api.S); api.mark(); });
+  if (def.load) def.load(pane.own, api.get).catch(e => console.error(`pane ${def.id}:`, e)).finally(() => api.mark());
+
   // Names, and which parts of the header make sense right now.
   function chrome(S, i) {
-    const main = S.main === def.id, name = L(def.name); el.classList.toggle('main', main); el.classList.toggle('off', S.hidden.includes(def.id));
+    const main = S.main === def.id, name = L(def.name); pane.main = main; options(S); el.classList.toggle('main', main); el.classList.toggle('off', S.hidden.includes(def.id));
     el.setAttribute('aria-label', name); canvas.setAttribute('aria-hidden', 'true'); list.setAttribute('aria-label', `${name}: ${tx('listOf')}`);
     const b = el.querySelector('.pname'); b.textContent = name; b.disabled = main; b.setAttribute('aria-label', main ? name : `${tx('makeMain')}: ${name} (${i + 1})`);
     const x = el.querySelector('.px'); x.hidden = main; x.setAttribute('aria-label', `${tx('hide')}: ${name}`);

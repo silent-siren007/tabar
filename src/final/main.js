@@ -33,7 +33,7 @@ $('#dash').innerHTML = `<header id="top"><span class="brand" id="brand"></span><
 
 // A pick that moves time pauses Play; every other pick leaves it running.
 function pick(p) { const T = p ? resolve(D, p, S.T).T : S.T; if (T !== S.T) pause(); set({ pick: p || null, T }); }
-const api = { pick, main: id => { const n = { main: S.main, hidden: S.hidden }; makeMain(n, id); set(n); refocus(id); },
+const api = { D, S, get, pick, main: id => { const n = { main: S.main, hidden: S.hidden }; makeMain(n, id); set(n); refocus(id); },
   hide: id => { if (id === S.main) return; const at = document.activeElement; set({ hidden: PANES.map(p => p.id).filter(x => x === id || S.hidden.includes(x)) }); if ($('#pane-' + id).contains(at)) $(`#tray [data-show="${id}"]`)?.focus(); },
   view: (id, v) => set({ views: { ...S.views, [id]: v } }), mark };
 // Making a pane main disables or hides the very button that did it, so focus moves to the new main pane's view menu.
@@ -54,12 +54,20 @@ function advance(now) { const dt = last ? Math.min(.1, (now - last) / 1000) : 0;
   if (p >= 1) { pause(); set({ T: 0 }); } else set({ T: toTime(p) }); }
 
 // ---------- one frame for everything ----------
-let frameNo = 0, asked = 0, lastCost = 0;
-function mark() { if (!asked) asked = requestAnimationFrame(frame); }
+// mark() asks for a full frame. A pane that only moves by itself (a turning globe, a vibrating string) redraws alone.
+let frameNo = 0, asked = 0, lastCost = 0, full = true, lastFrame = 0;
+const calm = matchMedia('(prefers-reduced-motion: reduce)'); calm.addEventListener('change', mark);
+function ask() { if (!asked) asked = requestAnimationFrame(frame); }
+function mark() { full = true; ask(); }
 function frame(now) {
   cancelAnimationFrame(asked); asked = 0; const t0 = performance.now(); if (playing && now) advance(now);
-  const mi = momentAt(D, S.T), f = { n: ++frameNo, T: S.T, S, D, focus: focusOf(D, S.pick, S.T) };
-  for (const p of panes) p.draw(f);
+  const all = full || !now; full = false; if (all) frameNo++;
+  const dt = t0 - lastFrame < 200 ? (t0 - lastFrame) / 1000 : 1 / 60; lastFrame = t0;
+  const still = calm.matches, f = { n: frameNo, T: S.T, t: still ? 0 : t0 / 1000, S, D, focus: focusOf(D, S.pick, S.T), playing, still };
+  const moving = panes.filter(p => p.step(dt, f)); for (const p of panes) if (all || moving.includes(p)) p.draw(f);
+  if (moving.length) ask();
+  if (!all) { lastCost = performance.now() - t0; return; }
+  const mi = momentAt(D, S.T);
   const y = label(S.T); if ($('#year').textContent !== y) $('#year').textContent = y;
   rail.draw(S.T, mi, { prev: stepMoment(D, S.T, -1) >= 0, next: stepMoment(D, S.T, 1) >= 0 }); card.draw(S, f.focus, mi);
   if (playing) mark();
