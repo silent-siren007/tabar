@@ -34,7 +34,7 @@ export function resolve(D, p, T) {
   if (p.type === 'sp') return { ...none, T: intoSpan(x, T), species: [x.id] };
   const at = id => id ? D.site(id).place : null, info = p.type === 'out' ? D.makers[x.id] : p.type === 'm' ? D.momentInfo[x.id] : null;
   const species = p.type === 'mix' ? [...new Set(x.species)] : p.type === 'site' ? x.species : info.unknown ? [] : info.species;
-  return { T: x.time, species, place: p.type === 'site' ? x.place : p.type === 'out' ? at(D.places[x.id]?.site) : p.type === 'm' ? at(info.site) : null,
+  return { T: x.time, species, place: p.type === 'site' ? x.place : p.type === 'out' ? at(D.places[x.id]?.site) : p.type === 'm' ? at(info.site) : at(x.site),
     unknown: p.type === 'site' ? !species.length : !!info?.unknown, outside: species.filter(id => !aliveAt(D.sp(id), x.time)) };
 }
 

@@ -22,7 +22,7 @@ const get = f => fetch(`content/${f}.json`).then(r => { if (!r.ok) throw new Err
 try { D = load(...await Promise.all([get('index'), get('final')])); }
 catch (e) { $('#dash').textContent = tx('loadFail'); throw e; }
 
-const spec = { panes: PANES, known: p => known(D, p) };
+const spec = { panes: PANES, known: p => known(D, p), timeOf: p => resolve(D, p, 7).T };
 const read = text => parse(text, spec);
 const saved = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }; // storage can be blocked; the link still works
 const S = read(hasState(location.search) ? location.search : saved());
@@ -33,9 +33,11 @@ $('#dash').innerHTML = `<header id="top"><span class="brand" id="brand"></span><
 
 // A pick that moves time pauses Play; every other pick leaves it running.
 function pick(p) { const T = p ? resolve(D, p, S.T).T : S.T; if (T !== S.T) pause(); set({ pick: p || null, T }); }
-const api = { pick, main: id => { const n = { main: S.main, hidden: S.hidden }; makeMain(n, id); set(n); },
-  hide: id => id !== S.main && set({ hidden: PANES.map(p => p.id).filter(x => x === id || S.hidden.includes(x)) }),
+const api = { pick, main: id => { const n = { main: S.main, hidden: S.hidden }; makeMain(n, id); set(n); refocus(id); },
+  hide: id => { if (id === S.main) return; const at = document.activeElement; set({ hidden: PANES.map(p => p.id).filter(x => x === id || S.hidden.includes(x)) }); if ($('#pane-' + id).contains(at)) $(`#tray [data-show="${id}"]`)?.focus(); },
   view: (id, v) => set({ views: { ...S.views, [id]: v } }), mark };
+// Making a pane main disables or hides the very button that did it, so focus moves to the new main pane's view menu.
+function refocus(id) { const a = document.activeElement; if (a && a !== document.body && a.offsetWidth && !a.disabled) return; if (a?.closest('#panes')) $(`#pane-${id} .pview`).focus(); }
 const rail = createRail($('#rail'), { D, pick, setT: T => { pause(); set({ T }); }, play: () => playing ? pause() : play(), setSpeed: v => { speed = v; rail.chrome(playing, speed); }, step });
 const card = createCard($('#card'), D, api);
 const panes = PANES.map(def => createPane(def, $('#panes'), api));
@@ -45,17 +47,17 @@ function set(patch) { Object.assign(S, patch); if ('T' in patch) S.T = clampT(S.
 // ---------- play ----------
 let playing = false, speed = 1, last = 0;
 function play() { if (S.T <= 0) set({ T: 7 }); playing = true; last = 0; rail.chrome(playing, speed); mark(); }
-function pause() { if (playing) { playing = false; rail.chrome(playing, speed); } }
+function pause() { if (playing) { playing = false; save(); rail.chrome(playing, speed); } }
 function step(d) { const i = stepMoment(D, S.T, d); if (i < 0) return; pause(); set({ pick: null, T: D.moments[i].time }); }
 // One full run takes a minute at 1×. A long gap between frames (a hidden tab) never makes time jump.
 function advance(now) { const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; const p = toPos(S.T) + dt / 60 * speed;
   if (p >= 1) { pause(); set({ T: 0 }); } else set({ T: toTime(p) }); }
 
 // ---------- one frame for everything ----------
-let frameNo = 0, asked = false, lastCost = 0;
-function mark() { if (!asked) { asked = true; requestAnimationFrame(frame); } }
+let frameNo = 0, asked = 0, lastCost = 0;
+function mark() { if (!asked) asked = requestAnimationFrame(frame); }
 function frame(now) {
-  asked = false; const t0 = performance.now(); if (playing && now) advance(now);
+  cancelAnimationFrame(asked); asked = 0; const t0 = performance.now(); if (playing && now) advance(now);
   const mi = momentAt(D, S.T), f = { n: ++frameNo, T: S.T, S, D, focus: focusOf(D, S.pick, S.T) };
   for (const p of panes) p.draw(f);
   const y = label(S.T); if ($('#year').textContent !== y) $('#year').textContent = y;
@@ -66,10 +68,10 @@ function frame(now) {
 
 // ---------- link and device ----------
 let timer = 0;
-function save() { if (!timer) timer = setTimeout(flushSave, 250); }
+function save() { if (!timer) timer = setTimeout(flushSave, playing ? 1000 : 400); } // browsers limit how often a link may change
 function flushSave() {
   clearTimeout(timer); timer = 0; const own = write(S);
-  history.replaceState(history.state, '', `${location.pathname}?${write(S, location.search)}${location.hash}`);
+  try { history.replaceState(history.state, '', `${location.pathname}?${write(S, location.search)}${location.hash}`); } catch (e) { console.warn('link not updated:', e.message); }
   try { localStorage.setItem(KEY, own); } catch (e) { /* storage blocked: the link still carries the state */ }
 }
 addEventListener('pagehide', () => { if (timer) flushSave(); });

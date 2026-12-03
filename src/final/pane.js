@@ -50,10 +50,10 @@ export function createPane(def, host, api) {
 
   // Pointer: a still press picks the closest target. On empty canvas it clears the pick (main) or makes the pane main (side).
   const at = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  canvas.addEventListener('pointerdown', e => { if (e.button) return; press = { id: e.pointerId, x: e.clientX, y: e.clientY, m: 0 };
+  canvas.addEventListener('pointerdown', e => { if (e.button) return; press = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, m: 0 };
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events cannot be captured */ } });
   canvas.addEventListener('pointermove', e => {
-    if (press && press.id === e.pointerId) { const dx = e.clientX - press.x, dy = e.clientY - press.y; press.m += Math.hypot(dx, dy); press.x = e.clientX; press.y = e.clientY;
+    if (press && press.id === e.pointerId) { const dx = e.clientX - press.x, dy = e.clientY - press.y; press.m = Math.max(press.m, Math.hypot(e.clientX - press.x0, e.clientY - press.y0)); press.x = e.clientX; press.y = e.clientY;
       if (press.m > 6 && def.drag) { def.drag(dx, dy, pane); api.mark(); } return; }
     if (e.pointerType !== 'mouse') return; const [x, y] = at(e), h = nearest(x, y); canvas.style.cursor = h ? 'pointer' : '';
     if (h) { over = { x, y, label: h.label }; tip.at(esc(h.label), e.clientX, e.clientY); } else if (over) { over = null; tip.hide(); } });

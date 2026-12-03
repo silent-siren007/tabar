@@ -97,6 +97,7 @@ else:
     if len({x['id'] for x in fin['meetings']}) != len(fin['meetings']): err('final.meetings: duplicate ids')
     for x in fin['meetings']:
         if {x['from'], x['to']} - SP - {None}: err(f"final.meetings.{x['id']}: unknown species")
+        if x['site'] and x['site'] not in SITES: err(f"final.meetings.{x['id']}: unknown site")
     if {x['out'] for x in fin['tools']} - OUTS: err('final.tools: unknown output')
     if len(fin['regions']) != 6: err(f"final.regions: {len(fin['regions'])}, expected 6")
 

@@ -33,7 +33,8 @@
       ok(`${lang} main and rail on screen`, sees($('.pane.main')) && sees($('#rail')) && (!phone || sees($('#tabs'))));
       // Q2, and the keys 1 to 4
       Q.set({ T: 1 }); await settle();
-      $(phone ? '#tabs [data-main="tree"]' : '.pane[data-pane="tree"] [data-act="main"]').click(); await settle();
+      const toTree = $(phone ? '#tabs [data-main="tree"]' : '.pane[data-pane="tree"] [data-act="main"]'); toTree.focus(); toTree.click(); await settle();
+      ok(`${lang} focus after make main`, document.activeElement && document.activeElement !== document.body && !document.activeElement.disabled);
       ok(`${lang} Q2 tree is main, same time`, Q.S.main === 'tree' && Q.S.T === 1);
       if (!phone) ok(`${lang} Q2 tree large, globe small`, area(pane('tree').el) > 2 * area(pane('globe').el));
       for (const [i, id] of ['globe', 'tree', 'body', 'brain'].entries()) { key(`Digit${i + 1}`, String(i + 1)); await settle(); ok(`${lang} key ${i + 1}`, Q.S.main === id && shown(pane(id).el), Q.S.main); }
@@ -44,11 +45,12 @@
         ok(`${lang} Q3 main fills`, $$('.pane').filter(shown).length === 1 && pane('globe').el.offsetWidth >= $('#panes').clientWidth - 2);
         Q.set({ T: .5 }); await settle(); $('#tray [data-show="brain"]').click(); await settle();
         ok(`${lang} Q3 brain back at the current time`, $$('.pane').filter(shown).length === 2 && pane('brain').drawnT === .5, pane('brain').drawnT);
-        $('.pane[data-pane="brain"] [data-act="hide"]').click(); await settle(); ok(`${lang} hide one`, Q.S.hidden.includes('brain'));
+        $('.pane[data-pane="brain"] [data-act="hide"]').focus(); $('.pane[data-pane="brain"] [data-act="hide"]').click(); await settle(); ok(`${lang} hide one`, Q.S.hidden.includes('brain'));
+        ok(`${lang} focus after hide`, document.activeElement?.dataset.show === 'brain');
         key('Digit4', '4'); await settle(); ok(`${lang} key brings a hidden pane back as main`, Q.S.main === 'brain' && !Q.S.hidden.includes('brain'));
       }
       // Q4: the link alone gives the same state; a broken link falls back
-      Q.set({ T: .3, pick: { type: 'sp', id: 'naledi' }, main: 'body', hidden: ['tree'], views: { globe: 'fog' } }); await wait(400);
+      Q.set({ T: .3, pick: { type: 'sp', id: 'naledi' }, main: 'body', hidden: ['tree'], views: { globe: 'fog' } }); await wait(700);
       const back = Q.parse(location.search), flat = s => JSON.stringify([s.T, s.pick, s.main, s.hidden, s.views]);
       ok(`${lang} Q4 link`, flat(back) === flat(Q.S), [flat(back), location.search]);
       ok(`${lang} Q4 device`, flat(Q.parse(localStorage.getItem('tabar-final') || '')) === flat(Q.S));

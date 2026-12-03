@@ -75,13 +75,16 @@ for m in MOMENT_AT:
 
 # ---- meetings: who gave genes to whom. Same order as index.mixing; null means the text gives no single direction.
 DIR = [('Neanderthals and Homo sapiens', .047, 'neanderthals', 'sapiens'), ('Denisovans and Homo sapiens', .045, 'denisovans', 'sapiens'),
-       ('Neanderthals and Denisovans', .09, None, None), ('Homo sapiens and Neanderthals', .27, 'sapiens', 'neanderthals'),
+       ('Neanderthals and Denisovans', .09, None, None), ('Homo sapiens and Neanderthals', .27, None, None),
        ('Homo sapiens and Neanderthals', .1, 'sapiens', 'neanderthals'), ('Neanderthals and Homo sapiens', .03, 'sapiens', 'sapiens')]
 if len(DIR) != len(ix['mixing']): stop('index.mixing changed: check the directions')
+MEET_AT = {2: ('denisova-cave', 'Denisova 11')}  # only where the text names the place of the meeting itself, inside the site's dates
 meetings = []
 for k, (x, (pair, time, a, b)) in enumerate(zip(ix['mixing'], DIR)):
     if (x['pair']['en'], x['time']) != (pair, time): stop(f"meeting {k} is now {x['pair']['en']!r} at {x['time']}: check its direction")
-    meetings.append({'id': '-'.join(x['species'] + [str(round(x['time'] * 1000))]), 'index': k, 'from': a, 'to': b, 'source': f'index.mixing[{k}].text', 'refs': rf(x['text'][0]['refs'])})
+    site, word = MEET_AT.get(k, (None, ''))
+    if site and (word not in x['text'][0]['en'] or not SITE[site]['range'][1] <= time <= SITE[site]['range'][0]): stop(f'meeting {k}: {site} does not fit')
+    meetings.append({'id': '-'.join(x['species'] + [str(round(x['time'] * 1000))]), 'index': k, 'from': a, 'to': b, 'site': site, 'source': f'index.mixing[{k}].text', 'refs': rf(x['text'][0]['refs'])})
 
 # ---- moments: species named by outputs of the same time (2%), by the place, or by a meeting of the same time, if alive then
 def moment_species(m, site):

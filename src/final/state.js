@@ -7,12 +7,13 @@ const OWN = ['t', 'main', 'pick', 'hide', 'v'];
 export const fresh = () => ({ T: TMAX, pick: null, main: 'globe', hidden: [], views: {} });
 export const hasState = search => { const q = new URLSearchParams(search); return OWN.some(k => q.has(k)); };
 
-// spec: { panes: [{ id, views: [{ id }] }], known: pick => boolean }. Anything unknown falls back, never throws.
+// spec: { panes: [{ id, views: [{ id }] }], known: pick => boolean, timeOf?: pick => T }. Anything unknown falls back, never throws.
 export function parse(text, spec) {
   const q = new URLSearchParams(text), S = fresh(), ids = spec.panes.map(p => p.id);
   const T = q.get('t'); if (T && Number.isFinite(+T)) S.T = clampT(+T);
   if (ids.includes(q.get('main'))) S.main = q.get('main');
   const m = /^([a-z]+):(.+)$/.exec(q.get('pick') || ''); if (m && spec.known({ type: m[1], id: m[2] })) S.pick = { type: m[1], id: m[2] };
+  if (S.pick && !T && spec.timeOf) S.T = spec.timeOf(S.pick);
   const hide = (q.get('hide') || '').split(','); S.hidden = ids.filter(id => hide.includes(id) && id !== S.main);
   for (const x of (q.get('v') || '').split(',')) { const [id, v] = x.split('.'), p = spec.panes.find(p => p.id === id); if (p && p.views.some(w => w.id === v)) S.views[id] = v; }
   return S;

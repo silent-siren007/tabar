@@ -43,6 +43,9 @@ test('output, moment, meeting: own time; maker if known, else our line', () => {
   assert.deepEqual(resolve(D, { type: 'm', id: 'last-exit' }, 1).species, ['sapiens']);
   assert.deepEqual(resolve(D, { type: 'm', id: 'alone' }, 1).species, ['sapiens']);
   assert.equal(resolve(D, { type: 'm', id: 'bipedal' }, 1).place, null); // Laetoli is far younger than this moment
+  const alt = D.meetings.find(m => m.time === .09); assert.deepEqual(resolve(D, { type: 'mix', id: alt.id }, 1).place, D.site('denisova-cave').place); // Denisova 11
+  assert.ok(D.meetings.filter(m => m !== alt).every(m => resolve(D, { type: 'mix', id: m.id }, 1).place === null));
+  assert.equal(D.meetings.find(m => m.time === .27).from, null); // "perhaps pre-sapiens", "exchanged": no direction claimed
   assert.equal(D.tools.length, 8); assert.ok(D.tools.every(x => known(D, { type: 'out', id: x.out })));
 });
 test('brain region and nothing: time unchanged, our line', () => {
@@ -69,6 +72,7 @@ test('state text round trip, every pick', () => {
   const spec = { panes: [{ id: 'globe', views: [{ id: 'all' }, { id: 'fog' }] }, { id: 'tree', views: [{ id: 'woven' }] }], known: p => known(D, p) };
   const picks = [null, ...[['sp', D.species], ['site', D.sites], ['out', D.outputs], ['m', D.moments], ['mix', D.meetings], ['region', D.regions]].flatMap(([type, l]) => l.map(x => ({ type, id: x.id })))];
   for (const pick of picks) { const S = { T: .0468, pick, main: 'tree', hidden: ['globe'], views: { globe: 'fog' } }; assert.deepEqual(parse(write(S), spec), S); }
+  assert.ok(Math.abs(parse('?pick=sp:neanderthals', { ...spec, timeOf: p => resolve(D, p, 7).T }).T - .43) < .003); // a link with a pick but no time
   for (const bad of ['?t=', '?t=NaN', '?t=1e999', '?pick=sp:__proto__', '?pick=constructor:x', '?main=&hide=,,&v=.,.']) assert.deepEqual(parse(bad, spec), fresh());
   const S = { main: 'globe', hidden: ['tree'] }; makeMain(S, 'tree'); assert.deepEqual(S, { main: 'tree', hidden: [] });
   assert.equal(write(fresh(), '?x=1&t=3'), 'x=1&t=7&main=globe');
