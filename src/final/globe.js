@@ -7,7 +7,7 @@ import { record, aliveAt } from './rules.js';
 import { tx, short } from './text.js';
 import { rings, polys, sharedLines } from './topo.js';
 import { stand, BODY_CREDIT } from './pictures.js';
-import { INK, TAU, clamp, mix, rgba, dot, ring, glow, text, since, meetName, rtl } from './draw.js';
+import { INK, TAU, clamp, mix, rgba, dot, ring, glow, text, since, meetName } from './draw.js';
 import * as EX from './explorer.js';
 
 const RAD = Math.PI / 180, KM = 1300; // a trace lights land up to this far away: a convention, said on screen
@@ -72,8 +72,7 @@ function ranges(g, C, f, dim) {
       const d = g.createRadialGradient(0, 0, r * .15, 0, 0, r); d.addColorStop(0, rgba(s.color, a)); d.addColorStop(.75, rgba(s.color, a * .65)); d.addColorStop(1, rgba(s.color, 0)); dot(g, 0, 0, r, d); g.restore(); } }
   g.restore();
 }
-const seaAt = EX.seaAt;
-const iceNow = (x, T) => x.t[0] === x.t[1] ? Math.abs(T - x.t[0]) < .0012 : T <= x.t[0] && T >= x.t[1];
+const { seaAt, iceNow } = EX;
 
 // Who is faded when something is picked: everything that has nothing to do with the pick.
 const dimmer = f => f.S.pick && !f.focus.line ? id => !f.focus.species.includes(id) : () => false;
@@ -144,14 +143,16 @@ const VIEW_LAYERS = { explorer: ['range', 'route', 'ice'], all: LAYERS.map(x => 
 const GAUGE = { top: 10, bot: -130, h: 64, w: 16, side: 12, bottom: 26 };
 const gaugeY = m => (GAUGE.top - clamp(m, GAUGE.bot, GAUGE.top)) / (GAUGE.top - GAUGE.bot) * GAUGE.h;
 const SEA_NAME = { fa: 'سطح دریا نسبت به امروز', en: 'Sea level compared with today' };
-function gauge(el, f, own) {
+function gauge(el, f, own, canvas) {
   const m = own.geo && own.layers.ice && f.main && (f.view === 'explorer' || f.view === 'all') ? seaAt(own.geo, f.T) : null;
   let g = el.querySelector('.sea'); if (!g) { el.innerHTML = '<div class="sea" role="meter" aria-valuemin="-130" aria-valuemax="10"><div class="track"><div class="water"></div></div><div class="zero"></div><div class="mark"></div><div class="val"></div></div>'; g = el.querySelector('.sea'); g.querySelector('.zero').style.top = gaugeY(0) + 'px'; }
   g.hidden = m === null; own.gauge = m; own.gaugeBox = null; if (m === null) return;
-  const x = rtl() ? f.W - GAUGE.side - GAUGE.w - 4 : GAUGE.side - 4; own.gaugeBox = [x, f.H - GAUGE.bottom - GAUGE.h - 2, x + GAUGE.w + 34, f.H - 4];
   const k = Math.round(m), s = `\u2066${m < -.5 ? '−' : m > .5 ? '+' : ''}${num(Math.abs(k))}\u2069 ${lang.lang === 'fa' ? 'م' : 'm'}`;
   g.setAttribute('aria-label', L(SEA_NAME)); g.setAttribute('aria-valuenow', String(k)); g.setAttribute('aria-valuetext', s);
   g.querySelector('.water').style.height = (GAUGE.h - gaugeY(m)) + 'px'; g.querySelector('.mark').style.top = (gaugeY(m) - 1) + 'px'; const v = g.querySelector('.val'); if (v.textContent !== s) v.textContent = s;
+  // the keep-out box for names is where the gauge and its number really are (both directions), a little wider, inside the picture
+  const c = canvas.getBoundingClientRect(), u = [g, v].map(e => e.getBoundingClientRect()), P = 3;
+  own.gaugeBox = [Math.max(0, Math.min(u[0].left, u[1].left) - c.left - P), Math.max(0, Math.min(u[0].top, u[1].top) - c.top - P), Math.min(f.W, Math.max(u[0].right, u[1].right) - c.left + P), Math.min(f.H, Math.max(u[0].bottom, u[1].bottom) - c.top + P)];
 }
 // Test hook (qa/final-smoke.js, the visual baseline): freeze time and the camera, and every small motion of the globe. null lets go.
 function hook(own) {
@@ -187,11 +188,11 @@ export const globe = { id: 'globe', name: { fa: 'کره', en: 'Globe' },
     const free = !f.still && performance.now() - (own.held || -1e9) > HOLD;
     let go = null, rate = 4, moved = false; if (own.goal) go = own.goal;
     else if (free && f.playing && !f.focus.place) { let n = null; for (const s of f.D.sites) if (s.time >= f.T && (!n || s.time < n.time)) n = s; go = n ? [n.place[0], n.place[1] * .75] : null; rate = 1.2; }
-    else if (free && !f.playing && !f.S.pick && dt > 0) { own.lon = wrap(own.lon - SPIN * dt); moved = true; }
+    else if (free && pane.main && !f.playing && !f.S.pick && dt > 0) { own.lon = wrap(own.lon - SPIN * dt); moved = true; }
     if (go) { moved = turn(own, go, f.still ? 1 : Math.min(1, dt * rate)); if (!moved) own.goal = null; else if (f.still) { own.goal = null; } }
-    return moved || (pane.main && !f.still && f.view !== 'all') || (!f.still && !f.playing && !f.S.pick);
+    return moved || (pane.main && !f.still && (f.view !== 'all' || !f.playing && !f.S.pick)); // a side globe never turns by itself
   },
-  deco: (el, f, pane) => gauge(el, f, pane.own),
+  deco: (el, f, pane) => gauge(el, f, pane.own, pane.canvas),
   draw(g, f, pane) {
     const own = pane.own, C = camera(f, own); hook(own); own.cam = { cx: C.cx, cy: C.cy, r: C.r }; if (f.view !== 'explorer') own.labels = []; if (f.main && f.view !== 'explorer') { for (const s of STARS) { g.globalAlpha = .1 + s[2] * .35; dot(g, s[0] * f.W, s[1] * f.H, .4 + s[2] * .8, '#fff'); } g.globalAlpha = 1; }
     g.save(); VIEW[f.view](g, f, pane, C, own); g.restore();

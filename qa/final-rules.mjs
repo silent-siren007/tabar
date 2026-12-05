@@ -6,6 +6,7 @@ import test from 'node:test';
 import { load, resolve, focusOf, stepMoment, known } from '../src/final/rules.js';
 import { toPos, toTime, onLine, round10, label } from '../src/final/time.js';
 import { parse, write, makeMain, fresh } from '../src/final/state.js';
+import { fmtT, yearParts, state as lang } from '../src/i18n.js';
 
 const read = f => JSON.parse(readFileSync(new URL(`../content/${f}.json`, import.meta.url), 'utf8'));
 const D = load(read('index'), read('final')), TIMES = [7, 5, 3.3, 1.85, 1, .3, .1, .05, .04, .01, 0];
@@ -157,4 +158,11 @@ test('sound: only Harmony and Symphony of mind have a voice (V2-Q7)', () => {
   const k = (main, views = {}) => soundKind({ main, views });
   assert.equal(k('tree', { tree: 'harmony' }), 'held'); assert.equal(k('brain', { brain: 'symphony' }), 'symphony');
   for (const [m, v] of [['globe'], ['globe', { tree: 'harmony', brain: 'symphony' }], ['tree'], ['tree', { tree: 'woven' }], ['tree', { tree: 'windows' }], ['brain'], ['brain', { brain: 'shape' }], ['body'], ['body', { tree: 'harmony' }]]) assert.equal(k(m, v), null, `${m} ${JSON.stringify(v)}`);
+});
+test('times just under 1 million years round to the million form, never "1,000 thousand"', () => {
+  const was = lang.lang;
+  try { for (const [l, want] of [['en', '1 million years ago'], ['fa', '۱ میلیون سال پیش']]) { lang.lang = l;
+    for (const T of [.999, .9976]) { assert.equal(fmtT(T), want, `${l} ${T}`); assert.equal(yearParts(T).join(' '), want, `${l} ${T} parts`); }
+    assert.ok(!/1,000|۱٬۰۰۰/.test(fmtT(.9974)), fmtT(.9974)); } }
+  finally { lang.lang = was; }
 });

@@ -2,7 +2,8 @@
 // (a full run takes about four minutes; it needs a visible window, for real animation frames and for sound, and one real
 // click on the page first, because browsers keep sound off until then. Store the result: window.R = await ...)
 //   await (0,eval)(await fetch('/qa/final-smoke.js',{cache:'reload'}).then(r=>r.text()))
-// It returns { ok, passed, failed, errors, p95 }. Run it once per viewport and colour scheme. Q numbers are the plan's.
+// It returns { ok, passed, failed, errors, p95 }. Load the page with the cache off (DevTools, or fetch each src/ file with
+// {cache:'reload'} and reload): a stale cached module fails the first check. Run it once per viewport and colour scheme. Q numbers are the plan's.
 (async () => {
   const Q = window.tabarFinal, failed = [], errors = []; let passed = 0;
   if (!Q) return { ok: false, failed: ['window.tabarFinal missing'], errors, passed };
@@ -23,6 +24,11 @@
   // clientWidth, not innerWidth: a phone widens innerWidth to fit content that overflows, which would hide the overflow.
   const sees = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.top >= -1 && r.left >= -1 && r.bottom <= document.documentElement.clientHeight + 1 && r.right <= document.documentElement.clientWidth + 1; };
   try {
+    // The local server sends no cache headers, so a browser may run modules it cached before the last merge (seen: an old
+    // card.js and body.js after the v2/body merge, which failed every V2 body check). Every loaded file must match the disk.
+    { const stale = []; for (const r of performance.getEntriesByType('resource').filter(r => /\/src\/.*\.(js|css)$/.test(r.name) && r.decodedBodySize)) {
+        const n = (await fetch(r.name, { cache: 'no-store' }).then(x => x.arrayBuffer())).byteLength; if (n !== r.decodedBodySize) stale.push(`${r.name.split('/src/')[1]} ${r.decodedBodySize}≠${n}`); }
+      ok('the page runs the files on disk (else reload with the cache off)', !stale.length, stale); }
     for (const lang of ['fa', 'en']) {
       if (document.documentElement.lang !== lang) { $('#lang').click(); await settle(); }
       ok(`${lang} direction`, document.documentElement.dir === (lang === 'fa' ? 'rtl' : 'ltr'));
@@ -145,7 +151,8 @@
           for (const view of ['explorer', 'all']) for (const T of [.02, .021, .135, .45, .7]) { Q.set({ T, views: { globe: view } }); await settle(); const g = gauge(), m = sea(T), v = g ? +g.getAttribute('aria-valuenow') : NaN;
             ok(`${lang} V2-Q13 ${view} ${T}: gauge = seaAt ± 1 m`, !!g && shown(g) && Math.abs(v - m) <= 1, [v, m]);
             ok(`${lang} V2-Q13 ${view} ${T}: value written, sign and unit`, !!g && g.querySelector('.val').textContent.includes(m < -.5 ? '−' : m > .5 ? '+' : '') && /[مm]$/.test(g.querySelector('.val').textContent), g?.querySelector('.val').textContent);
-            if (!g) continue; const c = G.canvas.getBoundingClientRect(), b = g.getBoundingClientRect(), gb = [b.left - c.left, b.top - c.top, b.right - c.left, b.bottom - c.top + 16];
+            if (!g) continue; const c = G.canvas.getBoundingClientRect(), u = [g, g.querySelector('.val')].map(e => e.getBoundingClientRect()), gb = [Math.min(...u.map(r => r.left)) - c.left, Math.min(...u.map(r => r.top)) - c.top, Math.max(...u.map(r => r.right)) - c.left, Math.max(...u.map(r => r.bottom)) - c.top], kb = own.gaugeBox;
+            ok(`${lang} V2-Q13 ${view} ${T}: the keep-out box holds the gauge and its number, inside the picture`, !!kb && kb[0] <= gb[0] + .5 && kb[1] <= gb[1] + .5 && kb[2] >= gb[2] - .5 && kb[3] >= gb[3] - .5 && kb[0] >= -.5 && kb[2] <= G.canvas.clientWidth + .5, [kb, gb.map(Math.round)]);
             ok(`${lang} V2-Q13 ${view} ${T}: gauge covers no label`, (own.labels || []).every(q => !(q[0] < gb[2] && q[2] > gb[0] && q[1] < gb[3] && q[3] > gb[1])), [gb, own.labels]);
             ok(`${lang} V2-Q13 ${view} ${T}: the picture keeps its size`, G.canvas.clientHeight === h0, [G.canvas.clientHeight, h0]); }
           Q.set({ views: {}, T: .02 }); await settle(); }
@@ -260,7 +267,9 @@
         halt(); $('#speed [data-s="1"]').click();
         let bad = [], ends = 0, slow = [];
         for (const s of Q.D.species) { const on = (r, k) => r[k][s.id] > E, flips = log.filter((r, i) => i && on(r, 'lv') !== on(log[i - 1], 'lv')).map(r => r.t);
-          for (const r of log) if (on(r, 'amp') !== on(r, 'lv') && !flips.some(c => Math.abs(c - r.t) <= 150)) bad.push(s.id);
+          // amp is the largest swing actually drawn in the frame, so a string caught at the still point of its swing reads 0: it swings if it moved within 100 ms
+          const swings = r => log.some(q => Math.abs(q.t - r.t) <= 100 && q.amp[s.id] > E);
+          for (const r of log) if (swings(r) !== on(r, 'lv') && !flips.some(c => Math.abs(c - r.t) <= 150)) bad.push(s.id);
           for (let i = 1; i < log.length; i++) if (log[i - 1].T >= s.end && log[i].T < s.end) { ends++; const q = log.slice(i).find(r => r.lv[s.id] < E); if (!q || q.t - log[i].t > 300) slow.push([s.id, q ? Math.round(q.t - log[i].t) : null]); } }
         ok(`${lang} V2-Q6 string swings ⇔ level > ε`, log.length > 60 && !bad.length, [log.length, [...new Set(bad)]]);
         ok(`${lang} V2-Q6 species ends: level < ε within 0.3 s`, ends >= 3 && !slow.length, [ends, slow]);
@@ -277,7 +286,7 @@
         ok(`${lang} V2-Q8 starts again at 7 M and plays on`, T1 > 6.5 && Q.playing, T1); await wait(400); ok(`${lang} V2-Q8 time moves after the restart`, Q.playing && Q.S.T < T1, Q.S.T);
         $('#play').click(); const Tp = Q.S.T; await wait(400); ok(`${lang} V2-Q8 Pause stops it`, !Q.playing && Q.S.T === Tp && !Q.resting); $('#speed [data-s="1"]').click();
         // V2-Q9: drag the tree's time line from 7 M to 1 M: rail, year and all panes at 1 M ± 2 %; a short press still picks
-        Q.set({ T: 1, pick: null, main: 'tree', hidden: [], views: { tree: 'woven' } }); await settle(); const year1 = [$('#year').textContent]; Q.set({ T: 1 - 1e-12 }); await settle(); year1.push($('#year').textContent); /* both sides of 1 M */ Q.set({ T: 7 }); await settle();
+        Q.set({ T: 1, pick: null, main: 'tree', hidden: [], views: { tree: 'woven' } }); await settle(); const year1 = [$('#year').textContent]; /* one label at 1 M: just under it rounds to the million form too (qa/final-rules.mjs) */ Q.set({ T: 7 }); await settle();
         const L = Tr.own.line, r = Tr.canvas.getBoundingClientRect(), ptr = (type, x) => Tr.canvas.dispatchEvent(new PointerEvent(type, { clientX: r.left + x, clientY: r.top + Tr.canvas.clientHeight / 2, bubbles: true, pointerId: 7, pointerType: 'mouse', button: 0, isPrimary: true }));
         const toX = T => L.pad + (1 - Math.cbrt(T / 7)) * L.span;
         if (!L) failed.push(`${lang} V2-Q9 no time line in the woven view`); else {
@@ -390,6 +399,47 @@
       reset(); await settle2();
     }
     // ==== end V2 body/moments checks ====
+    // ==== PR 9 review, round 2: the card's flight and "more", the idle globe, icon long press, image credits ====
+    for (const lang of ['fa', 'en']) {
+      if (document.documentElement.lang !== lang) { $('#lang').click(); await settle(); }
+      const G = pane('globe'), gone = async () => { for (let i = 0; i < 80 && $('.mfly'); i++) await wait(50); };
+      // closing a pick that does not move time: the moment already on the card does not fly to the rail again
+      reset(); Q.set({ T: Q.D.moments[3].time }); await settle(); await gone(); for (const x of $$('.mfly')) x.style.display = 'none', x.className = 'mfly-old'; /* a hidden window has no frames to end the flight */
+      Q.pick({ type: 'region', id: 'broca' }); await settle(); Q.pick(null); await settle(); ok(`${lang} closing a pick: the moment does not fly again`, !$('.mfly'), $('.mfly')?.dataset.moment); await gone();
+      // Play changes who is alive but not the moment: an open "more" stays open and keeps focus
+      { let pair = null; for (const s of Q.D.species) { if (!(s.end > 0)) continue; Q.set({ T: s.end * 1.004 }); await settle(); const a = [$('#card img.mobj')?.dataset.moment, $('#card .sps')?.textContent];
+          Q.set({ T: s.end * .996 }); await settle(); const b = [$('#card img.mobj')?.dataset.moment, $('#card .sps')?.textContent]; if (a[0] && a[0] === b[0] && a[1] !== b[1]) { pair = [s.end * 1.004, s.end * .996]; break; } }
+        ok(`${lang} a moment where the living species change`, !!pair);
+        if (pair) { Q.set({ T: pair[0] }); await settle(); const d = $('#card .mmore'); d.open = true; d.querySelector('summary').focus(); Q.set({ T: pair[1] }); await settle();
+          ok(`${lang} "more" stays open while the living species change`, $('#card .mmore') === d && d.open, [$('#card .mmore') === d, d.open]);
+          ok(`${lang} focus stays on "more"`, document.activeElement === d.querySelector('summary'), document.activeElement?.outerHTML.slice(0, 60)); d.open = false; } }
+      // a side globe does not turn by itself; the Explorer reads the page colours once, not every frame
+      reset(); Q.set({ T: 1.85, main: 'tree', views: { tree: 'woven' } }); await settle(); G.own.held = -1e9;
+      { const l0 = G.own.lon, more = G.step(1 / 60, { n: Q.frameNo, T: Q.S.T, t: performance.now() / 1000, S: Q.S, D: Q.D, focus: { line: true, species: [], shown: [] }, playing: false, still: false });
+        ok(`${lang} a paused side globe: no spin, no frames asked`, !more && G.own.lon === l0, [more, G.own.lon - l0]); }
+      reset(); await settle();
+      { const gcs = window.getComputedStyle; let n = 0; window.getComputedStyle = function (el, ...a) { if (el === document.documentElement) n++; return gcs.call(this, el, ...a); };
+        try { for (let i = 0; i < 10; i++) { G.own.held = -1e9; Q.flush(); } } finally { window.getComputedStyle = gcs; } ok(`${lang} the Explorer reads the page colours once, not every frame`, n === 0, n); }
+      // icon buttons: a slow mouse click presses; a long press shows the name, and one that slides off does not eat the next Enter
+      Q.set({ views: { globe: 'all' } }); await settle();
+      { const b = () => G.el.querySelector('[data-opt="range"]'), on = () => b().getAttribute('aria-pressed'), pe = (t, type) => b().dispatchEvent(new PointerEvent(t, { pointerId: 41, pointerType: type, isPrimary: true, bubbles: true, button: 0 }));
+        let a = on(); pe('pointerdown', 'mouse'); await wait(520); pe('pointerup', 'mouse'); b().click(); await settle(); ok(`${lang} a slow mouse click still presses`, on() !== a, [a, on()]); if (on() !== a) { b().click(); await settle(); }
+        a = on(); pe('pointerdown', 'touch'); await wait(520); pe('pointerup', 'touch'); b().click(); await settle(); ok(`${lang} a long press shows the name and does not press`, on() === a && b().classList.contains('show'), [a, on()]);
+        await wait(20); b().click(); await settle(); ok(`${lang} the next tap after a long press presses`, on() !== a, [a, on()]); if (on() !== a) { b().click(); await settle(); }
+        a = on(); pe('pointerdown', 'touch'); await wait(520); pe('pointercancel', 'touch'); b().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true })); b().click(); await settle();
+        ok(`${lang} a long press that slides off does not eat the next Enter`, on() !== a, [a, on()]); if (on() !== a) { b().click(); await settle(); }
+        ok(`${lang} keyboard focus shows an icon's name`, [...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => /\.ib:focus-visible::after/.test(r.selectorText || '')); } catch (e) { return false; } })); }
+      // image credits: a quiet link in the top bar opens every source, licence and change
+      { const c = $('#credits'); ok(`${lang} image credits link in the top bar`, !!c && shown(c) && sees(c) && !!c.closest('#top'));
+        ok(`${lang} the credits link is quiet`, !!c && parseFloat(getComputedStyle(c).fontSize) <= 12.5, c && getComputedStyle(c).fontSize);
+        if (c) { c.focus(); c.click(); await settle(); const d = $('#creditsBox'), text = d?.textContent || '';
+          ok(`${lang} image credits open`, !!d && d.open && shown(d) && sees(d.querySelector('div') || d));
+          ok(`${lang} credits name every source and licence`, ['MakeHuman', 'CC0', 'BodyParts3D', 'DBCLS', 'CC BY 4.0', 'CC BY-NC'].every(w => text.includes(w)), text.slice(0, 200));
+          ok(`${lang} credits link the BodyParts3D licence`, !!d?.querySelector('a[href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html"]'));
+          ok(`${lang} credits say what was changed`, !!d?.querySelector('[data-change]')?.textContent.trim());
+          d?.querySelector('[data-act="close"]')?.click(); await settle(); ok(`${lang} credits close, focus back on the link`, !!d && !d.open && document.activeElement === c, document.activeElement?.id); } }
+      reset(); await settle();
+    }
   } catch (e) { errors.push('smoke threw: ' + e.stack); }
   reset(); removeEventListener('error', onErr); removeEventListener('unhandledrejection', onErr); console.error = ce;
   return { ok: !failed.length && !errors.length, passed, failed: failed.slice(0, 80), errors: errors.slice(0, 20), p95: Q.p95, frameP95: Q.frameP95 };

@@ -52,17 +52,15 @@ const U = {
 };
 export const sep = () => state.lang === 'fa' ? '، ' : ' · ';
 export const t = k => U[k] ? U[k][state.lang === 'fa' ? 0 : 1] : k;
-export function fmtT(T) {
-  if (T <= 0) return t('today');
-  if (T >= 1) return `${num(T, T % 1 ? (T * 10 % 1 ? 2 : 1) : 0)} ${t('mil')} ${t('ago')}`;
+// A time as [number, words]. Under a million years the count of thousands is rounded first; when that reaches 1,000 it is
+// said as "1 million", never "1,000 thousand".
+function parts(T) {
   const k = T * 1000, v = k >= 100 ? Math.round(k / 5) * 5 : k >= 20 ? Math.round(k) : Math.round(k * 2) / 2;
-  return `${num(v, v % 1 ? 1 : 0)} ${t('tho')} ${t('ago')}`;
-}
-export function fmtDur(T) { return T >= 1 ? `${num(T, 1)} ${t('mil')} ${t('years')}` : `${num(Math.round(T * 1000))} ${t('tho')} ${t('years')}`; }
-export function yearParts(T) {
-  if (T >= 1) return [num(T, T % 1 ? (T * 10 % 1 ? 2 : 1) : 0), `${t('mil')} ${t('ago')}`];
-  const k = T * 1000, v = k >= 100 ? Math.round(k / 5) * 5 : k >= 20 ? Math.round(k) : Math.round(k * 2) / 2;
+  if (T >= 1 || v >= 1000) { const M = Math.max(T, 1); return [num(M, M % 1 ? (M * 10 % 1 ? 2 : 1) : 0), `${t('mil')} ${t('ago')}`]; }
   return [num(v, v % 1 ? 1 : 0), `${t('tho')} ${t('ago')}`];
 }
+export function fmtT(T) { return T <= 0 ? t('today') : parts(T).join(' '); }
+export function fmtDur(T) { return T >= 1 ? `${num(T, 1)} ${t('mil')} ${t('years')}` : `${num(Math.round(T * 1000))} ${t('tho')} ${t('years')}`; }
+export const yearParts = T => parts(T);
 export const tickLbl = T => T >= 1 ? num(T) + (state.lang === 'fa' ? ' م' : 'M') : num(T * 1000) + (state.lang === 'fa' ? ' هـ' : 'k');
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

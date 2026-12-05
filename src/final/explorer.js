@@ -18,7 +18,12 @@ const PAL = {
 const KEY = { sahelanthropus: 'line', orrorin: 'line', ardipithecus: 'ard', anamensis: 'aus', afarensis: 'aus', kenyanthropus: 'aus', deyiremeda: 'aus', africanus: 'aus', aethiopicus: 'par', garhi: 'aus',
   habilis: 'hab', boisei: 'par', robustus: 'par', rudolfensis: 'line', sediba: 'aus', erectus: 'ere', antecessor: 'line', heidelbergensis: 'hei', neanderthals: 'nea', naledi: 'nal', sapiens: 'sap',
   denisovans: 'den', floresiensis: 'flo', luzonensis: 'flo' };
-export const palette = () => (getComputedStyle(document.documentElement).colorScheme || '').trim() === 'light' ? PAL.atlas : PAL.cave;
+// Read once and kept: a style lookup every frame forces the browser to work out the page's styles. Forgotten when the theme or
+// the language can have changed it.
+let pal = null; const forget = () => { pal = null; };
+new MutationObserver(forget).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir', 'class', 'style', 'data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', forget);
+export const palette = () => pal || (pal = (getComputedStyle(document.documentElement).colorScheme || '').trim() === 'light' ? PAL.atlas : PAL.cave);
 const spCol = (c, id) => c.c[KEY[id]] || c.ochre;
 
 // ---------- small maths ----------
@@ -122,7 +127,7 @@ function coastEdge(ring) {
   if (cur.length > 1) runs.push(cur); return runs;
 }
 export function seaAt(geo, T) { const a = geo.sea.series; if (T > a.at(-1)[0]) return null; let i = 0; while (i < a.length - 2 && a[i + 1][0] < T) i++; return mix(a[i][1], a[i + 1][1], clamp((T - a[i][0]) / (a[i + 1][0] - a[i][0]))); }
-const iceNow = (x, T) => x.t[0] === x.t[1] ? Math.abs(T - x.t[0]) < .0012 : T <= x.t[0] && T >= x.t[1];
+export const iceNow = (x, T) => x.t[0] === x.t[1] ? Math.abs(T - x.t[0]) < .0012 : T <= x.t[0] && T >= x.t[1];
 
 function declutter(vis, minD) {
   const used = [];

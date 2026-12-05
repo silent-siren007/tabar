@@ -30,8 +30,29 @@ const saved = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) 
 const S = read(hasState(location.search) ? location.search : saved());
 
 tip.init();
-$('#dash').innerHTML = `<header id="top"><span class="brand" id="brand"></span><output id="year"></output><span id="invented" hidden></span><div id="tray" role="group"></div><button type="button" class="chip" id="lang"></button></header>
+$('#dash').innerHTML = `<header id="top"><span class="brand" id="brand"></span><output id="year"></output><span id="invented" hidden></span><div id="tray" role="group"></div><button type="button" id="credits" aria-haspopup="dialog"></button><button type="button" class="chip" id="lang"></button></header>
 <aside id="card"></aside><div id="panes"></div><section id="rail"></section><nav id="tabs"></nav>`;
+// Image credits: every source, licence and change, one quiet link away from any pane (the "؟" of a pane names only its own).
+const CREDITS = {
+  title: { fa: 'منابع تصویر', en: 'Image credits' },
+  rows: [
+    { what: { fa: 'بدن‌ها و سرها', en: 'Bodies and heads' }, who: 'MakeHuman', lic: 'CC0 1.0', href: 'https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md',
+      change: { fa: 'با اندازه‌های هر گونه تغییر شکل داده شده، ژست گرفته، چهره صاف شده و با Blender رندر شده است.', en: 'Reshaped with the numbers of each species, posed, the face smoothed away, rendered with Blender.' } },
+    { what: { fa: 'مغز', en: 'Brain' }, who: 'BodyParts3D © The Database Center for Life Science (DBCLS)', lic: 'CC BY 4.0', href: 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html',
+      change: { fa: 'فقط مغز نگه داشته شده؛ بخش‌ها به ناحیه‌ها گروه شده‌اند؛ رنگ، نور و دوربین تازه؛ نسخه‌ی صافِ بی‌چین و ماسک ناحیه‌ها ساخته شده؛ در ۱۲ زاویه با Blender رندر شده و روی صفحه مقیاس و رنگ می‌گیرد. صاحب اثر این استفاده را تأیید نکرده است.', en: 'Only the brain was kept; parts were grouped into regions; new colours, light and camera; a smoothed version without folds and region masks were made; rendered with Blender at 12 angles, and scaled and coloured on screen. The licensor does not endorse this use.' } },
+    { what: { fa: 'ابزارها و اشیای لحظه‌ها', en: 'Tools and moment objects' }, who: { fa: 'ساخته و رندرشده برای تبار', en: 'Modelled and rendered for Tabar' }, lic: 'CC BY-NC 4.0', href: 'https://creativecommons.org/licenses/by-nc/4.0/' }],
+  close: { fa: 'بستن', en: 'Close' }
+};
+document.body.insertAdjacentHTML('beforeend', '<dialog id="creditsBox" aria-labelledby="creditsT"></dialog>');
+const creditsBox = $('#creditsBox');
+function credits() {
+  creditsBox.innerHTML = `<div><h2 id="creditsT">${esc(L(CREDITS.title))}</h2><dl>${CREDITS.rows.map(r => `<dt>${esc(L(r.what))}</dt><dd><span dir="auto">${esc(typeof r.who === 'string' ? r.who : L(r.who))}</span> · <a href="${r.href}" target="_blank" rel="noopener" dir="ltr">${r.lic}</a>${r.change ? `<p class="hush" data-change>${esc(L(r.change))}</p>` : ''}</dd>`).join('')}</dl>
+    <button type="button" class="chip" data-act="close">${esc(L(CREDITS.close))}</button></div>`;
+  creditsBox.showModal();
+}
+$('#credits').addEventListener('click', credits);
+creditsBox.addEventListener('click', e => { if (e.target === creditsBox || e.target.closest('[data-act="close"]')) creditsBox.close(); });
+creditsBox.addEventListener('close', () => $('#credits').focus());
 
 // A pick that moves time pauses Play; every other pick leaves it running.
 function pick(p) { if (!playing) hush(); const T = p ? resolve(D, p, S.T).T : S.T; if (T !== S.T) pause(); set({ pick: p || null, T }); }
@@ -111,7 +132,7 @@ addEventListener('pagehide', () => { if (timer) flushSave(); });
 // ---------- words, tray, tabs ----------
 function chrome() {
   document.documentElement.lang = lang.lang; document.documentElement.dir = lang.lang === 'fa' ? 'rtl' : 'ltr'; document.title = tx('title');
-  $('#brand').textContent = t('brand'); $('#lang').textContent = lang.lang === 'fa' ? 'English' : 'فارسی'; rail.chrome(playing, speed); soundChrome();
+  $('#brand').textContent = t('brand'); $('#lang').textContent = lang.lang === 'fa' ? 'English' : 'فارسی'; $('#credits').textContent = L(CREDITS.title); rail.chrome(playing, speed); soundChrome();
   panes.forEach((p, i) => p.chrome(S, i));
   const side = panes.length - 1 - S.hidden.length; $('#panes').style.setProperty('--n', Math.max(1, side)); $('#panes').classList.toggle('solo', !side);
   $('#tray').setAttribute('aria-label', tx('tray'));

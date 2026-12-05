@@ -63,8 +63,8 @@ const VIEW = {
   harmony(g, f, pane, own) {
     const top = f.main ? 22 : 10, foot = f.H - 14, pad = f.main ? 26 : 10, gap = (f.W - pad * 2) / own.byTime.length, far = fade(f); own.amp = {};
     own.byTime.forEach((s, i) => { const x = pad + (i + .5) * gap, lv = levelOf(f, s), sounding = lv > EPS, st = sounding && !aliveAt(s, f.T) ? 'on' : state(s, f.T), note = f.D.notes[s.id], amp = sounding ? gap * .55 * lv : 0, waves = 2 + (91 - note) % 5, phase = f.still ? 1 : Math.sin(f.t * (3 + (note - 48) * .28)), w = mix(f.main ? 5 : 2.6, f.main ? 2 : 1.2, Math.min(1, (note - 48) / 43));
-      own.amp[s.id] = amp / (gap * .55); // the string's swing, 0 to 1: the level itself, or 0 when the level is below EPS
-      g.beginPath(); for (let j = 0; j <= 60; j++) { const u = j / 60, dx = amp * Math.sin(u * Math.PI * waves) * phase; g.lineTo(x + dx, mix(top, foot, u)); }
+      let most = 0; g.beginPath(); for (let j = 0; j <= 60; j++) { const u = j / 60, dx = amp * Math.sin(u * Math.PI * waves) * phase; most = Math.max(most, Math.abs(dx)); g.lineTo(x + dx, mix(top, foot, u)); }
+      own.amp[s.id] = most / (gap * .55); // the largest swing actually drawn in this frame, 0 to 1 (V2-Q6 reads it)
       g.globalAlpha = far(s.id); if (st === 'on') { g.strokeStyle = rgba(s.color, .28); g.lineWidth = w * 3; g.stroke(); } g.strokeStyle = st === 'on' ? s.color : st === 'gone' ? rgba(s.color, .3) : RULE; g.lineWidth = st === 'on' ? w : 1.2; g.stroke();
       if (chosen(f, s.id)) { dot(g, x, top - 2, f.main ? 5 : 3, s.color); ring(g, x, top - 2, f.main ? 8 : 5, '#fff', 1.5); } g.globalAlpha = 1;
       for (let j = 1; j < 8; j++) spHit(pane, x, mix(top, foot, j / 8), Math.max(10, gap / 2), s);

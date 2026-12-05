@@ -8,6 +8,7 @@ import { tx, short } from './text.js';
 import { railMark } from './rail.js';
 
 const spBtn = s => `<button type="button" class="sp" data-sp="${s.id}"><i style="background:${s.color}"></i>${esc(short(s.name))}</button>`;
+const spList = list => list.map(spBtn).join('') || `<span class="hush">${tx('gap')}</span>`;
 const more = hash => `<a class="more" href="index.html#${hash}">${t('fullPage')}</a>`;
 const refs = r => r && r.length ? ' ' + srcMark(t('refs'), r) : '';
 const note = (kind, text) => `<p class="note" data-note="${kind}">${esc(text)}</p>`;
@@ -22,7 +23,7 @@ function body(D, S, f, mi) {
   if (!x) { const m = D.moments[mi], list = D.species.filter(s => aliveAt(s, S.T));
     return `${figure(m)}<h2>${esc(L(m.name))}</h2>${deeper(m, '')}
       <dl><dt>${t('line')}</dt><dd><b data-n="cc"></b> ${tx('cc')}${sep()}<b data-n="h"></b> ${tx('cm')}</dd></dl><p class="hush">${tx('lineNote')}</p>
-      <h3>${t('aliveNow')}</h3><div class="sps">${list.map(spBtn).join('') || `<span class="hush">${tx('gap')}</span>`}</div>`; }
+      <h3>${t('aliveNow')}</h3><div class="sps">${spList(list)}</div>`; }
   const r = resolve(D, p, S.T), names = ids => ids.map(id => short(D.sp(id).name)).join(sep());
   const notes = (r.unknown ? note('unknown', tx('makerUnknown')) : '') + (r.outside.length ? note('outside', `${tx('outside')}: ${names(r.outside)}`) : '');
   const sps = r.species.length ? `<div class="sps">${r.species.map(id => spBtn(D.sp(id))).join('')}</div>` : '';
@@ -68,19 +69,24 @@ function flight(el) {
 }
 
 export function createCard(el, D, api) {
-  let key = null, was; const fly = flight(el);
+  let key = null, was, alive = null; const fly = flight(el);
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.sp) api.pick({ type: 'sp', id: b.dataset.sp }); else if (b.dataset.act === 'close') api.pick(null); });
   return {
     reset() { key = null; },
     draw(S, f, mi) {
-      const x = record(D, S.pick), k = (x ? `${S.pick.type}:${S.pick.id}:${S.pick.type === 'sp' && aliveAt(x, S.T)}` : `${mi}:${D.species.filter(s => aliveAt(s, S.T)).map(s => s.id)}`) + document.documentElement.lang;
-      if (k !== key) { const had = el.contains(document.activeElement), same = key !== null && had && document.activeElement.dataset.sp; key = k;
+      // The key leaves out who is alive: while Play runs that list changes inside one moment, and a rebuild would shut an open
+      // "more" and move focus. The list is written in place instead.
+      const x = record(D, S.pick), list = x ? null : D.species.filter(s => aliveAt(s, S.T)), k = (x ? `${S.pick.type}:${S.pick.id}:${S.pick.type === 'sp' && aliveAt(x, S.T)}` : `${mi}`) + document.documentElement.lang;
+      if (k !== key) { const had = el.contains(document.activeElement), same = key !== null && had && document.activeElement.dataset.sp; key = k; alive = list && list.map(s => s.id).join();
         el.innerHTML = body(D, S, f, mi); el.scrollTop = 0; // focus stays in the card: on the same species, else on its first button
         if (had) ((same && el.querySelector(`[data-sp="${same}"]`)) || el.querySelector('button,a,summary'))?.focus({ preventScroll: true }); }
-      // a new moment on the card (time reached it, Next / Back, or it was picked): its object flies to the rail
+      else if (list && list.map(s => s.id).join() !== alive) { alive = list.map(s => s.id).join(); const box = el.querySelector('.sps'), had = box?.contains(document.activeElement) ? document.activeElement.dataset.sp : null;
+        if (box) { box.innerHTML = spList(list); if (had) (box.querySelector(`[data-sp="${had}"]`) || box.querySelector('button') || el.querySelector('button,a,summary'))?.focus({ preventScroll: true }); } }
+      // a new moment on the card (time reached it, Next / Back, or it was picked): its object flies to the rail. While a pick
+      // other than a moment is open, the moment under it is remembered, so closing the pick does not fly it again.
       const m = S.pick?.type === 'm' ? D.moment(S.pick.id) : x ? null : D.moments[mi], now = m && m.id;
-      if (now !== was) { if (was !== undefined && now) fly.go(now, m.time); was = now; }
+      if (now && now !== was) { if (was !== undefined) fly.go(now, m.time); was = now; } else if (was === undefined) was = now;
       if (!x) for (const b of el.querySelectorAll('[data-n]')) { const q = f.shown[0], v = num(b.dataset.n === 'cc' ? round10(q.cc) : Math.round(q.h)); if (b.textContent !== v) b.textContent = v; }
     }
   };

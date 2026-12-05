@@ -91,11 +91,14 @@ export function createPane(def, host, api) {
         + (v.note || v.credit ? `<details class="pnote"${open ? ' open' : ''}><summary class="ib q" aria-label="${tx('about')}: ${esc(L(v.name))}" data-tip="${esc(tx('aboutSrc'))}"><span aria-hidden="true">${tx('ask')}</span></summary><div class="pbox" tabindex="0">${v.note ? `<p>${esc(L(v.note))}</p>` : ''}${v.credit ? `<a class="credit" dir="ltr" href="${esc(v.credit.href)}" target="_blank" rel="noopener">${esc(v.credit.text)}</a>` : ''}</div></details>` : ''); }
     for (const o of list) if (o.toggle) opts.querySelector(`[data-opt="${o.id}"]`).setAttribute('aria-pressed', String(def.isOn(pane.own, o.id)));
   }
-  // A long press shows the name instead of pressing (touch screens have no hover).
+  // A long press shows the name instead of pressing (touch screens have no hover). Not for the mouse: it has hover, and a slow
+  // click must still press. The click that ends a long press is swallowed; anything after it (the next tap, a key) is not.
   let longT = 0, long = false;
-  opts.addEventListener('pointerdown', e => { const b = e.target.closest('.ib'); if (!b) return; long = false; clearTimeout(longT);
+  opts.addEventListener('pointerdown', e => { const b = e.target.closest('.ib'); long = false; clearTimeout(longT); if (!b || e.pointerType === 'mouse') return;
     longT = setTimeout(() => { long = true; opts.querySelectorAll('.show').forEach(x => x.classList.remove('show')); b.classList.add('show'); setTimeout(() => b.classList.remove('show'), 1600); }, 450); });
-  for (const n of ['pointerup', 'pointerleave', 'pointercancel']) opts.addEventListener(n, () => clearTimeout(longT));
+  opts.addEventListener('pointerleave', () => clearTimeout(longT));
+  for (const n of ['pointerup', 'pointercancel']) opts.addEventListener(n, () => { clearTimeout(longT); if (long) setTimeout(() => { long = false; }, 0); });
+  opts.addEventListener('keydown', () => { long = false; });
   opts.addEventListener('contextmenu', e => { if (e.target.closest('.ib')) e.preventDefault(); });
   opts.addEventListener('click', async e => { if (long && e.target.closest('.ib')) { long = false; e.preventDefault(); return; } const b = e.target.closest('[data-opt]'); if (!b) return;
     const done = def.opt(pane.own, b.dataset.opt, api.get); options(api.S); api.mark(); try { await done; } catch (err) { console.error(`pane ${def.id}:`, err); } options(api.S); api.mark(); });
