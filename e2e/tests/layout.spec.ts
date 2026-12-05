@@ -172,3 +172,33 @@ test('S2 sheet focus, dialog Escape, resize back to desktop', async ({ page }) =
   await page.waitForFunction(() => matchMedia('(max-width:640px)').matches); await page.waitForTimeout(300);
   await expect(page.locator('#card .cstrip'), 'the card does not come back open').toHaveAttribute('aria-expanded', 'false');
 });
+
+// qa-ui 2026-12-05 F1: an open card and the options sheet share the bottom of the stage; opening the sheet folds the card.
+test('S2 the sheet opens over a folded card', async ({ page }) => {
+  await open(page, 'en', 'dark', 'globe');
+  await page.locator('#card .cstrip').click();
+  await expect(page.locator('#card .cstrip')).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#menu').click();
+  await expect(page.locator('#card .cstrip')).toHaveAttribute('aria-expanded', 'false');
+  const top = await page.evaluate(() => { const r = document.querySelector('#credits')!.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('#credits') != null; });
+  expect(top, 'the credits button is the element under its own centre').toBe(true);
+  await page.locator('#credits').click();
+  await expect(page.locator('#creditsBox')).toBeVisible();
+});
+
+// qa-ui 2026-12-05 F2: canvas captions are not seen by measureLayout; every line of text the brain pane draws must fit its canvas.
+for (const lang of ['fa', 'en'] as const) {
+  test(`S2 brain captions fit the phone (${lang})`, async ({ page }) => {
+    await open(page, lang, 'dark', 'brain');
+    const bad = await page.evaluate(() => {
+      const Q = (window as any).tabarFinal, out: string[] = [], P = CanvasRenderingContext2D.prototype, fill = P.fillText;
+      let rec: [string, number, number, number, number][] = [];
+      P.fillText = function (s: string, x: number, y: number) { const m = this.measureText(s), a = this.textAlign, w = m.width, l = a === 'center' ? x - w / 2 : (a === 'right' || (a === 'start' && this.direction === 'rtl') || (a === 'end' && this.direction !== 'rtl')) ? x - w : x;
+        const c = this.canvas as HTMLCanvasElement; if (c.closest?.('.pane.main')) rec.push([s, l, l + w, c.clientWidth, y]); return fill.call(this, s, x, y); };
+      for (const s of [null, ...Q.D.species]) { rec = []; Q.set({ T: s ? s.end ?? 0 : .05, pick: s ? { type: 'sp', id: s.id } : null }); Q.flush();
+        for (const [t, l, r, W] of rec) if (l < -1 || r > W + 1) out.push(`${s ? s.id : 'line'}: ${t} [${Math.round(l)},${Math.round(r)}] of ${W}`); }
+      P.fillText = fill; return out;
+    });
+    expect(bad, 'canvas text cut at the edge').toEqual([]);
+  });
+}

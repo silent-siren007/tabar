@@ -84,6 +84,7 @@ const menuBtn = $('#menu'), speedEl = $('#speed'), creditsEl = $('#credits'), la
 const inSheet = el => !!el?.closest?.('#sheet,.pane.main header,.pane.main .popts');
 function menu(open) { const was = menuOpen(); $('#dash').classList.toggle('menu', open); menuBtn.setAttribute('aria-expanded', String(open));
   if (!phoneMQ.matches || was === open) return;
+  if (open) card.fold(); // the sheet and an open card share the bottom of the stage: one at a time
   if (open) { const m = panes.find(p => p.main)?.el, first = [m?.querySelector('.pview'), ...(m?.querySelectorAll('.popts button,.popts summary') || []), ...sheet.querySelectorAll('button,a')].find(x => x && x.getClientRects().length && !x.hidden); first?.focus(); }
   else if (inSheet(document.activeElement)) menuBtn.focus(); }
 const menuOpen = () => $('#dash').classList.contains('menu');

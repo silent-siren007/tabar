@@ -5,7 +5,7 @@ import { L, num, fmtT, sep } from '../i18n.js';
 import { toPos, toTime, onLine, round10, LINE } from './time.js';
 import { aliveAt } from './rules.js';
 import { tx, short } from './text.js';
-import { INK, LINE as RULE, TAU, mix, dot, ring, glow, text } from './draw.js';
+import { INK, MUT as MUTED, LINE as RULE, TAU, mix, dot, ring, glow, text } from './draw.js';
 import { pic, angles, blend, deg, p3, smooth, BRAIN_CREDIT } from './pictures.js';
 
 const RAD = Math.PI / 180, FULL = 1350, PINK = '#e2557a', lineIds = LINE.map(l => l[0]);
@@ -122,7 +122,13 @@ const VIEW = {
     list.forEach((q, i) => { const x = x0 + cw * (i + .5); glow(g, x, y, S * .55, f.focus.line ? PINK : q.sp.color, .12);
       const P = draw(g, x, y, S, q.cc || 1, f.focus.line ? { smooth: smoothAt(f.T), round: roundAt(f.T) } : lookOf(q.sp, f.T), own.a, { al: q.alive ? 1 : .45, lit: n === 1 ? lit.map(r => [r.id, pulse(r)]) : [] });
       if (f.main) for (const r of n === 1 ? lit : []) { const p = P(CENTRE[r.id], 1), b = P(CENTRE[r.id], -1), v = p[2] >= b[2] ? p : b; if (v[2] <= -.1) continue; dot(g, v[0], v[1], 4, REGION[r.id]); ring(g, v[0], v[1], isPick(f, 'region', r.id) ? 11 : 7, '#fff', isPick(f, 'region', r.id) ? 2.5 : 1); regHit(pane, v[0], v[1], r); }
-      text(g, (n > 1 || !f.focus.line ? short(q.sp.name) + sep() : '') + ccText(f, q) + (f.main && n === 1 && q.cc ? `${sep()}≈ ${num(NB_MODERN * q.cc / FULL)} ${tx('bn')}` : '') + (q.alive ? '' : `، ${tx('notAlive')}`), x, top + uh - 8 - strip, { c: f.focus.line ? INK : q.sp.color, w: 500, z: f.main ? 14 : 12, o: 1, max: f.W }); spHit(pane, x, y, 10, q.sp); });
+      // One line when it fits; otherwise the neuron estimate (and "not alive") go to a second, smaller line under it (phone).
+      const cap = (n > 1 || !f.focus.line ? short(q.sp.name) + sep() : '') + ccText(f, q), more = [f.main && n === 1 && q.cc ? `≈ ${num(NB_MODERN * q.cc / FULL)} ${tx('bn')}` : '', q.alive ? '' : tx('notAlive')].filter(Boolean).join(sep()),
+        z = f.main ? 14 : 12, ty = top + uh - 8 - strip, o = { c: f.focus.line ? INK : q.sp.color, w: 500, z, o: 1, max: f.W };
+      g.font = `500 ${z}px Vazirmatn,system-ui,sans-serif`; const one = more ? cap + sep() + more : cap;
+      if (g.measureText(one).width + 10 <= Math.min(f.W, n > 1 ? cw : f.W)) text(g, one, x, ty, o);
+      else { text(g, cap, x, ty - z - 2, o); text(g, more, x, ty, { ...o, w: 400, z: z - 2, c: MUTED }); }
+      spHit(pane, x, y, 10, q.sp); });
     if (f.main) {
       // everyone alive, on one scale
       const A = D.species.filter(s => aliveAt(s, f.T)), dim = s => f.S.pick && !f.focus.line && !f.focus.species.includes(s.id) ? .35 : 1;
