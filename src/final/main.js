@@ -8,7 +8,7 @@ import { createPane } from './pane.js';
 import { PANES } from './panes.js';
 import { load, known, resolve, focusOf, momentAt, stepMoment } from './rules.js';
 import { createRail } from './rail.js';
-import { createSound } from './sound.js';
+import { createSound, createLevels, soundKind, EPS, RAMP } from './sound.js';
 import { createCard } from './card.js';
 import { onPicture, stats } from './pictures.js';
 import { tx } from './text.js';
@@ -41,30 +41,38 @@ const api = { D, S, get, pick, main: id => { const n = { main: S.main, hidden: S
 // Making a pane main disables or hides the very button that did it, so focus moves to the new main pane's view menu.
 // was: where focus was before, because the browser drops it as soon as its pane is gone (phone).
 function refocus(id, was) { const a = document.activeElement; if (a && a !== document.body && a.offsetWidth && !a.disabled && a.tabIndex >= 0) return; if (was?.closest?.('#panes')) $(`#pane-${id} .pview`).focus(); }
-const rail = createRail($('#rail'), { D, pick, setT: T => { pause(); const was = S.T; set({ T }); if (S.T !== was) dragged(); }, play: () => playing ? pause() : play(), sound: () => { sound.set(!sound.on); soundChrome(); }, setSpeed: v => { speed = v; rail.chrome(playing, speed); }, step });
+// Time moved by hand (the rail, or the tree's time line): it pauses Play, and moving it on counts as a drag for the sound.
+function byHand(T) { pause(); const was = S.T; set({ T }); if (S.T !== was) dragged(); }
+const rail = createRail($('#rail'), { D, pick, setT: byHand, play: () => playing ? pause() : play(), sound: () => { sound.set(!sound.on); soundChrome(); }, setSpeed: v => { speed = v; rail.chrome(playing, speed); }, step });
 const card = createCard($('#card'), D, api);
 const panes = PANES.map(def => createPane(def, $('#panes'), api));
 
-function set(patch) { Object.assign(S, patch); if ('T' in patch) S.T = clampT(S.T); if ('main' in patch || 'hidden' in patch || 'views' in patch) chrome(); save(); mark(); }
+function set(patch) { Object.assign(S, patch); if ('T' in patch) S.T = clampT(S.T); if ('main' in patch || 'hidden' in patch || 'views' in patch) { chrome(); if (!kind()) hush(); } save(); mark(); }
 
-// ---------- sound: only while time moves (Play, or the rail being moved); see sound.js ----------
-const sound = createSound(D, undefined, () => soundChrome());
-const kind = () => S.main === 'brain' && S.views.brain === 'symphony' ? 'symphony' : 'flute';
+// ---------- sound: only while time moves (Play, or a drag), only in Harmony and Symphony of mind; see sound.js ----------
+// One level per species drives both its string in Harmony and its note.
+const levels = createLevels(D);
+const sound = createSound(D, undefined, () => soundChrome(), s => levels.get(s.id));
+const kind = () => soundKind(S);
 let lastDrag = -1e9;
 // One jump on the rail is not a drag; two changes close together are.
-function dragged() { const now = performance.now(), near = now - lastDrag < 250; lastDrag = now; if (near) sound.moved(S.T, kind()); }
+function dragged() { const now = performance.now(), near = now - lastDrag < 250; lastDrag = now; if (near && kind()) sound.moved(S.T, kind()); }
 const hush = () => { lastDrag = -1e9; sound.close(); };
 const tab = () => sound.block(document.hidden); document.addEventListener('visibilitychange', tab); addEventListener('pagehide', hush); tab();
 function soundChrome() { rail.sound(sound.available, sound.on); $('#invented').hidden = !sound.on; $('#invented').textContent = tx('invented'); }
 
 // ---------- play ----------
-let playing = false, speed = 1, last = 0;
-function play() { hush(); sound.ready(); if (S.T <= 0) set({ T: 7 }); playing = true; last = 0; rail.chrome(playing, speed); mark(); }
-function pause() { if (playing) { playing = false; hush(); save(); rail.chrome(playing, speed); } }
+// Play loops: at today it rests LOOP seconds, then starts again at 7 million years, until Pause.
+const LOOP = 2;
+let playing = false, speed = 1, last = 0, resting = 0, movedNow = false;
+function play() { hush(); sound.ready(); if (S.T <= 0) set({ T: 7 }); playing = true; last = 0; resting = 0; rail.chrome(playing, speed); mark(); }
+function pause() { resting = 0; if (playing) { playing = false; hush(); save(); rail.chrome(playing, speed); } }
 function step(d) { const i = stepMoment(D, S.T, d); if (i < 0) return; pause(); hush(); set({ pick: null, T: D.moments[i].time }); }
 // One full run takes a minute at 1×. A long gap between frames (a hidden tab) never makes time jump.
-function advance(now) { const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; const p = toPos(S.T) + dt / 60 * speed;
-  if (p >= 1) { pause(); set({ T: 0 }); } else { set({ T: toTime(p) }); if (dt) sound.moved(S.T, kind()); } }
+function advance(now) {
+  if (resting) { last = now; if (now >= resting) { resting = 0; set({ T: 7 }); } return; }
+  const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; const p = toPos(S.T) + dt / 60 * speed;
+  if (p >= 1) { set({ T: 0 }); hush(); resting = now + LOOP * 1000; } else { set({ T: toTime(p) }); if (dt) movedNow = true; } }
 
 // ---------- one frame for everything ----------
 // mark() asks for a full frame. A pane that only moves by itself (a turning globe, a vibrating string) redraws alone.
@@ -73,12 +81,15 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)'); calm.addEventListen
 function ask() { if (!asked) asked = requestAnimationFrame(frame); }
 function mark() { full = true; ask(); }
 function frame(now) {
-  cancelAnimationFrame(asked); asked = 0; const t0 = performance.now(); if (playing && now) advance(now);
+  cancelAnimationFrame(asked); asked = 0; const t0 = performance.now(); movedNow = false; if (playing && now) advance(now);
   const all = full || !now; full = false; if (all) frameNo++;
-  const dt = t0 - lastFrame < 200 ? (t0 - lastFrame) / 1000 : 1 / 60; lastFrame = t0;
-  const still = calm.matches, f = { n: frameNo, T: S.T, t: still ? 0 : t0 / 1000, S, D, focus: focusOf(D, S.pick, S.T), playing, still };
+  const gap = (t0 - lastFrame) / 1000, dt = gap < .2 ? gap : 1 / 60; lastFrame = t0;
+  // the levels first, so the strings and the notes of this frame agree; a slow frame in the middle of a ramp does not stretch it
+  levels.update(S.T, levels.moving ? Math.min(RAMP, gap) : dt);
+  if (movedNow && kind()) sound.moved(S.T, kind()); else sound.follow();
+  const still = calm.matches, f = { n: frameNo, T: S.T, t: still ? 0 : t0 / 1000, S, D, focus: focusOf(D, S.pick, S.T), playing, still, levels, byHand };
   const moving = panes.filter(p => p.step(dt, f)); for (const p of panes) if (all || moving.includes(p)) p.draw(f);
-  if (moving.length) ask();
+  if (moving.length || levels.moving) ask();
   if (!all) { lastCost = performance.now() - t0; return; }
   const mi = momentAt(D, S.T);
   const y = label(S.T); if ($('#year').textContent !== y) $('#year').textContent = y;
@@ -124,5 +135,6 @@ new ResizeObserver(mark).observe($('#rail')); panes.forEach(p => new ResizeObser
 document.fonts?.ready.then(mark); onPicture(mark);
 
 // Read-only handle for qa/final-smoke.js; the page itself never uses it.
-window.tabarFinal = { S, D, panes, calm, set, pick, parse: read, get audio() { return sound.handle; }, pictures: stats, flush: () => frame(0), get playing() { return playing; }, get frameNo() { return frameNo; }, get lastCost() { return lastCost; } };
+window.tabarFinal = { S, D, panes, calm, set, pick, parse: read, get audio() { return sound.handle; }, levels: () => levels.all(), EPS,
+  strings: () => ({ ...panes.find(p => p.id === 'tree').own.amp }), get resting() { return resting > 0; }, pictures: stats, flush: () => frame(0), get playing() { return playing; }, get frameNo() { return frameNo; }, get lastCost() { return lastCost; } };
 chrome(); mark();

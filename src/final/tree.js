@@ -1,7 +1,8 @@
 // The tree: 24 species in three views. Woven: a thread per species, as thick as its brain, meetings as rings.
 // Harmony: a string per species that vibrates while it lives. Windows: lit while it lives.
 import { L, num, t } from '../i18n.js';
-import { toPos, LINE } from './time.js';
+import { toPos, toTime, LINE } from './time.js';
+import { EPS } from './sound.js';
 import { aliveAt } from './rules.js';
 import { tx, short } from './text.js';
 import { stand, BODY_CREDIT } from './pictures.js';
@@ -19,6 +20,23 @@ const fade = f => f.S.pick && f.S.pick.type !== 'region' && !f.focus.line ? id =
 const chosen = (f, id) => !!f.S.pick && !f.focus.line && f.focus.species.includes(id);
 const spHit = (pane, x, y, r, s) => pane.hit(x, y, r, { type: 'sp', id: s.id }, short(s.name));
 const state = (s, T) => aliveAt(s, T) ? 'on' : T < s.end ? 'gone' : 'later';
+// A species' level (sound.js): 1 while it lives, ramping to 0 after. Its string vibrates with it, its note sounds with it.
+const levelOf = (f, s) => f.levels ? f.levels.get(s.id) : aliveAt(s, f.T) ? 1 : 0;
+
+// The woven view's time line can be dragged like the rail; a short press still picks (pane.js: a press that moves more than
+// 6 px never picks). own.line is where the line was last drawn and how x maps to time.
+const GRAB = 16;
+function wire(pane) {
+  const own = pane.own, cv = pane.canvas; let hold = null;
+  const x = e => e.clientX - cv.getBoundingClientRect().left;
+  cv.addEventListener('pointerdown', e => { const L = own.line; hold = null;
+    if (e.button || !e.isPrimary || !L || Math.abs(x(e) - L.x) > GRAB) return; hold = { id: e.pointerId, x0: e.clientX, on: false }; });
+  cv.addEventListener('pointermove', e => { const L = own.line; if (e.pointerType === 'mouse' && !hold && L) cv.style.cursor = Math.abs(x(e) - L.x) <= GRAB / 2 ? 'ew-resize' : cv.style.cursor;
+    if (!hold || hold.id !== e.pointerId || !L) return; if (!hold.on && Math.abs(e.clientX - hold.x0) <= 6) return; hold.on = true;
+    L.set(toTime((x(e) - L.pad) / L.span)); });
+  const end = e => { if (hold && hold.id === e.pointerId) hold = null; };
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(k, end);
+}
 
 const VIEW = {
   woven(g, f, pane, own) {
@@ -40,10 +58,12 @@ const VIEW = {
       g.beginPath(); g.ellipse(x, y, f.main ? 9 : 4, Math.abs(Y(a) - Y(b)) / 2 + 4, 0, 0, TAU); g.strokeStyle = sel ? '#e8b04b' : INK; g.lineWidth = sel ? 3 : f.main ? 1.6 : 1; g.stroke(); g.globalAlpha = 1; pane.hit(x, y, 11, { type: 'mix', id: m.id }, meetName(m)); }
     const used = []; for (const [s, x, y0] of names) { let y = y0; while (used.some(q => Math.abs(q[0] - x) < 110 && Math.abs(q[1] - y) < 14)) y -= 14; used.push([x, y]); g.globalAlpha = far(s.id); text(g, short(s.name), x, y, { c: s.color, o: 1, max: f.W }); }
     g.globalAlpha = 1; g.strokeStyle = '#ece6da66'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(f.T), 6); g.lineTo(X(f.T), f.H - 6); g.stroke();
+    if (f.byHand) { own.line = { x: X(f.T), pad, span: f.W - pad * 2, set: f.byHand }; g.fillStyle = '#ece6da99'; g.beginPath(); g.arc(X(f.T), 6, f.main ? 4 : 2.5, 0, TAU); g.fill(); }
   },
   harmony(g, f, pane, own) {
-    const top = f.main ? 22 : 10, foot = f.H - 14, pad = f.main ? 26 : 10, gap = (f.W - pad * 2) / own.byTime.length, far = fade(f);
-    own.byTime.forEach((s, i) => { const x = pad + (i + .5) * gap, st = state(s, f.T), note = f.D.notes[s.id], amp = st === 'on' ? gap * .55 : 0, waves = 2 + (91 - note) % 5, phase = f.still ? 1 : Math.sin(f.t * (3 + (note - 48) * .28)), w = mix(f.main ? 5 : 2.6, f.main ? 2 : 1.2, Math.min(1, (note - 48) / 43));
+    const top = f.main ? 22 : 10, foot = f.H - 14, pad = f.main ? 26 : 10, gap = (f.W - pad * 2) / own.byTime.length, far = fade(f); own.amp = {};
+    own.byTime.forEach((s, i) => { const x = pad + (i + .5) * gap, lv = levelOf(f, s), sounding = lv > EPS, st = sounding && !aliveAt(s, f.T) ? 'on' : state(s, f.T), note = f.D.notes[s.id], amp = sounding ? gap * .55 * lv : 0, waves = 2 + (91 - note) % 5, phase = f.still ? 1 : Math.sin(f.t * (3 + (note - 48) * .28)), w = mix(f.main ? 5 : 2.6, f.main ? 2 : 1.2, Math.min(1, (note - 48) / 43));
+      own.amp[s.id] = amp / (gap * .55); // the string's swing, 0 to 1: the level itself, or 0 when the level is below EPS
       g.beginPath(); for (let j = 0; j <= 60; j++) { const u = j / 60, dx = amp * Math.sin(u * Math.PI * waves) * phase; g.lineTo(x + dx, mix(top, foot, u)); }
       g.globalAlpha = far(s.id); if (st === 'on') { g.strokeStyle = rgba(s.color, .28); g.lineWidth = w * 3; g.stroke(); } g.strokeStyle = st === 'on' ? s.color : st === 'gone' ? rgba(s.color, .3) : RULE; g.lineWidth = st === 'on' ? w : 1.2; g.stroke();
       if (chosen(f, s.id)) { dot(g, x, top - 2, f.main ? 5 : 3, s.color); ring(g, x, top - 2, f.main ? 8 : 5, '#fff', 1.5); } g.globalAlpha = 1;
@@ -70,9 +90,12 @@ export const tree = { id: 'tree', name: { fa: 'درخت', en: 'Tree' },
     { id: 'harmony', name: { fa: 'هم‌نوایی', en: 'Harmony' }, note: { fa: 'هر سیم یک گونه است و تا زنده است می‌لرزد. نت‌ها ساختگی‌اند و معنای زیستی ندارند. با ♪ فقط هنگام حرکت زمان صدا دارد.', en: 'Each string is a species and vibrates while it lives. The notes are invented and mean nothing in biology. With ♪ it sounds only while time moves.' } },
     { id: 'windows', name: { fa: 'پنجره‌ها', en: 'Windows' }, credit: BODY_CREDIT, note: { fa: 'هر پنجره یک گونه است و تا زنده است روشن. در پایان یک پنجره روشن می‌ماند. بازه‌ی زندگی هر گونه تقریبی است. پوست و تناسب تن حدس است؛ مو عمداً نیست.', en: 'Each window is a species, lit while it lives. In the end one window stays lit. The span of each species is approximate. Skin and proportions are guesses; hair is left out on purpose.' } }],
   setup(D) { const row = rows(D), v = Object.values(row); return { row, min: Math.min(...v), max: Math.max(...v), width: id => D.sp(id).brain_cc / 1350, byTime: [...D.species].sort((a, b) => b.start - a.start) }; },
-  // Strings move while time moves, and in the main pane also while it stands still.
-  step: (dt, f) => f.view === 'harmony' && !f.still && (f.main || f.playing) && f.D.species.some(s => aliveAt(s, f.T)),
+  // Strings move while time moves, and in the main pane also while it stands still; only strings above EPS move, and while
+  // a level ramps the strings follow it frame by frame.
+  step: (dt, f) => f.view === 'harmony' && (f.levels?.moving || !f.still && (f.main || f.playing) && f.D.species.some(s => levelOf(f, s) > EPS)),
   draw(g, f, pane) {
+    if (!pane.own.wired) { pane.own.wired = true; wire(pane); }
+    if (f.view !== 'woven') pane.own.line = null;
     VIEW[f.view](g, f, pane, pane.own);
     if (f.main && !f.D.species.some(s => aliveAt(s, f.T))) text(g, tx('gap'), f.W / 2, f.H / 2, { c: INK, z: 15, o: 1, max: f.W });
   },

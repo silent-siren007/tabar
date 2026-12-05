@@ -165,7 +165,7 @@
           const peak = async ms => { let m = 0; for (const end = performance.now() + ms; performance.now() < end;) { m = Math.max(m, Q.audio?.level() ?? NaN); await wait(15); } return m; };
           const loud = async (ms = 5000) => { for (const end = performance.now() + ms; performance.now() < end;) { if (Q.audio.level() > .003) return true; await wait(15); } return false; };
           const hush = async (n, act) => { const on = await loud(), h = Q.audio; await act(); if (h.open) failed.push(`${lang} ${n}: not closed at once`); else passed++; await wait(450); const l = await peak(120), later = await peak(350); if (h.state !== 'suspended') passed++; else failed.push(`${lang} ${n}: level not measured, audio asleep`); await wait(1300); ok(`${lang} ${n}: heard, then silent within 0.5 s and after, queue empty`, on && l < 1e-4 && later < 1e-4 && Q.audio.queued === 0, { on, l, later, queued: Q.audio.queued }); };
-          const start = async (o = {}) => { if (Q.playing) $('#play').click(); Q.set({ T: 1.85, pick: null, main: 'globe', views: {}, ...o }); await settle(); $('#play').click(); }, stop = () => { if (Q.playing) $('#play').click(); };
+          const start = async (o = {}) => { if (Q.playing) $('#play').click(); Q.set({ T: 1.85, pick: null, main: 'tree', views: { tree: 'harmony' }, ...o }); /* V2: sound only in Harmony and Symphony */ await settle(); $('#play').click(); }, stop = () => { if (Q.playing) $('#play').click(); };
           Q.set({ T: 1.85, pick: null, main: 'globe', views: {} }); $('#play').click(); await wait(500); ok(`${lang} Play without ♪ makes no sound`, !Q.audio); stop();
           snd.click(); for (let i = 0; i < 40 && Q.audio?.state !== 'running'; i++) await wait(50);
           ok(`${lang} ♪ on, audio running`, Q.audio?.state === 'running' && snd.getAttribute('aria-pressed') === 'true', Q.audio?.state);
@@ -174,12 +174,12 @@
           ok(`${lang} Q12 ♪ alone is silent`, await peak(1200) < 1e-4);
           await start(); await hush('Q11 pause', stop);
           await wait(800); ok(`${lang} the audio sleeps while silent`, Q.audio.state === 'suspended', Q.audio.state);
-          { await start(); await loud(); const A = window.AudioContext || window.webkitAudioContext, proto = Object.getPrototypeOf(A.prototype), own0 = Object.getOwnPropertyDescriptor(proto, 'createGain'); let quiet = console.error, said = 0; console.error = () => { said++; }; const t = Q.S.T; proto.createGain = () => { throw new Error('test'); }; await wait(4000); Object.defineProperty(proto, 'createGain', own0); console.error = quiet;
+          { await start(); await loud(); const A = window.AudioContext || window.webkitAudioContext, proto = Object.getPrototypeOf(A.prototype), own0 = Object.getOwnPropertyDescriptor(proto, 'createGain'); let quiet = console.error, said = 0; console.error = () => { said++; }; const t = Q.S.T, P = AudioParam.prototype, own1 = Object.getOwnPropertyDescriptor(P, 'cancelScheduledValues'); proto.createGain = () => { throw new Error('test'); }; P.cancelScheduledValues = () => { throw new Error('test'); }; /* V2: held notes make no new nodes per frame */ await wait(4000); Object.defineProperty(proto, 'createGain', own0); Object.defineProperty(P, 'cancelScheduledValues', own1); console.error = quiet;
             ok(`${lang} a sound that breaks leaves Play running, says so once and turns ♪ off`, Q.playing && Q.S.T < t - .05 && said === 1 && !Q.audio && snd.getAttribute('aria-pressed') === 'false', [Q.playing, said, !!Q.audio]); stop(); if (!Q.audio) snd.click(); for (let i = 0; i < 40 && Q.audio?.state !== 'running'; i++) await wait(50); }
           await start(); await hush('Q12 Next', () => $('#next').click());
           await start(); await hush('Q12 Back', () => $('#prev').click());
           await start(); await hush('Q12 a pick', () => Q.pick({ type: 'site', id: 'hadar' }));
-          await start({ T: .0006 }); await hush('Q12 end of time', async () => { for (let i = 0; i < 400 && Q.playing; i++) await wait(20); });
+          await start({ T: .0006 }); await hush('Q12 end of time', async () => { for (let i = 0; i < 400 && Q.S.T > 0; i++) await wait(20); setTimeout(stop, 1500); }); /* V2: Play rests 2 s at today, then loops; paused before that */
           let v = 480; const move = async ms => { for (const end = performance.now() + ms; performance.now() < end; v = v > 600 ? 480 : v + 1) { drag(v); await wait(30); } };
           stop(); Q.set({ T: 1.85, pick: null }); await settle(); let heard = false; const w0 = move(1500).then(() => { heard = true; }); ok(`${lang} Q12 dragging is heard`, await loud(1500)); await w0; await wait(450); ok(`${lang} Q12 hold still after a drag: silent`, heard && await peak(2500) < 1e-4 && Q.audio.queued === 0, Q.audio.queued);
           { const m = move(800); await m; const on = Q.audio.open; Q.pick({ type: 'sp', id: 'erectus' }); ok(`${lang} Q12 drag, then a pick: closed at once`, on && !Q.audio.open); await wait(450); ok(`${lang} Q12 drag, then a pick: silent`, await peak(1500) < 1e-4); Q.pick(null); }
@@ -191,10 +191,53 @@
           { const on = await loud(), end = performance.now() + 700; while (performance.now() < end); ok(`${lang} Q12 a stuck page falls silent`, on && Q.audio.level() < 1e-4, Q.audio.level()); }
           await start({ main: 'brain', views: { brain: 'symphony' }, T: .05 }); ok(`${lang} symphony plays in its own view`, await loud() && Q.audio.kind === 'symphony', Q.audio.kind); await hush('Q11 symphony pause', stop);
           await start({ main: 'brain', views: { brain: 'symphony' }, T: 3.9 }); ok(`${lang} no sign of the mind yet: the symphony is silent`, await peak(1500) < 1e-4 && Q.playing, Q.S.T); stop();
-          await start({ main: 'tree', views: { tree: 'harmony', brain: 'symphony' } }); ok(`${lang} harmony uses the flute`, await loud() && Q.audio.kind === 'flute', Q.audio.kind);
+          await start({ main: 'tree', views: { tree: 'harmony', brain: 'symphony' } }); ok(`${lang} harmony uses the held notes`, await loud() && Q.audio.kind === 'held', Q.audio.kind);
           Q.set({ main: 'brain', views: { brain: 'symphony' }, T: .05 }); await wait(300); ok(`${lang} the instrument follows the main view`, Q.audio.kind === 'symphony', Q.audio.kind); stop();
           await start(); await hush('♪ off', async () => { const a = Q.audio; snd.click(); ok(`${lang} ♪ off`, snd.getAttribute('aria-pressed') === 'false'); await wait(500); ok(`${lang} ♪ off level`, a.level() < 1e-4); snd.click(); stop(); });
           if (Q.audio) snd.click(); await wait(300); ok(`${lang} ♪ off again`, !Q.audio && !shown($('#invented'))); reset(); } }
+      // ---- V2 (S4, branch v2/sound): held notes, other views silent, the loop, the tree's time line. Time-based checks need a visible window.
+      { const snd = $('#snd'), Tr = pane('tree'), E = Q.EPS, halt = () => { if (Q.playing) $('#play').click(); }, lvl = () => Q.audio?.level() ?? 0;
+        const peakV = async ms => { let m = 0; for (const end = performance.now() + ms; performance.now() < end;) { m = Math.max(m, lvl()); await wait(15); } return m; };
+        if (snd && !Q.audio) { snd.click(); for (let i = 0; i < 40 && Q.audio?.state !== 'running'; i++) await wait(50); }
+        ok(`${lang} V2 ♪ on for the V2 checks`, Q.audio?.state === 'running', Q.audio?.state);
+        // V2-Q6: in Harmony every string swings exactly while its level is above ε (150 ms allowed around each change); a species that ends is below ε within 0.3 s
+        halt(); Q.set({ T: 2.2, pick: null, main: 'tree', hidden: [], views: { tree: 'harmony' } }); await settle(); $('#speed [data-s="4"]').click(); $('#play').click();
+        const log = []; for (const end = performance.now() + 6000; performance.now() < end;) { await raf(); log.push({ t: performance.now(), T: Q.S.T, lv: Q.levels(), amp: Q.strings(), loud: lvl(), kind: Q.audio?.kind }); }
+        halt(); $('#speed [data-s="1"]').click();
+        let bad = [], ends = 0, slow = [];
+        for (const s of Q.D.species) { const on = (r, k) => r[k][s.id] > E, flips = log.filter((r, i) => i && on(r, 'lv') !== on(log[i - 1], 'lv')).map(r => r.t);
+          for (const r of log) if (on(r, 'amp') !== on(r, 'lv') && !flips.some(c => Math.abs(c - r.t) <= 150)) bad.push(s.id);
+          for (let i = 1; i < log.length; i++) if (log[i - 1].T >= s.end && log[i].T < s.end) { ends++; const q = log.slice(i).find(r => r.lv[s.id] < E); if (!q || q.t - log[i].t > 300) slow.push([s.id, q ? Math.round(q.t - log[i].t) : null]); } }
+        ok(`${lang} V2-Q6 string swings ⇔ level > ε`, log.length > 60 && !bad.length, [log.length, [...new Set(bad)]]);
+        ok(`${lang} V2-Q6 species ends: level < ε within 0.3 s`, ends >= 3 && !slow.length, [ends, slow]);
+        ok(`${lang} V2-Q6 Harmony is heard with held notes`, log.some(r => r.loud > .003) && log.every(r => !r.kind || r.kind === 'held'), log.map(r => r.kind).filter(Boolean)[0]);
+        // V2-Q7: every other view, and Harmony or Symphony only as side panes, is silent with ♪ on
+        for (const [main, views] of [['globe', {}], ['globe', { tree: 'harmony', brain: 'symphony' }], ...Q.panes.flatMap(p => p.def.views.map(v => [p.id, { [p.id]: v.id }])).filter(([m, v]) => !(m === 'tree' && v.tree === 'harmony') && !(m === 'brain' && v.brain === 'symphony'))]) {
+          halt(); await wait(400); Q.set({ T: .05, pick: null, main, views }); await settle(); $('#play').click(); /* after the fade of the last run */ const pk = await peakV(700), open = Q.audio?.open; halt();
+          ok(`${lang} V2-Q7 ${main} ${JSON.stringify(views)}: silent with ♪ on`, Q.audio && pk < 1e-4 && !open, [pk, open]); }
+        // V2-Q8: Play reaching today rests 2 s, starts again at 7 million years and goes on until Pause
+        halt(); Q.set({ T: .0005, pick: null, main: 'tree', views: { tree: 'harmony' } }); await settle(); $('#speed [data-s="4"]').click(); $('#play').click();
+        for (let i = 0; i < 400 && Q.S.T > 0; i++) await wait(10); const t0 = performance.now(), atZero = Q.S.T === 0 && Q.playing; await wait(300); const quiet = !Q.audio.open && Q.S.T === 0;
+        for (let i = 0; i < 400 && Q.S.T === 0; i++) await wait(10); const rest = performance.now() - t0, T1 = Q.S.T;
+        ok(`${lang} V2-Q8 rests 2 s at today, silent`, atZero && quiet && rest > 1850 && rest < 2400, [atZero, quiet, Math.round(rest)]);
+        ok(`${lang} V2-Q8 starts again at 7 M and plays on`, T1 > 6.5 && Q.playing, T1); await wait(400); ok(`${lang} V2-Q8 time moves after the restart`, Q.playing && Q.S.T < T1, Q.S.T);
+        $('#play').click(); const Tp = Q.S.T; await wait(400); ok(`${lang} V2-Q8 Pause stops it`, !Q.playing && Q.S.T === Tp && !Q.resting); $('#speed [data-s="1"]').click();
+        // V2-Q9: drag the tree's time line from 7 M to 1 M: rail, year and all panes at 1 M ± 2 %; a short press still picks
+        Q.set({ T: 1, pick: null, main: 'tree', hidden: [], views: { tree: 'woven' } }); await settle(); const year1 = [$('#year').textContent]; Q.set({ T: 1 - 1e-12 }); await settle(); year1.push($('#year').textContent); /* both sides of 1 M */ Q.set({ T: 7 }); await settle();
+        const L = Tr.own.line, r = Tr.canvas.getBoundingClientRect(), ptr = (type, x) => Tr.canvas.dispatchEvent(new PointerEvent(type, { clientX: r.left + x, clientY: r.top + Tr.canvas.clientHeight / 2, bubbles: true, pointerId: 7, pointerType: 'mouse', button: 0, isPrimary: true }));
+        const toX = T => L.pad + (1 - Math.cbrt(T / 7)) * L.span;
+        if (!L) failed.push(`${lang} V2-Q9 no time line in the woven view`); else {
+          ptr('pointerdown', L.x); for (let i = 1; i <= 30; i++) { ptr('pointermove', L.x + (toX(1) - L.x) * i / 30); await wait(16); } ptr('pointerup', toX(1)); await settle();
+          const railT = 7 * (1 - $('#time').value / 1000) ** 3;
+          ok(`${lang} V2-Q9 drag the tree line to 1 M: time, rail, year, all panes`, Math.abs(Q.S.T - 1) <= .02 && Math.abs(railT - 1) <= .02 && year1.includes($('#year').textContent) && Q.panes.filter(p => shown(p.el)).every(p => Math.abs(p.drawnT - 1) <= .02), [Q.S.T, railT, $('#year').textContent, year1, Q.panes.map(p => p.drawnT)]);
+          ok(`${lang} V2-Q9 a drag does not pick`, !Q.S.pick, Q.S.pick);
+          const h = Tr.hits.find(x => x.pick.type === 'sp' && Math.abs(x.x - Tr.own.line.x) > 40 && Tr.nearest(x.x, x.y)?.pick.id === x.pick.id); if (h) { clickHit(Tr, h); await settle(); } ok(`${lang} V2-Q9 a short press still picks`, !!h && Q.S.pick?.id === h.pick.id, Q.S.pick);
+          // dragging the tree's line moves time for the sound too: heard in the symphony, with the tree beside it
+          Q.set({ T: .3, pick: null, main: 'brain', views: { brain: 'symphony', tree: 'woven' } }); await settle(); if (shown(Tr.el)) { const r2 = Tr.canvas.getBoundingClientRect(), L2 = Tr.own.line; let heard = 0;
+          const p2 = (type, x) => Tr.canvas.dispatchEvent(new PointerEvent(type, { clientX: r2.left + x, clientY: r2.top + 10, bubbles: true, pointerId: 8, pointerType: 'mouse', button: 0, isPrimary: true }));
+          if (L2) { p2('pointerdown', L2.x); for (let i = 1; i <= 60; i++) { p2('pointermove', L2.x + i * 1.5); await wait(25); heard = Math.max(heard, lvl()); } p2('pointerup', L2.x + 90); }
+          ok(`${lang} V2-Q9 dragging the tree line is heard in the symphony`, !!L2 && heard > .003 && Q.S.T < .3, [heard, Q.S.T]); await wait(500); ok(`${lang} V2-Q9 still after the drag: silent`, await peakV(800) < 1e-4); } }
+        halt(); if (Q.audio) snd.click(); await wait(300); reset(); await settle(); }
       // ---- S8. Q13: the phone. Every control inside the screen and at least 24 px, in every view; two fingers zoom the globe.
       const finger = (p, type, id, x, y) => { const r = p.canvas.getBoundingClientRect(); p.canvas.dispatchEvent(new PointerEvent(type, { clientX: r.left + x, clientY: r.top + y, bubbles: true, pointerId: id, pointerType: 'touch', button: 0, isPrimary: id === 11 })); };
       if (phone) for (const def of Q.panes) for (const v of def.def.views) { Q.set({ T: .05, pick: null, main: def.id, views: { [def.id]: v.id } }); await settle();
@@ -234,7 +277,7 @@
       $('#play').click(); await wait(700); ok(`${lang} play moves time`, Q.playing && Q.S.T < 7, Q.S.T);
       Q.pick({ type: 'site', id: 'hadar' }); ok(`${lang} a pick that moves time pauses`, !Q.playing);
       Q.pick(null); $('#play').click(); await wait(100); Q.pick({ type: 'region', id: 'broca' }); ok(`${lang} a region pick does not pause`, Q.playing); drag(500); ok(`${lang} the rail pauses`, !Q.playing);
-      Q.pick(null); Q.set({ T: .0005 }); $('#speed [data-s="4"]').click(); $('#play').click(); for (let i = 0; i < 40 && Q.playing; i++) await wait(100); ok(`${lang} play ends at today`, !Q.playing && Q.S.T === 0, Q.S.T); $('#speed [data-s="1"]').click();
+      Q.pick(null); Q.set({ T: .0005 }); $('#speed [data-s="4"]').click(); $('#play').click(); for (let i = 0; i < 40 && Q.S.T > 0; i++) await wait(100); ok(`${lang} play reaches today and rests there (V2-Q8)`, Q.playing && Q.S.T === 0 && Q.resting, [Q.playing, Q.S.T]); if (Q.playing) $('#play').click(); $('#speed [data-s="1"]').click();
       // real frames while time plays, all visible panes live (needs a visible window)
       if (document.hidden) failed.push('window hidden: frame time not measured'); else { Q.set({ T: 1, pick: null, main: 'globe' }); $('#play').click(); const gap = []; let a = performance.now(); for (const end = a + 2500; a < end;) { await new Promise(r => requestAnimationFrame(r)); const b = performance.now(); gap.push(b - a); a = b; } if (Q.playing) $('#play').click();
         gap.sort((x, y) => x - y); Q.frameP95 = gap[Math.floor(gap.length * .95)]; ok(`${lang} Q5 p95 frame under 33 ms while playing`, Q.frameP95 < 33, Q.frameP95); }
