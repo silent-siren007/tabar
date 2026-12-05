@@ -13,6 +13,13 @@ export function pic(path) {
   o.im.decode().then(() => { o.ok = true; }, e => { failed.push(path); console.error(`picture ${path}:`, e.message); }).finally(() => { pending--; ready(); });
   return o;
 }
+// V2: a JSON asset asked for the first time a pane draws with it, so nothing of a closed pane loads; null until it is here.
+const jsons = new Map();
+export function json(f) {
+  let o = jsons.get(f); if (o) return o.v; o = { v: null }; jsons.set(f, o); pending++;
+  asset(f).then(v => { o.v = v; }, e => { failed.push(f); console.error(`asset ${f}:`, e.message); }).finally(() => { pending--; ready(); });
+  return null;
+}
 const had = path => { const o = cache.get(path); return o && o.ok ? o : null; };
 
 export const smooth = x => (x = clamp(x), x * x * (3 - 2 * x));

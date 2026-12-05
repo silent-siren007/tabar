@@ -5,7 +5,7 @@ import { toPos } from './time.js';
 import { aliveAt } from './rules.js';
 import { tx, short } from './text.js';
 import { INK, clamp, mix, dot, ring, glow, text } from './draw.js';
-import { asset, angles, lineSet, ahead, turned, blend, sharp, deg, STEPS, BODY_CREDIT } from './pictures.js';
+import { json, angles, lineSet, ahead, turned, blend, sharp, deg, STEPS, BODY_CREDIT } from './pictures.js';
 
 const RAD = Math.PI / 180;
 const spHit = (pane, x, y, r, s) => pane.hit(x, y, r, { type: 'sp', id: s.id }, short(s.name));
@@ -75,21 +75,21 @@ const VIEW = {
   }
 };
 
-const GUESS = { fa: 'قد از تبار است؛ ≈ یعنی برآورد، و جایی که قد نامعلوم است اندازه‌ی تن هم حدس است. بقیه بازسازی شماتیک است: رنگ پوست، چشم، بینی، لب، گوش و عضله از فسیل به دست نمی‌آید؛ مو عمداً نیست. میان گونه‌ها درون‌یابی شده و گذار واقعی را نشان نمی‌دهد. همه با یک الگوی مرد جوان ساخته شده‌اند تا مقایسه‌پذیر باشند. مدل پایه: MakeHuman (CC0)؛ رندر: Blender.',
-  en: 'Heights come from Tabar; ≈ means an estimate, and where the height is unknown the size is a guess too. The rest is a schematic reconstruction: skin colour, eyes, nose, lips, ears and muscle do not fossilise; hair is left out on purpose. Between species the body is blended and shows no real transition. All are built on one young male template so that they can be compared. Base model: MakeHuman (CC0); rendered with Blender.' };
+const GUESS = { fa: 'قد از تبار است؛ ≈ یعنی برآورد، و جایی که قد نامعلوم است اندازه‌ی تن هم حدس است. پیکره عمداً شماتیک است، از گِل مات: رنگ پوست، چهره و مو از فسیل به دست نمی‌آید، پس نیستند؛ ته‌رنگ کم‌رنگ فقط گونه‌ها را از هم جدا می‌کند. تناسب‌ها از عددهای هر گونه است؛ میان گونه‌ها درون‌یابی شده و گذار واقعی را نشان نمی‌دهد. همه با یک الگوی مرد جوان ساخته شده‌اند تا مقایسه‌پذیر باشند. مدل پایه: MakeHuman (CC0)؛ رندر: Blender.',
+  en: 'Heights come from Tabar; ≈ means an estimate, and where the height is unknown the size is a guess too. The figure is schematic on purpose, in matte clay: skin colour, face and hair do not fossilise, so they are left out; the faint tint only tells species apart. Proportions come from each species’ numbers; between species the body is blended and shows no real transition. All are built on one young male template so that they can be compared. Base model: MakeHuman (CC0); rendered with Blender.' };
 const note = (fa, en) => ({ fa: `${fa} ${GUESS.fa}`, en: `${en} ${GUESS.en}` });
 export const body = { id: 'body', name: { fa: 'تن', en: 'Body' },
   views: [
     { id: 'one', name: { fa: 'تن', en: 'Body' }, credit: BODY_CREDIT, note: note('نشانه‌های ذهن از همان اندامی می‌رویند که ممکنشان کرده: دست، دهان، سینه، سر. دورتر یعنی تازه‌تر؛ توخالی یعنی محل بحث؛ رنگ از سازنده است (سفید: نامعلوم). این پیوند تصویری است، نه علت.', 'What the mind made grows from the organ that made it possible: hand, mouth, chest, head. Farther out is younger; hollow means debated; the colour is the maker’s (white: unknown). The link is a picture, not a cause.') },
     { id: 'together', name: { fa: 'هم‌زمان‌ها', en: 'Contemporaries' }, credit: BODY_CREDIT, note: note('خط ما در میان و همه‌ی گونه‌های دیگرِ همان لحظه کنارش، هم‌مقیاس؛ ردیف‌های دورتر کمی کوچک‌تر کشیده شده‌اند.', 'Our line in the middle with every other species of that moment beside it, on one scale; the outer rows are drawn slightly smaller.') },
-    { id: 'face', name: { fa: 'چهره', en: 'Face' }, credit: BODY_CREDIT, note: note('همان سر از نزدیک، از روبه‌رو تا نیم‌رخ؛ پشت سر ساخته نشده.', 'The same head up close, from the front to the side; the back of the head is not made.') }],
+    { id: 'face', name: { fa: 'سر', en: 'Head' }, credit: BODY_CREDIT, note: note('مطالعه‌ی سر، بی‌چهره: همان پیکره از نزدیک، از روبه‌رو تا نیم‌رخ. چهره عمداً ساخته نشده؛ آنچه می‌ماند شکل جمجمه، پیشانی و آرواره است. پشت سر ساخته نشده.', 'A faceless head study: the same figure up close, from the front to the side. The face is left out on purpose; what remains is the shape of the skull, brow and jaw. The back of the head is not made.') }],
   setup: () => ({ a: 30, joints: null, last: null }),
-  async load(own) { own.joints = await asset('body/joints.json'); },
   opts: () => [{ id: 'left', mark: '↺', name: tx('turnL') }, { id: 'right', mark: '↻', name: tx('turnR') }],
   isOn: () => false,
   opt(own, id) { own.a = deg(own.a + (id === 'left' ? -30 : 30)); },
   drag(dx, dy, pane) { pane.own.a = deg(pane.own.a + dx * .45); },
   draw(g, f, pane) {
+    pane.own.joints = json('body/joints.json'); // asked for only once Body is drawn (V2-Q10)
     const p = toPos(f.T), sub = angles(pane.own.a); f.lineNow = f.D.lineAt(f.T); pane.own.last = { species: VIEW[f.view](g, f, pane, p, sub) };
     if (f.view !== 'face' && (f.focus.line || f.view === 'together')) ahead('body/line', p, sub);
   },
