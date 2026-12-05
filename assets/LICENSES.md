@@ -5,6 +5,7 @@ The pictures here are outside the MIT licence of the code (`LICENSE`) and outsid
 | Folder | What | Licence |
 |---|---|---|
 | `body/` | Renders of the faceless clay figure (bodies and head studies), and `joints.json` (where organs are in them) | CC0 1.0 |
+| `anatomy/` | The layered body: skin, muscle, bone and eye geometry, rig and `meta.json` (part names and rig joints) | CC BY 4.0 |
 | `brain/` | Renders of a modern brain, a smoothed brain and region masks | CC BY 4.0 |
 | `tools/` | Illustrations of eight tools, modelled from scratch for Tabar | CC BY-NC 4.0, like the content |
 | `moments/` | Fourteen moment objects, modelled from scratch and rendered by the author of Tabar | CC BY-NC 4.0, like the content |
@@ -22,3 +23,11 @@ Changes made for Tabar: only the brain was kept; parts were grouped into regions
 ## moments/
 
 One object for each of the fourteen moments (footprints, stones, fire, a raft, a pillar and so on), modelled from scratch in Blender in the same clay style and rendered by the author of Tabar (scripts: `body3d/moments.py` in the project archive). Illustrations, not scans or replicas of finds. CC BY-NC 4.0 like the content: https://creativecommons.org/licenses/by-nc/4.0/
+
+## anatomy/
+
+BodyParts3D, © The Database Center for Life Science, licensed under CC BY 4.0: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html (text: https://creativecommons.org/licenses/by/4.0/). Publication: Mitsuhashi et al. (2009), https://doi.org/10.1093/nar/gkn613. Source geometry: `isa_BP3D_4.0_obj_99.zip`, BodyParts3D 4.0 (adult male reference anatomy).
+
+Changes made for Tabar: only skin, muscle, bone and eyes were kept; units and axes converted; meshes simplified (meshoptimizer, 0.2% error per structure) and welded; normals quantised; the groin of the skin smoothed; a walking rig, skinning weights and ambient occlusion were computed; everything was packed into gzip binary chunks (`*.bin`). On screen it is reshaped with the numbers of each species, posed walking and given new colours, light and surfaces. The licensor does not endorse this use.
+
+Drawn with three.js r128 (MIT licence, © 2010-2021 three.js authors: https://github.com/mrdoob/three.js/blob/r128/LICENSE), loaded on demand from cdnjs with a fixed integrity hash; it is not stored in this repository.

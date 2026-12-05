@@ -20,6 +20,10 @@ export function json(f) {
   asset(f).then(v => { o.v = v; }, e => { failed.push(f); console.error(`asset ${f}:`, e.message); }).finally(() => { pending--; ready(); });
   return null;
 }
+// V2 body: any other asset that takes a while (the 3D body). Counted as pending, reported once if it fails, page redrawn when done.
+export function track(promise, name) {
+  pending++; return promise.then(v => v, e => { failed.push(name); console.error(`asset ${name}:`, e.message); throw e; }).finally(() => { pending--; ready(); });
+}
 const had = path => { const o = cache.get(path); return o && o.ok ? o : null; };
 
 export const smooth = x => (x = clamp(x), x * x * (3 - 2 * x));

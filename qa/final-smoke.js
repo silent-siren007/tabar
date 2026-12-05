@@ -189,21 +189,17 @@
       const fetched = part => performance.getEntriesByType('resource').some(r => r.name.includes(part));
       const credit = (p, ...w) => { const d = p.el.querySelector('.pnote'); if (d) d.open = true; const a = p.el.querySelector('.pnote a.credit'); if (d) setTimeout(() => { d.open = false; }); ok(`${lang} ${p.id} ${Q.S.views[p.id] || ''} credit on screen`, !!a && shown(a) && w.every(x => a.textContent.includes(x)) && a.href.startsWith('https://'), a && a.textContent); };
       ok(`${lang} pictures are known to the test handle`, !!Q.pictures); const Bo = pane('body');
-      reset(); Q.set({ T: .05, main: 'body' }); await pics(); ok(`${lang} body joints loaded`, Bo.own.joints?.line?.length === 25); ok(`${lang} body pictures come from assets`, fetched('assets/body/line/'));
-      const bodyLooks = new Set(); for (const v of ['one', 'together', 'face']) { Q.set({ T: .05, views: { body: v } }); await pics(); bodyLooks.add(inkOf(Bo)); noteSeen(Bo, `body ${v}`); credit(Bo, 'MakeHuman', 'CC0'); ok(`${lang} body ${v} inside its pane`, inside(Bo));
-        const a = inkOf(Bo), btn = Bo.el.querySelector('[data-opt="left"]'); ok(`${lang} body ${v} turn button`, !!btn && shown(btn)); btn?.click(); await pics(); ok(`${lang} body ${v} turns`, inkOf(Bo) !== a); Bo.el.querySelector('[data-opt="right"]')?.click(); await pics();
-        Q.pick({ type: 'sp', id: 'neanderthals' }); await pics(); ok(`${lang} body ${v} shows the pick`, inkOf(Bo) !== a && Bo.own.last?.species.includes('neanderthals'), Bo.own.last); Q.pick(null); }
-      ok(`${lang} three body views differ`, bodyLooks.size === 3); ok(`${lang} a species off our line has its own face`, fetched('assets/body/face/neanderthals-'));
+      // (r2/anatomy: the clay renders, their three views, turn buttons and contemporaries gave way to the walking anatomy model; its own checks are V2-B1..B4 below)
+      reset(); Q.set({ T: .05, main: 'body' }); await pics(); ok(`${lang} body model loaded`, !!Bo.own.last?.ready); ok(`${lang} body model comes from assets`, fetched('assets/anatomy/'));
+      noteSeen(Bo, 'body'); credit(Bo, 'BodyParts3D', 'CC BY 4.0'); ok(`${lang} body inside its pane`, inside(Bo));
+      Q.pick({ type: 'sp', id: 'neanderthals' }); await pics(); ok(`${lang} body shows the pick`, Bo.own.last?.species.includes('neanderthals'), Bo.own.last); Q.pick(null);
       Q.set({ T: 0, views: {} }); await pics(); ok(`${lang} body: all 29 outputs at today`, idsOf(Bo, 'out') === Q.D.outputs.length && idsOf(Bo, 'out', true) >= 20, [idsOf(Bo, 'out'), idsOf(Bo, 'out', true)]);
       Q.set({ T: 7 }); await pics(); ok(`${lang} body: nothing grows from it at 7 million`, idsOf(Bo, 'out') === 0);
       Q.set({ T: 0 }); await pics(); { const h = Bo.hits.find(x => x.pick.type === 'out' && Bo.nearest(x.x, x.y).pick.id === x.pick.id); clickHit(Bo, h || { x: 0, y: 0 }); await settle(); ok(`${lang} body: an output is picked by click`, h && Q.S.pick?.id === h.pick.id && Q.S.T === Q.D.out(h.pick.id).time, Q.S.pick); }
-      Q.set({ pick: null, T: 1.85, views: { body: 'together' } }); await pics(); { const al = Q.D.species.filter(s => s.start >= 1.85 && s.end <= 1.85); ok(`${lang} contemporaries: everyone alive is there`, al.every(s => Bo.hits.some(h => h.pick.id === s.id)) && idsOf(Bo, 'sp', true) >= al.length, [al.length, idsOf(Bo, 'sp', true)]); }
-      Q.pick({ type: 'site', id: 'olduvai-gorge' }); Q.set({ views: { body: 'one' } }); await pics(); ok(`${lang} a site with three species shows three bodies`, Bo.own.last?.species.join() === 'habilis,boisei,erectus', Bo.own.last);
       reset(); Q.set({ views: { globe: 'all' } }); await pics(); ok(`${lang} residents have bodies`, fetched('assets/body/species/') && G.own.bodies > 0, G.own.bodies); credit(G, 'MakeHuman');
       Q.set({ main: 'tree', T: .05, views: { tree: 'windows' } }); await pics(); ok(`${lang} windows have bodies`, Tr.own.bodies === Q.D.species.filter(s => s.start >= .05 && s.end <= .05).length, Tr.own.bodies); credit(Tr, 'MakeHuman');
       ok(`${lang} no picture failed`, Q.pictures && !Q.pictures.failed.length, Q.pictures?.failed);
       // review fixes: the mirrored face, honest names, unknown makers, credits beside small pictures
-      { const tones = async a => { Q.set({ main: 'body', views: { body: 'face' }, pick: null, T: 7 * Math.pow(1 - 12.5 / 24, 3) }); Bo.own.a = a; await pics(); const c = Bo.canvas, d = c.getContext('2d').getImageData(0, c.height >> 1, c.width, 1).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d[i] * 65536 + d[i + 1] * 256 + d[i + 2]); return s.size; }; const a = await tones(30), b = await tones(330); Bo.own.a = 30; ok(`${lang} the mirrored face is as rich as the other side`, b > a * .6, [a, b]); }
       Q.set({ views: {}, T: 3.31, pick: { type: 'sp', id: 'kenyanthropus' } }); await pics(); Q.set({ T: 3.3 }); await pics(); ok(`${lang} an output of unknown maker grows from no candidate`, !Bo.hits.some(h => h.pick.id === 'lomekwian-stone-tools'));
       if (!phone) { reset(); await pics(); for (const id of ['body', 'brain']) ok(`${lang} ${id} no credit beside the small picture (it is in the note)`, ![...pane(id).el.querySelectorAll('a.credit')].some(shown)); }
       { const B = pane('brain'); Q.set({ main: 'brain', T: .25, pick: { type: 'sp', id: 'heidelbergensis' } }); await pics(); ok(`${lang} parietal is not lit on another species`, !B.own.last.lit.includes('parietal'), B.own.last); Q.set({ T: 1.85, views: { brain: 'shape' } }); Q.pick({ type: 'site', id: 'olduvai-gorge' }); await pics(); ok(`${lang} size shows all three picked species, no shape`, B.own.last.species?.length === 3 && !B.own.last.shape, B.own.last); }
@@ -359,7 +355,7 @@
       const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:-3000px;top:0;width:1440px;height:900px;border:0'; fr.src = 'final.html?t=7&main=globe&hide=body'; document.body.append(fr);
       await new Promise(r => fr.onload = r); for (let i = 0; i < 100 && !fr.contentWindow.tabarFinal; i++) await wait(50);
       const F = fr.contentWindow, FQ = F.tabarFinal; for (let i = 0; i < 60 && (!FQ?.pictures || FQ.pictures.pending); i++) { await wait(100); FQ?.flush(); } await wait(300);
-      const res = () => F.performance.getEntriesByType('resource'), own = r => /assets\/body\/(line|face)\/|assets\/body\/joints\.json/.test(r.name);
+      const res = () => F.performance.getEntriesByType('resource'), own = r => /assets\/anatomy\/|three\.min\.js/.test(r.name) /* r2/anatomy: the Body pane's own files */;
       const bytes = res().reduce((n, r) => n + (r.encodedBodySize || r.transferSize || 0), F.performance.getEntriesByType('navigation')[0]?.encodedBodySize || 0);
       ok('V2-Q10 cold load with Body closed is at most 3 MB', bytes > 0 && bytes <= 3 * 1024 * 1024, Math.round(bytes / 1024) + ' KB');
       ok('V2-Q10 no Body pictures before Body opens', !res().some(own), res().filter(own).map(r => r.name).slice(0, 3));
@@ -440,6 +436,59 @@
           d?.querySelector('[data-act="close"]')?.click(); await settle(); ok(`${lang} credits close, focus back on the link`, !!d && !d.open && document.activeElement === c, document.activeElement?.id); } }
       reset(); await settle();
     }
+    // ==== V2 R2 anatomy body (branch r2/anatomy; PLAN-v2 "Round 2 corrections", body): V2-B1..B4, side pane ====
+    {
+      const Bo = pane('body'), rafB = () => Promise.race([new Promise(r => requestAnimationFrame(r)), wait(250)]);
+      const ready = async () => { for (let i = 0; i < 400 && (!Bo.own.last?.ready || Q.pictures.pending); i++) { await wait(50); Q.flush(); } await rafB(); Q.flush(); };
+      const { engine, lineParams } = await import(new URL('src/final/anatomy.js', location.href));
+      if (document.documentElement.lang !== 'en') { $('#lang').click(); await settle(); }
+      reset(); Q.set({ T: 0, main: 'body' }); await ready(); const E = engine();
+      ok('V2-B0 the anatomy model is ready', E.ready && !E.failed && !!Bo.own.last?.ready, String(E.failed));
+      const opts = () => [...Bo.el.querySelectorAll('.popts [data-opt]')];
+      // V2-B1: walking only. No stand/walk/run pill or turn buttons; it walks by itself; asked for no motion, it stands still.
+      ok('V2-B1 no stand/walk/run pill', !Bo.el.querySelector('.pill, #gait') && !opts().some(b => /stand|walk|run|left|right/i.test(b.dataset.opt + ' ' + b.getAttribute('aria-label'))), opts().map(b => b.dataset.opt));
+      { const p0 = Bo.own.ph; for (let i = 0; i < 8; i++) { Q.flush(); await wait(16); } ok('V2-B1 it walks by itself', Bo.own.last.walk && Bo.own.ph > p0 + .02, [p0, Bo.own.ph]); }
+      { const MQ = MediaQueryList.prototype, was = Object.getOwnPropertyDescriptor(MQ, 'matches');
+        Object.defineProperty(MQ, 'matches', { configurable: true, get() { return /reduce/.test(this.media) || was.get.call(this); } });
+        try { Q.flush(); await rafB(); const p0 = Bo.own.ph; for (let i = 0; i < 6; i++) { await rafB(); Q.flush(); } ok('V2-B1 reduced motion: it stands still', !Bo.own.last.walk && Bo.own.ph === p0, [Bo.own.last.walk, p0, Bo.own.ph]); }
+        finally { Object.defineProperty(MQ, 'matches', was); } Q.flush(); }
+      // V2-B2: one option only, «Skin», an icon toggle like the globe's; off by default (muscle and bone)
+      { const b = opts(); ok('V2-B2 exactly one option: skin', b.length === 1 && b[0].dataset.opt === 'skin' && b[0].classList.contains('ib') && !!b[0].querySelector('svg'), b.map(x => x.dataset.opt));
+        ok('V2-B2 skin is off by default: muscle and bone', b[0]?.getAttribute('aria-pressed') === 'false' && ['muscle', 'bone'].every(l => Bo.own.last.layers?.includes(l)) && !Bo.own.last.layers?.includes('skin'), Bo.own.last.layers);
+        b[0]?.click(); await ready(); await rafB(); Q.flush();
+        ok('V2-B2 skin on: skin only', opts()[0]?.getAttribute('aria-pressed') === 'true' && Bo.own.last.layers?.includes('skin') && !Bo.own.last.layers?.includes('muscle') && !Bo.own.last.layers?.includes('bone'), Bo.own.last.layers);
+        ok('V2-B2 the name is «Skin»', opts()[0]?.getAttribute('aria-label') === 'Skin', opts()[0]?.getAttribute('aria-label'));
+        opts()[0]?.click(); await rafB(); Q.flush(); ok('V2-B2 skin off again', opts()[0]?.getAttribute('aria-pressed') === 'false' && Bo.own.last.layers?.includes('muscle'), Bo.own.last.layers); }
+      // V2-B3: with skin on, no near-black pixels inside the skin's silhouette in a probe picture that draws every pixel
+      // whose surface faces the camera white and every pixel where the inside of the skin shows black (the torn patches at
+      // groin, arms and knees were the skin's inside). A whole step, three sides, today and 3.2 million years. The same
+      // check must see the patches when the skin is drawn from both sides as before, or it proves nothing.
+      if (E.layers.skin) {
+        const probe = side => { E.setSkinSide(side); let inside = 0, dark = 0;
+          for (const T of [0, 3.2]) for (const yaw of [-.62, .5, 2.8]) for (const ph of [0, .125, .25, .375, .5, .625, .75, .875]) {
+            E.render({ w: 360, h: 640, ratio: 1, p: lineParams(Q.D.sp, T), ph, walk: true, skin: true, yaw, pit: .06, disc: false, eyes: false, probe: true });
+            const { b } = E.pixels(); for (let i = 0; i < b.length; i += 4) if (b[i + 3] === 255) { inside++; if (Math.max(b[i], b[i + 1], b[i + 2]) < 24) dark++; } }
+          return { inside, dark }; };
+        const good = probe(undefined), bad = probe('double'); E.setSkinSide(undefined); Q.flush(); // undefined: the side the page ships
+        ok('V2-B3 the check sees the old torn patches', bad.dark > 50, bad);
+        ok('V2-B3 skin: no near-black pixels inside its silhouette', good.inside > 100000 && good.dark === 0, good);
+      } else ok('V2-B3 skin loaded', false);
+      // V2-B4: five fingers on each hand: five digits in the bones (thumb two phalanges, the others three, no part twice)
+      { const M = E.meta, names = M.parts.map(q => q[0]);
+        for (const side of ['left', 'right']) {
+          const by = {}; for (const [n, layer] of M.parts) { const m = n.match(new RegExp(`^(proximal|middle|distal) phalanx of ${side} (thumb|index finger|middle finger|ring finger|little finger)$`, 'i')); if (m && layer === 'bone') (by[m[2]] = by[m[2]] || []).push(m[1]); }
+          const all = names.filter(n => new RegExp(`phalanx of ${side} (?!.*toe)`, 'i').test(n)), meta = names.filter(n => new RegExp(`^${side} \\w+ metacarpal bone$`, 'i').test(n));
+          ok(`V2-B4 ${side} hand: five digits`, Object.keys(by).length === 5 && by.thumb?.length === 2 && ['index finger', 'middle finger', 'ring finger', 'little finger'].every(d => by[d]?.length === 3), by);
+          ok(`V2-B4 ${side} hand: 14 phalanges and 5 metacarpals, none twice`, all.length === 14 && new Set(all).size === 14 && meta.length === 5 && new Set(meta).size === 5, [all.length, meta.length]); } }
+      // The side pane: the same live model, no options, a lower resolution and a few pictures a second, the one renderer
+      { Q.set({ main: 'globe', hidden: [] }); await ready(); const n0 = E.renders, t0 = performance.now(); for (let i = 0; i < 60; i++) { Q.flush(); await wait(16); } /* 60 drawn frames, whatever the browser's own frame rate */ const fps = (E.renders - n0) / ((performance.now() - t0) / 1000);
+        ok('V2-B5 side pane: the live model, no options', Bo.own.last?.ready && !opts().some(shown) && !!Bo.own.snap, Bo.own.last);
+        ok('V2-B5 side pane: at most one CSS pixel per pixel', Bo.own.snap && Bo.own.snap.width <= Math.ceil(Bo.canvas.clientWidth) + 1, [Bo.own.snap?.width, Bo.canvas.clientWidth]);
+        ok('V2-B5 side pane: a few pictures a second', fps > 2 && fps <= 15, Math.round(fps));
+        ok('V2-B5 one WebGL renderer for the page', engine() === E && $$('canvas').filter(c => c.getContext('2d') === null).length === 0, $$('canvas').length); }
+      reset(); await settle();
+    }
+    // ==== end V2 R2 anatomy body ====
   } catch (e) { errors.push('smoke threw: ' + e.stack); }
   reset(); removeEventListener('error', onErr); removeEventListener('unhandledrejection', onErr); console.error = ce;
   return { ok: !failed.length && !errors.length, passed, failed: failed.slice(0, 80), errors: errors.slice(0, 20), p95: Q.p95, frameP95: Q.frameP95 };
