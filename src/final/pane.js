@@ -1,6 +1,8 @@
 // The pane contract. A pane definition is
 //   { id, name: {fa, en}, views: [{ id, name: {fa, en}, note?: {fa, en}, credit?: {text, href} }], setup?(D) -> own, draw(g, f, pane), items(f, pane) -> [{ label, pick }], drag?(dx, dy, pane), zoom?(factor, pane): the wheel, two fingers and the keys (with drag) all use these two,
-//     load?(own, get): fetch what the pane alone needs, opts?(view) -> [{ id, name, mark?, toggle? }] with isOn(own, id) and opt(own, id, get): buttons under the main pane,
+//     load?(own, get): fetch what the pane alone needs, opts?(view) -> [{ id, name, icon? (svg inner, 24 grid), mark? (a glyph), toggle? }] with isOn(own, id)
+//     and opt(own, id, get): icon buttons under the main pane; a view's note and credit open from its "؟" button,
+//     touch?(pane): a finger or the mouse went down on the canvas, deco?(el, f, pane): fill a layer over the canvas (called before draw),
 //     step?(dt, f, pane) -> true while the pane still moves by itself (f.still: the reader asked for no motion) }
 // draw gets a fitted 2D context g and the frame f = { n, T, t, W, H, S, D, focus, view, main, playing, still }; t is seconds for
 // small motion, always 0 when still. It never keeps state outside pane.own and reports what can be clicked with
@@ -12,9 +14,9 @@ import { tx } from './text.js';
 export function createPane(def, host, api) {
   const el = document.createElement('section'); el.className = 'pane'; el.dataset.pane = def.id; el.id = 'pane-' + def.id;
   el.innerHTML = `<header><button type="button" class="pname" data-act="main"></button><select class="pview"></select><button type="button" class="px" data-act="hide">✕</button></header>
-    <canvas></canvas><div class="popts"></div><div class="klist" role="group"></div>`;
+    <canvas></canvas><div class="pdeco"></div><div class="popts"></div><div class="klist" role="group"></div>`;
   host.append(el);
-  const canvas = el.querySelector('canvas'), ctx = canvas.getContext('2d'), list = el.querySelector('.klist'), sel = el.querySelector('.pview');
+  const canvas = el.querySelector('canvas'), deco = el.querySelector('.pdeco'), ctx = canvas.getContext('2d'), list = el.querySelector('.klist'), sel = el.querySelector('.pview');
   let sig = null, broken = false, stuck = false, press = null, over = null;
   const pane = { id: def.id, def, el, canvas, hits: [], own: def.setup ? def.setup(api.D) : {}, main: false, drawnFrame: -1, drawnT: null, drawnFocus: null, draw, step, chrome, nearest,
     hit(x, y, r, pick, label) { pane.hits.push({ x, y, r, pick, label }); } };
@@ -36,7 +38,7 @@ export function createPane(def, host, api) {
     ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, H); pane.hits = [];
     const frame = frameOf(f);
     ctx.save();
-    try { def.draw(ctx, frame, pane); keys(def.items(frame, pane)); broken = false; }
+    try { if (def.deco) { deco.style.top = canvas.offsetTop + 'px'; deco.style.height = H + 'px'; def.deco(deco, frame, pane); } def.draw(ctx, frame, pane); keys(def.items(frame, pane)); broken = false; }
     catch (e) { if (!broken) { broken = true; console.error(`pane ${def.id}:`, e); } } // reported once; the other panes go on
     ctx.restore(); pane.drawnFrame = f.n; pane.drawnT = f.T; pane.drawnFocus = f.focus;
     if (over) { const h2 = nearest(over.x, over.y); if (!h2 || h2.label !== over.label) { over = null; tip.hide(); } }
@@ -60,7 +62,7 @@ export function createPane(def, host, api) {
   const at = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   // Two fingers zoom; they never pick. When one of them is lifted, the other goes on turning from where it is.
   const fingers = new Map(), gap = () => { const [a, b] = fingers.values(); return Math.hypot(a.x - b.x, a.y - b.y); }, lift = id => { fingers.delete(id); const [left] = fingers; if (fingers.size === 1) press = { id: left[0], x0: left[1].x, y0: left[1].y, x: left[1].x, y: left[1].y, m: 99 }; else if (!fingers.size) press = null; };
-  canvas.addEventListener('pointerdown', e => { if (e.button) return; if (e.isPrimary) fingers.clear(); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); press = fingers.size > 1 ? null : { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, m: 0 };
+  canvas.addEventListener('pointerdown', e => { if (e.button) return; def.touch?.(pane); if (e.isPrimary) fingers.clear(); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); press = fingers.size > 1 ? null : { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, m: 0 };
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events cannot be captured */ } });
   canvas.addEventListener('pointermove', e => { const q = fingers.get(e.pointerId);
     if (q) { const two = fingers.size === 2, was = two ? gap() : 0; q.x = e.clientX; q.y = e.clientY; if (two) { const d = gap(); if (def.zoom && pane.main && was > 0 && d > 0) { def.zoom(d / was, pane); api.mark(); } return; } }
@@ -78,15 +80,24 @@ export function createPane(def, host, api) {
   el.querySelector('header').addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) a.dataset.act === 'main' ? api.main(def.id) : api.hide(def.id); });
   sel.addEventListener('change', () => api.view(def.id, sel.value));
 
-  // Buttons under the main pane (zoom, layers) and a note on what the picture does and does not claim.
+  // Icon buttons under the main pane (layers, turning; approved mock B: 44 px to hit, a 32 px ring, filled when on, the name on
+  // hover or a long press), and "؟": a note on what the picture does and does not claim, with the credit of its pictures.
   const opts = el.querySelector('.popts'); let optSig = null;
+  const svg = i => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${i}</svg>`;
   function options(S) {
     const v = def.views.find(x => x.id === viewId(S)), list = def.opts ? def.opts(v.id) : [], s = document.documentElement.lang + v.id; opts.hidden = !(list.length || v.note || v.credit);
     if (s !== optSig) { optSig = s; const open = opts.querySelector('details')?.open;
-      opts.innerHTML = list.map(o => `<button type="button" class="chip" data-opt="${o.id}" ${o.mark ? `aria-label="${esc(o.name)}">${o.mark}` : `>${esc(o.name)}`}</button>`).join('') + (v.credit ? `<a class="credit" dir="ltr" href="${esc(v.credit.href)}" target="_blank" rel="noopener">${esc(v.credit.text)}</a>` : '') + (v.note ? `<details class="pnote"${open ? ' open' : ''}><summary class="chip" aria-label="${tx('about')}: ${esc(L(v.name))}">${tx('ask')}</summary><p tabindex="0">${esc(L(v.note))}</p></details>` : ''); }
+      opts.innerHTML = `<div class="grp" role="group" aria-label="${esc(tx('layers'))}: ${esc(L(def.name))}">` + list.map(o => `<button type="button" class="ib" data-opt="${o.id}" aria-label="${esc(o.name)}" data-tip="${esc(o.name)}">${o.icon ? svg(o.icon) : `<span aria-hidden="true">${esc(o.mark || '')}</span>`}</button>`).join('') + '</div>'
+        + (v.note || v.credit ? `<details class="pnote"${open ? ' open' : ''}><summary class="ib q" aria-label="${tx('about')}: ${esc(L(v.name))}" data-tip="${esc(tx('aboutSrc'))}"><span aria-hidden="true">${tx('ask')}</span></summary><div class="pbox" tabindex="0">${v.note ? `<p>${esc(L(v.note))}</p>` : ''}${v.credit ? `<a class="credit" dir="ltr" href="${esc(v.credit.href)}" target="_blank" rel="noopener">${esc(v.credit.text)}</a>` : ''}</div></details>` : ''); }
     for (const o of list) if (o.toggle) opts.querySelector(`[data-opt="${o.id}"]`).setAttribute('aria-pressed', String(def.isOn(pane.own, o.id)));
   }
-  opts.addEventListener('click', async e => { const b = e.target.closest('[data-opt]'); if (!b) return;
+  // A long press shows the name instead of pressing (touch screens have no hover).
+  let longT = 0, long = false;
+  opts.addEventListener('pointerdown', e => { const b = e.target.closest('.ib'); if (!b) return; long = false; clearTimeout(longT);
+    longT = setTimeout(() => { long = true; opts.querySelectorAll('.show').forEach(x => x.classList.remove('show')); b.classList.add('show'); setTimeout(() => b.classList.remove('show'), 1600); }, 450); });
+  for (const n of ['pointerup', 'pointerleave', 'pointercancel']) opts.addEventListener(n, () => clearTimeout(longT));
+  opts.addEventListener('contextmenu', e => { if (e.target.closest('.ib')) e.preventDefault(); });
+  opts.addEventListener('click', async e => { if (long && e.target.closest('.ib')) { long = false; e.preventDefault(); return; } const b = e.target.closest('[data-opt]'); if (!b) return;
     const done = def.opt(pane.own, b.dataset.opt, api.get); options(api.S); api.mark(); try { await done; } catch (err) { console.error(`pane ${def.id}:`, err); } options(api.S); api.mark(); });
   if (def.load) def.load(pane.own, api.get).catch(e => console.error(`pane ${def.id}:`, e)).finally(() => api.mark());
 
