@@ -7,7 +7,6 @@ const U = {
   about: ['درباره‌ی این نما', 'About this view'], ask: ['؟', '?'], aliveN: ['گونه‌ی زنده', 'species alive'], loadFail: ['داده بار نشد. صفحه را دوباره باز کن.', 'The data did not load. Please reload the page.'],
   notAlive: ['در این زمان زنده نبود', 'not alive at this time'], unknown: ['نامعلوم', 'unknown'], cc: ['سی‌سی', 'cc'], cm: ['سانتی‌متر', 'cm'],
   M: ['م', 'M'], K: ['هزار', 'k'], gap: ['هیچ‌یک از این ۲۴ گونه در این زمان ثبت نشده', 'None of these 24 species is listed at this time'],
-  lineNote: ['از اندازه‌گیری‌های دو سوی این لحظه درون‌یابی شده', 'Blended between the measurements on both sides of this moment'],
   makerUnknown: ['سازنده نامعلوم است؛ پنجره‌ها تبار ما را نشان می‌دهند.', 'Maker unknown; the panes show our line.'],
   outside: ['این زمان بیرون از بازه‌ی ثبت‌شده‌ی این گونه است', 'This time is outside the listed span of'],
   candidates: ['نامزدها', 'Candidates'], meeting: ['آمیختگی', 'Meeting'], direction: ['جهت ژن‌ها', 'Gene flow']
@@ -19,6 +18,7 @@ U.noShape = ['داده‌ای از شکل نیست', 'no shape data'];
 U.turnL = ['چرخش به چپ', 'Turn left'];
 U.turnR = ['چرخش به راست', 'Turn right'];
 U.keys = ['کلیدهای جهت می‌چرخانند؛ کلیدهای + و − یا چرخِ موس بزرگ و کوچک می‌کنند', 'arrow keys turn it; the + and − keys or the wheel zoom'];
+U.turnKeys = ['کلیدهای جهت می‌چرخانند', 'arrow keys turn it'];
 U.size = ['اندازه', 'Size'];
 U.shapeBig = ['شکل (اغراق‌شده)', 'Shape (exaggerated)'];
 U.voices = ['حوزه‌ی ذهن', 'areas of mind'];

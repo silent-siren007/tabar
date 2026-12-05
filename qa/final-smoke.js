@@ -536,7 +536,7 @@
         ok('V2-B5 side pane: the live model, no options', Bo.own.last?.ready && !opts().some(shown) && !!Bo.own.snap, Bo.own.last);
         ok('V2-B5 side pane: at most one CSS pixel per pixel', Bo.own.snap && Bo.own.snap.width <= Math.ceil(Bo.canvas.clientWidth) + 1, [Bo.own.snap?.width, Bo.canvas.clientWidth]);
         ok('V2-B5 side pane: a few pictures a second', fps > 2 && fps <= 15, Math.round(fps));
-        ok('V2-B5 one WebGL renderer for the page', engine() === E && $$('canvas').filter(c => c.getContext('2d') === null).length === 0, $$('canvas').length); }
+        ok('V2-B5 one WebGL renderer for the page', engine() === E && !document.contains(E.canvas) && $$('canvas').every(c => c.getContext('2d') !== null), $$('canvas').length); } // a canvas with a WebGL context returns null for '2d'
       reset(); await settle();
     }
     // ==== end V2 R2 anatomy body ====
