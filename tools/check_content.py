@@ -74,6 +74,70 @@ for m in ix['moments']:
     if im is not None and not (im.get('src', '').startswith('https://commons.wikimedia.org/') and im.get('credit') and im.get('caption')):
         err(f"moment {m['id']}: image without Wikimedia source, credit or caption")
 
+# --- what the dashboard (final.html) needs; written by tools/derive_final.py ---
+try:
+    fin, geo = (json.loads((C / f).read_text(encoding='utf8')) for f in ('final.json', 'final-geo.json'))
+except (OSError, ValueError) as e:
+    err(f'final.json or final-geo.json: {e}')
+else:
+    walk(fin, 'final'); walk(geo, 'final-geo')
+    SITES, OUTS, MOMS = ({x['id'] for x in ix[k]} for k in ('sites', 'outputs', 'moments'))
+    for k in ('shades', 'notes'):
+        if set(fin['design'][k]) != SP: err(f'final.design.{k}: not exactly the species')
+    for k, want in (('makers', OUTS), ('moments', MOMS)):
+        if set(fin[k]) != want: err(f'final.{k}: ids differ from index.json')
+        for i, x in fin[k].items():
+            if set(x['species']) - SP: err(f'final.{k}.{i}: unknown species')
+            if not x.get('source'): err(f'final.{k}.{i}: no source')
+    for i, x in fin['places'].items():
+        if i not in OUTS or x['site'] not in SITES: err(f'final.places.{i}: unknown output or site')
+    for i, x in fin['moments'].items():
+        if x['site'] and x['site'] not in SITES: err(f'final.moments.{i}: unknown site')
+    if [x['index'] for x in fin['meetings']] != list(range(len(ix['mixing']))): err('final.meetings: not the meetings of index.mixing')
+    if len({x['id'] for x in fin['meetings']}) != len(fin['meetings']): err('final.meetings: duplicate ids')
+    for x in fin['meetings']:
+        if {x['from'], x['to']} - SP - {None}: err(f"final.meetings.{x['id']}: unknown species")
+        if x['site'] and x['site'] not in SITES: err(f"final.meetings.{x['id']}: unknown site")
+    if {x['out'] for x in fin['tools']} - OUTS: err('final.tools: unknown output')
+    if len(fin['regions']) != 6: err(f"final.regions: {len(fin['regions'])}, expected 6")
+
+# --- pictures: every file belongs to a folder with a known licence, and the credits reach the screen ---
+A = ROOT / 'assets'
+LIC = {'body': ('CC0 1.0', 'MakeHuman'), 'brain': ('CC BY 4.0', 'BodyParts3D, © The Database Center for Life Science'), 'tools': ('CC BY-NC 4.0', 'modelled from scratch'),
+       'moments': ('CC BY-NC 4.0', 'rendered by the author of Tabar'), 'anatomy': ('CC BY 4.0', 'BodyParts3D, © The Database Center for Life Science')}
+ANATOMY = {'meta.json', 'bone.bin', 'muscle.bin', 'skin.bin', 'eye.bin'}  # r2/anatomy: 3D geometry, not pictures
+try: lic = (A / 'LICENSES.md').read_text(encoding='utf8')
+except OSError as e: err(f'assets/LICENSES.md: {e}'); lic = ''
+for d, (name, credit) in LIC.items():
+    row = next((l for l in lic.splitlines() if l.startswith(f'| `{d}/` |')), '')
+    if name not in row: err(f'assets/LICENSES.md: no {name} row for {d}/')
+    if credit not in lic: err(f'assets/LICENSES.md: {d}/ has no credit {credit!r}')
+    if d == 'anatomy':
+        if {f.name for f in (A / d).glob('*')} != ANATOMY: err(f'assets/anatomy: expected exactly {sorted(ANATOMY)}')
+    elif not list((A / d).rglob('*.webp')): err(f'assets/{d}: no pictures')
+for m in ix['moments']:  # V2: one object per moment, small enough for the first screen
+    f = A / 'moments' / f"{m['id']}.webp"
+    if not f.exists(): err(f'assets/moments: no object for moment {m["id"]}')
+    elif f.stat().st_size > 40 * 1024: err(f'assets/moments/{f.name}: {f.stat().st_size // 1024} KB, over 40 KB')
+# r2/brain: the eight tools are clay renders too, one per tool of final.json, each at most 40 KB, with their own licence note
+for q in (globals().get('fin') or {}).get('tools', []):
+    f = A / 'tools' / f"{q['id']}.webp"
+    if not f.exists(): err(f'assets/tools: no render for tool {q["id"]}')
+    elif f.stat().st_size > 40 * 1024: err(f'assets/tools/{f.name}: {f.stat().st_size // 1024} KB, over 40 KB')
+if '## tools/' not in lic or 'tools_clay.py' not in lic: err('assets/LICENSES.md: no tools/ section naming its script')
+if 'Changes made for Tabar' not in lic: err('assets/LICENSES.md: no note of the changes (CC BY 4.0 asks for it)')
+for f in sorted(A.rglob('*')):
+    if f.is_dir() or f.name == '.DS_Store': continue
+    r = f.relative_to(A)
+    if r.as_posix() in ('LICENSES.md', 'body/joints.json'): continue
+    if r.parts[0] == 'anatomy' and r.name in ANATOMY: continue
+    if r.parts[0] not in LIC or f.suffix != '.webp': err(f'assets/{r.as_posix()}: no licence covers it')
+for f, words in {'src/final/pictures.js': ['MakeHuman · CC0', 'BodyParts3D © DBCLS · CC BY 4.0'], 'src/final/body.js': ['ANATOMY_CREDIT'], 'src/final/anatomy.js': ['BodyParts3D © DBCLS · CC BY 4.0', 'The Database Center for Life Science', 'does not endorse', 'three.js r128 (MIT)', 'integrity'], 'src/final/brain.js': ['BRAIN_CREDIT', 'The Database Center for Life Science', 'changed: simplified'],
+                 'src/final/tree.js': ['BODY_CREDIT'], 'LICENSE-CONTENT.md': ['assets/LICENSES.md'], 'README.md': ['assets/LICENSES.md']}.items():
+    src = (ROOT / f).read_text(encoding='utf8')
+    for w in words:
+        if w not in src: err(f'{f}: credit {w!r} is missing')
+
 if errs:
     print(f'{len(errs)} problem(s):'); [print(' -', e) for e in errs[:80]]; sys.exit(1)
 print(f"content ok: {len(ix['species'])} species, {len(ix['sites'])} sites, {len(ix['moments'])} moments, {len(outs)} outputs, {len(REF_IDS)} references")

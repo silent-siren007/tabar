@@ -1,0 +1,53 @@
+name: Phone QA (final.html)
+# Plan v2 S0: the numbers gate on both phone engines. Separate from pages.yml (deploy), which it never touches.
+on:
+  pull_request:
+  push:
+    branches: ['claude/**']
+permissions:
+  contents: read
+concurrency:
+  group: phone-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  phone:
+    name: Phone layout (iPhone 14 WebKit + Pixel 7 Chromium)
+    runs-on: ubuntu-24.04 # pinned: Playwright has no WebKit build for newer Ubuntu images
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: e2e/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+        working-directory: e2e
+      # The runner's Ubuntu mirror is sometimes slow: apt keeps what it already downloaded, so a retry continues.
+      - name: Playwright system dependencies (3 attempts)
+        working-directory: e2e
+        timeout-minutes: 12
+        run: |
+          for i in 1 2 3; do
+            timeout 200 npx playwright install-deps webkit chromium && exit 0
+            echo "attempt $i did not finish; retrying"; sleep 5
+          done
+          exit 1
+      - run: npx playwright install webkit chromium
+        working-directory: e2e
+        timeout-minutes: 8
+      - name: Phone budget (expected-fail until S2; see e2e/ui-budgets.json "mode")
+        working-directory: e2e
+        run: npx playwright test
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-qa-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 14

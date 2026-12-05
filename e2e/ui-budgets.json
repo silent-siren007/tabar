@@ -1,0 +1,18 @@
+{
+  "_rule": "Plan v2 (2026-12-04) phone gate for final.html: every tab (globe, tree, body, brain) at 375x812, fa + en, light + dark, iPhone 14 WebKit + Pixel 7 Chromium, measured by e2e/tests/layout.spec.ts (measureLayout in layout.ts; definitions in the /ui-check skill). max = may not exceed, min = must reach. A limit only loosens when the approved plan names the delta.",
+  "mode": "blocking",
+  "_mode": "blocking since plan v2 S2 (2026-12-05, r3/phone): every phone budget test must pass on both engines. BUDGET_MODE=expected-fail runs them under test.fail() again.",
+  "layout": {
+    "phone": {
+      "max": {
+        "hScroll": 1,
+        "controlRows": 1,
+        "clippedText": 0
+      },
+      "min": {
+        "stageShare": 0.55,
+        "minTapPx": 44
+      }
+    }
+  }
+}
