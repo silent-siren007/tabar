@@ -38,21 +38,34 @@ function body(D, S, f, mi) {
   return head(`${t('brain')}${sep()}${label(x.time)}`, L(x.name)) + `<div>${cert(x.certainty_label.en, L(x.certainty_label))}</div><p>${esc(L(x.text))}${refs(x.refs)}</p>${more('brain')}`;
 }
 
+// On a phone (CSS, 640 px and under) the card is a one-line strip under the stage: the object and the title. A tap opens the
+// whole card over the stage and the same strip closes it. Wider screens hide the strip and always show the card.
+const chev = '<svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+function strip(el, open) {
+  const h = el.querySelector('h2'), img = el.querySelector('img.mobj'), color = h?.style.color;
+  el.insertAdjacentHTML('afterbegin', `<button type="button" class="cstrip" data-act="strip" aria-expanded="${open}">${img ? `<img src="${esc(img.getAttribute('src'))}" alt="">` : color ? `<i style="background:${esc(color)}"></i>` : ''}<span>${esc(h?.textContent || '')}</span>${chev}</button>`);
+}
+// The first control a reader can see (the strip on a phone, else the card's first button or link).
+const firstShown = el => [...el.querySelectorAll('button,a,summary')].find(b => b.getClientRects().length);
+
 export function createCard(el, D, api) {
-  let key = null, alive = null;
+  let key = null, alive = null, open = false;
+  const toggle = on => { open = on; el.classList.toggle('open', on); el.querySelector('.cstrip')?.setAttribute('aria-expanded', String(on)); if (!on) el.scrollTop = 0; };
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.sp) api.pick({ type: 'sp', id: b.dataset.sp }); else if (b.dataset.act === 'close') api.pick(null); });
+    if (b.dataset.sp) api.pick({ type: 'sp', id: b.dataset.sp }); else if (b.dataset.act === 'close') api.pick(null); else if (b.dataset.act === 'strip') toggle(!open); });
   return {
     reset() { key = null; },
+    get open() { return open && !!el.querySelector('.cstrip')?.getClientRects().length; },
+    close() { toggle(false); el.querySelector('.cstrip')?.focus(); },
     draw(S, f, mi) {
       // The key leaves out who is alive: while Play runs that list changes inside one moment, and a rebuild would shut an open
       // "more" and move focus. The list is written in place instead.
       const x = record(D, S.pick), list = x ? null : D.species.filter(s => aliveAt(s, S.T)), k = (x ? `${S.pick.type}:${S.pick.id}:${S.pick.type === 'sp' && aliveAt(x, S.T)}` : `${mi}`) + document.documentElement.lang;
       if (k !== key) { const had = el.contains(document.activeElement), same = key !== null && had && document.activeElement.dataset.sp; key = k; alive = list && list.map(s => s.id).join();
-        el.innerHTML = body(D, S, f, mi); el.scrollTop = 0; // focus stays in the card: on the same species, else on its first button
-        if (had) ((same && el.querySelector(`[data-sp="${same}"]`)) || el.querySelector('button,a,summary'))?.focus({ preventScroll: true }); }
+        el.innerHTML = body(D, S, f, mi); strip(el, open); el.scrollTop = 0; // focus stays in the card: on the same species, else on its first button
+        if (had) ((same && el.querySelector(`[data-sp="${same}"]`)) || firstShown(el))?.focus({ preventScroll: true }); }
       else if (list && list.map(s => s.id).join() !== alive) { alive = list.map(s => s.id).join(); const box = el.querySelector('.sps'), had = box?.contains(document.activeElement) ? document.activeElement.dataset.sp : null;
-        if (box) { box.innerHTML = spList(list); if (had) (box.querySelector(`[data-sp="${had}"]`) || box.querySelector('button') || el.querySelector('button,a,summary'))?.focus({ preventScroll: true }); } }
+        if (box) { box.innerHTML = spList(list); if (had) (box.querySelector(`[data-sp="${had}"]`) || box.querySelector('button') || firstShown(el))?.focus({ preventScroll: true }); } }
     }
   };
 }

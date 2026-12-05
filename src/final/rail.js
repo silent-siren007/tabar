@@ -12,12 +12,13 @@ export function createRail(el, { D, setT, pick, play, sound, setSpeed, step }) {
   el.innerHTML = `<div id="ctl"><button type="button" class="chip" id="play"></button><div id="speed" role="group"></div>
     <button type="button" class="chip" id="prev"></button><button type="button" class="chip" id="next"></button><button type="button" class="chip" id="snd" aria-pressed="false">♪</button><span id="mname"></span></div>
     <div id="track"><canvas></canvas><input type="range" id="time" min="0" max="1000" step="1"></div>`;
-  const $ = s => el.querySelector(s), cv = $('canvas'), g = cv.getContext('2d'), time = $('#time'), track = $('#track');
+  // #speed is kept by reference: on a phone it moves into the options sheet (main.js), outside the rail.
+  const $ = s => el.querySelector(s), cv = $('canvas'), g = cv.getContext('2d'), time = $('#time'), track = $('#track'), speedEl = $('#speed');
   const X = T => PAD + toPos(T) * (cv.clientWidth - PAD * 2);
   time.addEventListener('input', () => setT(toTime(time.value / 1000)));
   $('#play').addEventListener('click', () => play()); $('#snd').addEventListener('click', () => sound());
   $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
-  $('#speed').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) setSpeed(+b.dataset.s); });
+  speedEl.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) setSpeed(+b.dataset.s); });
   // The strip above the slider: the closest moment within reach. The keyboard reaches the same moments with Back and Next.
   const near = e => { const x = e.clientX - cv.getBoundingClientRect().left; let best = null, bd = 14; for (const m of D.moments) { const d = Math.abs(X(m.time) - x); if (d < bd) { bd = d; best = m; } } return best; };
   cv.addEventListener('click', e => { const m = near(e); if (m) pick({ type: 'm', id: m.id }); });
@@ -42,7 +43,7 @@ export function createRail(el, { D, setT, pick, play, sound, setSpeed, step }) {
     chrome(playing, speed) {
       time.setAttribute('aria-label', t('time')); $('#prev').textContent = t('prevM'); $('#next').textContent = t('nextM');
       const p = $('#play'); p.setAttribute('aria-label', t(playing ? 'pauseL' : 'playL')); p.innerHTML = `<svg viewBox="0 0 14 14" width="14" height="14" fill="currentColor" aria-hidden="true">${ICON[playing ? 'pause' : 'play']}</svg>`;
-      const sp = $('#speed'); sp.setAttribute('aria-label', t('speed'));
+      const sp = speedEl; sp.setAttribute('aria-label', t('speed'));
       if (sp.dataset.k !== document.documentElement.lang) { sp.dataset.k = document.documentElement.lang; sp.innerHTML = [1, 2, 4].map(v => `<button type="button" class="chip" data-s="${v}">${num(v)}×</button>`).join(''); }
       for (const b of sp.children) b.setAttribute('aria-pressed', String(+b.dataset.s === speed));
     }

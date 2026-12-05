@@ -77,3 +77,65 @@ for (const tab of TABS) for (const lang of ['fa', 'en'] as const) for (const sch
     expect(broken(m, LIMITS), `${key} at 375x812: ${JSON.stringify(m)}`).toEqual([]); // every broken limit at once
   });
 }
+
+// Plan v2 S2: on the phone the card is a one-line strip under the stage; a tap opens it over the stage, the same strip closes it.
+for (const lang of ['fa', 'en'] as const) {
+  test(`S2 card strip opens and closes (${lang})`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await open(page, lang, 'dark', 'globe');
+    const card = page.locator('#card'), strip = page.locator('#card .cstrip'), stage = page.locator('.pane.main canvas');
+    const h = async () => (await card.boundingBox())!.height;
+    const stage0 = await stage.boundingBox();
+    await expect(strip).toBeVisible();
+    await expect(strip).toHaveAttribute('aria-expanded', 'false');
+    expect(await h()).toBeLessThanOrEqual(56);
+    await expect(page.locator('#card .mmore')).toBeHidden();
+    // every moment's title and every species' name fits the strip on one line, uncut
+    const misfits = await page.evaluate(() => {
+      const Q = (window as any).tabarFinal, bad: string[] = [];
+      const check = (k: string) => { Q.flush(); const s = document.querySelector('#card .cstrip') as HTMLElement, t = s?.querySelector('span') as HTMLElement;
+        const lh = parseFloat(getComputedStyle(t).lineHeight), r = t.getBoundingClientRect(), c = s.getBoundingClientRect();
+        if (!t.textContent!.trim() || r.height > lh * 1.5 || t.scrollWidth > t.clientWidth + 1 || r.left < c.left - 1 || r.right > c.right + 1) bad.push(`${k} ${Math.round(r.width)}`); };
+      for (const m of Q.D.moments) { Q.set({ pick: null, T: m.time }); check('m:' + m.id); }
+      for (const s of Q.D.species) { Q.pick({ type: 'sp', id: s.id }); check('sp:' + s.id); }
+      Q.set({ pick: null, T: 7 }); Q.flush(); return bad;
+    });
+    expect(misfits, 'titles that do not fit the strip').toEqual([]);
+    await strip.click();
+    await expect(strip).toHaveAttribute('aria-expanded', 'true');
+    expect(await h()).toBeGreaterThan(200);
+    await expect(page.locator('#card .mmore summary')).toBeVisible();
+    expect(await stage.boundingBox(), 'opening the card does not resize the stage').toEqual(stage0);
+    await strip.click();
+    await expect(strip).toHaveAttribute('aria-expanded', 'false');
+    expect(await h()).toBeLessThanOrEqual(56);
+    await expect(page.locator('#card .mmore')).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+}
+
+// Plan v2 S2: speed, the view menu, the layers and the credits are in one options sheet; every control in it is ≥ 44 px.
+for (const tab of TABS) {
+  test(`S2 options sheet on ${tab}`, async ({ page }) => {
+    await open(page, 'en', 'dark', tab);
+    const menu = page.locator('#menu'), stage = page.locator('.pane.main canvas');
+    const stage0 = await stage.boundingBox();
+    await expect(page.locator('#speed')).toBeHidden();
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#speed [data-s="2"]')).toBeVisible();
+    await expect(page.locator('#credits')).toBeVisible();
+    const sizes = await page.evaluate(() => [...document.querySelectorAll('#sheet button, .pane.main header select, .pane.main .popts button, .pane.main .popts summary')]
+      .filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return { n: e.getAttribute('aria-label') || e.textContent!.trim(), w: r.width, h: r.height, l: r.left, r: r.right }; }));
+    expect(sizes.length).toBeGreaterThan(3);
+    const W = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(sizes.filter(s => Math.min(s.w, s.h) < 44 || s.l < -1 || s.r > W + 1), 'small or off-screen controls in the sheet').toEqual([]);
+    expect(await stage.boundingBox(), 'the sheet does not resize the stage').toEqual(stage0);
+    await page.locator('#speed [data-s="2"]').click();
+    await expect(page.locator('#speed [data-s="2"]')).toHaveAttribute('aria-pressed', 'true');
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#speed')).toBeHidden();
+  });
+}

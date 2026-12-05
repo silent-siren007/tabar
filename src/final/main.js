@@ -70,6 +70,32 @@ const rail = createRail($('#rail'), { D, pick, setT: byHand, play: () => playing
 const card = createCard($('#card'), D, api);
 const panes = PANES.map(def => createPane(def, $('#panes'), api));
 
+// ---------- phone: one control row, and one options sheet ----------
+// At 640 px and under, the rail's row holds Play, Back, Next, ♪, the language and one options button. The button opens a sheet
+// at the bottom of the main pane: the pane's own view menu and layer icons (they stay in the pane) and, moved into the sheet,
+// the speed and the image credits. Wider screens never move anything.
+const phoneMQ = matchMedia('(max-width:640px)');
+$('#ctl').insertAdjacentHTML('beforeend', '<button type="button" class="chip" id="menu" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>');
+const sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.setAttribute('role', 'group');
+const menuBtn = $('#menu'), speedEl = $('#speed'), creditsEl = $('#credits'), langEl = $('#lang');
+function menu(open) { $('#dash').classList.toggle('menu', open); menuBtn.setAttribute('aria-expanded', String(open)); }
+const menuOpen = () => $('#dash').classList.contains('menu');
+function dock() {
+  if (phoneMQ.matches) {
+    if (speedEl.parentElement !== sheet) sheet.append(speedEl, creditsEl);
+    if (langEl.parentElement !== $('#ctl')) $('#ctl').insertBefore(langEl, menuBtn);
+    const home = panes.find(p => p.main)?.el; if (home && sheet.parentElement !== home) home.append(sheet);
+  } else {
+    if (speedEl.parentElement !== $('#ctl')) $('#ctl').insertBefore(speedEl, $('#prev'));
+    if (creditsEl.parentElement !== $('#top')) $('#top').append(creditsEl, langEl);
+    sheet.remove(); menu(false);
+  }
+}
+menuBtn.addEventListener('click', () => menu(!menuOpen()));
+// A press anywhere outside the sheet and its button closes it.
+addEventListener('pointerdown', e => { if (menuOpen() && !e.target.closest('#sheet,#menu,.pane.main header,.pane.main .popts')) menu(false); }, true);
+phoneMQ.addEventListener('change', () => { dock(); mark(); });
+
 function set(patch) { Object.assign(S, patch); if ('T' in patch) S.T = clampT(S.T); if ('main' in patch || 'hidden' in patch || 'views' in patch) chrome(); save(); mark(); }
 
 // ---------- sound: only while time moves (Play, or a drag), in every pane and view; see sound.js ----------
@@ -142,6 +168,7 @@ function chrome() {
     + (side ? `<button type="button" class="chip" data-act="hideall">${tx('hideAll')}</button>` : `<button type="button" class="chip" data-act="showall">${tx('showAll')}</button>`);
   $('#tabs').setAttribute('aria-label', tx('tabs'));
   $('#tabs').innerHTML = PANES.map(p => `<button type="button" data-main="${p.id}" aria-pressed="${S.main === p.id}">${esc(L(p.name))}</button>`).join('');
+  menuBtn.setAttribute('aria-label', tx('options')); sheet.setAttribute('aria-label', tx('options')); dock();
 }
 // A redraw of the words replaces the buttons, so focus goes back to the same one, or to the closest that still exists.
 function keepFocus(box, pickBtn, fn) { const inside = $(box).contains(document.activeElement); fn(); if (inside) ($(pickBtn) || $(box).querySelector('button'))?.focus(); }
@@ -152,6 +179,8 @@ $('#lang').addEventListener('click', () => { setLang(lang.lang === 'fa' ? 'en' :
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const m = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (m) { e.preventDefault(); api.main(PANES[m[1] - 1].id); }
+  else if (e.key === 'Escape' && menuOpen()) { menu(false); menuBtn.focus(); }
+  else if (e.key === 'Escape' && card.open) card.close();
   else if (e.key === 'Escape' && S.pick) api.pick(null);
 });
 new ResizeObserver(mark).observe($('#rail')); panes.forEach(p => new ResizeObserver(mark).observe(p.canvas));

@@ -25,6 +25,7 @@ U.voices = ['حوزه‌ی ذهن', 'areas of mind'];
 U.hush = ['سکوت', 'silence'];
 U.aboutSrc = ['درباره و منبع‌ها', 'About and sources'];
 U.layers = ['لایه‌ها', 'Layers'];
+U.options = ['گزینه‌ها: سرعت، نما، لایه‌ها، منابع', 'Options: speed, view, layers, sources'];
 U.fromTo = [(a, b) => `از ${a} به ${b}`, (a, b) => `from ${a} to ${b}`];
 U.bn = ['میلیارد نورون (برآورد مدل)', 'billion neurons (model estimate)'];
 U.lately = ['تازه‌ترین نشانه‌های ذهن', 'Latest signs of mind'];
