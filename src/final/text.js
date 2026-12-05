@@ -18,14 +18,13 @@ U.noHeight = ['قد نامعلوم', 'height unknown'];
 U.noShape = ['داده‌ای از شکل نیست', 'no shape data'];
 U.turnL = ['چرخش به چپ', 'Turn left'];
 U.turnR = ['چرخش به راست', 'Turn right'];
-U.keys = ['کلیدهای جهت می‌چرخانند؛ + و − بزرگ و کوچک می‌کنند', 'arrow keys turn it, + and − zoom'];
+U.keys = ['کلیدهای جهت می‌چرخانند؛ کلیدهای + و − یا چرخِ موس بزرگ و کوچک می‌کنند', 'arrow keys turn it; the + and − keys or the wheel zoom'];
 U.size = ['اندازه', 'Size'];
 U.shapeBig = ['شکل (اغراق‌شده)', 'Shape (exaggerated)'];
 U.voices = ['حوزه‌ی ذهن', 'areas of mind'];
 U.hush = ['سکوت', 'silence'];
-U.seaNow = ['دریا نزدیک امروز', 'Sea near today’s level'];
-U.seaHigh = [n => `دریا حدود ${n} متر بالاتر`, n => `Sea about ${n} m higher`];
-U.seaLow = [n => `دریا حدود ${n} متر پایین‌تر`, n => `Sea about ${n} m lower`];
+U.aboutSrc = ['درباره و منبع‌ها', 'About and sources'];
+U.layers = ['لایه‌ها', 'Layers'];
 U.fromTo = [(a, b) => `از ${a} به ${b}`, (a, b) => `from ${a} to ${b}`];
 export const tx = k => U[k][state.lang === 'fa' ? 0 : 1];
 // A name without its gloss: "هومو ساپینس، انسان هوشمند" becomes "هومو ساپینس".

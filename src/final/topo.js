@@ -5,10 +5,10 @@ function arcs(t) {
 }
 const polygons = o => o.type === 'GeometryCollection' ? o.geometries.flatMap(polygons) : o.type === 'MultiPolygon' ? o.arcs : o.type === 'Polygon' ? [o.arcs] : [];
 
-export function rings(t, name) {
-  const A = arcs(t);
-  return polygons(t.objects[name]).flatMap(p => p.map(r => { const out = []; for (const i of r) { const a = i < 0 ? [...A[~i]].reverse() : A[i]; out.push(...(out.length ? a.slice(1) : a)); } return out; }));
-}
+const ringOf = (A, r) => { const out = []; for (const i of r) { const a = i < 0 ? [...A[~i]].reverse() : A[i]; out.push(...(out.length ? a.slice(1) : a)); } return out; };
+export function rings(t, name) { const A = arcs(t); return polygons(t.objects[name]).flatMap(p => p.map(r => ringOf(A, r))); }
+// The same rings kept by polygon: [outer, ...holes], so a hole (the Caspian) can stay open.
+export function polys(t, name) { const A = arcs(t); return polygons(t.objects[name]).map(p => p.map(r => ringOf(A, r))); }
 // An arc used by two polygons is an inner border; one used once is a coast.
 export function sharedLines(t, name) {
   const A = arcs(t), n = new Map();
