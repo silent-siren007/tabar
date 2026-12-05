@@ -1,0 +1,222 @@
+{
+ "note": "Round 2 reference: Al's artifact globe («کره‌ی تبار، دو حالت», local copy explorer-src, #explorer, look cave), its two modes (gallery.js MODES): steps = foot 'lead' + lamp 'glow'; cols = lamp 'navy' + columns, no routes. Layers sites + routes + ranges, population off (the dashboard has no population model). Rendered in Chromium at 1.6 million years, centre 40 E 12 N, sphere radius 296.1 px (cols: 236.88 px, the artifact's 0.8). Pictures: globe-steps-1.6ma.png, globe-cols-1.6ma.png. Samples by qa/ref/explorer-sample.js on the artifact's own canvas. Sites and routes differ a little between the artifact's data and the dashboard's, so samples sit where both draw the same thing.",
+ "T": 1.6,
+ "lon": 40,
+ "lat": 12,
+ "skins": {
+  "steps": {
+   "R": 296.1,
+   "fixed": [
+    [
+     "sea Indian Ocean",
+     0.5,
+     0.5
+    ],
+    [
+     "sea Atlantic",
+     -0.81,
+     0.17
+    ],
+    [
+     "land Sahara",
+     -0.64,
+     -0.24
+    ],
+    [
+     "land Siberia",
+     0.27,
+     -0.74
+    ],
+    [
+     "rim west",
+     -0.985,
+     0
+    ],
+    [
+     "rim south-east",
+     0.695,
+     0.695
+    ]
+   ],
+   "bright": [
+    [
+     "footsteps north of the Levant",
+     39,
+     33
+    ],
+    [
+     "lamp Dmanisi",
+     44.3,
+     41.3
+    ]
+   ],
+   "samples": [
+    {
+     "name": "sea Indian Ocean",
+     "rgb": [
+      26,
+      24,
+      20
+     ]
+    },
+    {
+     "name": "sea Atlantic",
+     "rgb": [
+      25,
+      23,
+      19
+     ]
+    },
+    {
+     "name": "land Sahara",
+     "rgb": [
+      112,
+      105,
+      86
+     ]
+    },
+    {
+     "name": "land Siberia",
+     "rgb": [
+      95,
+      89,
+      72
+     ]
+    },
+    {
+     "name": "rim west",
+     "rgb": [
+      20,
+      18,
+      16
+     ]
+    },
+    {
+     "name": "rim south-east",
+     "rgb": [
+      16,
+      14,
+      12
+     ]
+    },
+    {
+     "name": "footsteps north of the Levant",
+     "rgb": [
+      194,
+      139,
+      108
+     ]
+    },
+    {
+     "name": "lamp Dmanisi",
+     "rgb": [
+      238,
+      148,
+      102
+     ]
+    }
+   ]
+  },
+  "cols": {
+   "R": 236.88,
+   "fixed": [
+    [
+     "sea Indian Ocean",
+     0.5,
+     0.5
+    ],
+    [
+     "sea Atlantic",
+     -0.81,
+     0.17
+    ],
+    [
+     "land Sahara",
+     -0.64,
+     -0.24
+    ],
+    [
+     "land Siberia",
+     0.27,
+     -0.74
+    ],
+    [
+     "rim west",
+     -0.985,
+     0
+    ],
+    [
+     "rim halo east",
+     1.06,
+     0
+    ]
+   ],
+   "bright": [
+    [
+     "column top Dmanisi",
+     44.3,
+     41.3,
+     1.394
+    ]
+   ],
+   "samples": [
+    {
+     "name": "sea Indian Ocean",
+     "rgb": [
+      5,
+      8,
+      13
+     ]
+    },
+    {
+     "name": "sea Atlantic",
+     "rgb": [
+      5,
+      7,
+      12
+     ]
+    },
+    {
+     "name": "land Sahara",
+     "rgb": [
+      19,
+      27,
+      39
+     ]
+    },
+    {
+     "name": "land Siberia",
+     "rgb": [
+      17,
+      23,
+      34
+     ]
+    },
+    {
+     "name": "rim west",
+     "rgb": [
+      3,
+      5,
+      7
+     ]
+    },
+    {
+     "name": "rim halo east",
+     "rgb": [
+      87,
+      119,
+      168
+     ]
+    },
+    {
+     "name": "column top Dmanisi",
+     "rgb": [
+      238,
+      148,
+      102
+     ]
+    }
+   ]
+  }
+ }
+}
