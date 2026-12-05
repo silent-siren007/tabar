@@ -10,7 +10,8 @@ import { engine, params, lineParams, ANATOMY_CREDIT } from './anatomy.js';
 
 export { ANATOMY_CREDIT_ROW } from './anatomy.js'; // the image-credits dialog's row (main.js)
 const SKIN = { fa: 'پوست', en: 'Skin' };
-const ICON = { skin: '<circle cx="12" cy="4.6" r="2.3"/><path d="M8.2 21l.9-6.6-1.6-.6.5-4.4c.2-1.3 1.3-2.2 2.6-2.2h2.8c1.3 0 2.4.9 2.6 2.2l.5 4.4-1.6.6.9 6.6"/>' };
+const HEAD = { fa: 'فقط سر', en: 'Head only' }, WHOLE = { fa: 'کل بدن', en: 'Whole body' };
+const ICON = { whole: '<circle cx="12" cy="3.8" r="2"/><path d="M12 6.5v7.5M8 9.5l4-1.5 4 1.5M9.5 21l2.5-7 2.5 7"/>', head: '<path d="M12 3.5a6 6 0 0 1 6 6c0 2-1 3.2-1.4 4.4L16 20.5H9.5v-3H7.6a1.5 1.5 0 0 1-1.5-1.5v-2.2L5 12.6l1.2-2.2A6 6 0 0 1 12 3.5z"/>', skin: '<circle cx="12" cy="4.6" r="2.3"/><path d="M8.2 21l.9-6.6-1.6-.6.5-4.4c.2-1.3 1.3-2.2 2.6-2.2h2.8c1.3 0 2.4.9 2.6 2.2l.5 4.4-1.6.6.9 6.6"/>' };
 const SIDE_FPS = 12, WALK = .92;
 let late = false; // true once the page has loaded and been idle a moment: a side body may load then
 const idle = new Promise(res => { const go = () => (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => { late = true; res(); }, { timeout: 4000 }); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); }); // a side pane is a small, slower copy of the same live model
@@ -47,23 +48,23 @@ export const body = { id: 'body', name: { fa: 'تن', en: 'Body' },
   views: [{ id: 'one', name: { fa: 'تن', en: 'Body' }, credit: ANATOMY_CREDIT, note: NOTE }],
   // Opened as a side pane on the first screen, the body loads only once the page is idle; then the pane is drawn again.
   load: () => idle,
-  setup: () => ({ yaw: -.62, ph: .25, skin: false, h: 168, snap: null, shot: 0, sig: '', pts: null, last: null }),
-  opts: () => [{ id: 'skin', name: L(SKIN), toggle: true, icon: ICON.skin }],
-  isOn: (own, id) => id === 'skin' && own.skin,
-  opt(own, id) { if (id !== 'skin') return; own.skin = !own.skin; own.sig = ''; if (own.skin) return engine().skinLoading.then(() => { if (!engine().layers.skin) own.skin = false; }); }, // no skin to show: the button stays off
+  setup: () => ({ yaw: -.62, ph: .25, skin: false, head: false, h: 168, snap: null, shot: 0, sig: '', pts: null, last: null }),
+  opts: () => [{ id: 'whole', name: L(WHOLE), toggle: true, icon: ICON.whole }, { id: 'head', name: L(HEAD), toggle: true, icon: ICON.head }, { id: 'skin', name: L(SKIN), toggle: true, icon: ICON.skin }],
+  isOn: (own, id) => id === 'skin' ? own.skin : id === 'head' ? own.head : id === 'whole' ? !own.head : false,
+  opt(own, id) { if (id === 'head' || id === 'whole') { own.head = id === 'head'; own.sig = ''; return; } if (id !== 'skin') return; own.skin = !own.skin; own.sig = ''; if (own.skin) return engine().skinLoading.then(() => { if (!engine().layers.skin) own.skin = false; }); }, // no skin to show: the button stays off
   drag(dx, dy, pane) { pane.own.yaw -= dx * .008; pane.own.sig = ''; },
   // Always walking, at the pace of its height; a reader who asked for no motion sees it stand still.
   step(dt, f, pane) { if (f.still) return false; pane.own.ph += dt * WALK * Math.sqrt(168 / pane.own.h); return true; },
   draw(g, f, pane) {
     if (!f.main && !late) return; // a side body waits until the first screen has loaded (5 MB of geometry)
     const own = pane.own, E = engine(), q = f.focus.shown[0], p = f.focus.line ? lineParams(f.D.sp, f.T) : params(q.sp), walk = !f.still;
-    own.h = p.h; own.last = { species: [q.sp.id], skin: own.skin, walk, ph: own.ph, ready: E.ready }; f.lineNow = f.D.lineAt(f.T);
+    own.h = p.h; own.last = { species: [q.sp.id], skin: own.skin, head: f.main && own.head, walk, ph: own.ph, ready: E.ready }; f.lineNow = f.D.lineAt(f.T);
     if (!E.ready) { if (E.failed) text(g, tx('loadFail'), f.W / 2, f.H / 2, { o: 1, max: f.W - 20 }); return; }
     // The main pane renders every frame; a side pane at a lower resolution and a few times a second, from a kept copy. Moving
     // time (and the walk) waits for the side pane's next tick; only a change the reader made (skin, turning, size) draws at once.
-    const ratio = f.main ? Math.min(1.5, devicePixelRatio || 1) : Math.min(1, devicePixelRatio || 1), sig = [f.main, f.W, f.H, own.skin, own.yaw, q.sp.id, E.layers.skin].join('|'), now = performance.now();
+    const ratio = f.main ? Math.min(1.5, devicePixelRatio || 1) : Math.min(1, devicePixelRatio || 1), head = f.main && own.head, sig = [f.main, f.W, f.H, own.skin, own.yaw, q.sp.id, E.layers.skin, head].join('|'), now = performance.now();
     if (f.main || sig !== own.sig || now - own.shot > 1000 / SIDE_FPS || !own.snap) {
-      const c = E.render({ w: f.W, h: f.H, ratio, p, ph: walk ? own.ph : .25, walk, skin: own.skin, yaw: own.yaw, pit: .06 }); own.sig = sig; own.shot = now;
+      const c = E.render({ w: f.W, h: f.H, ratio, p, ph: walk ? own.ph : .25, walk, skin: own.skin, yaw: own.yaw, pit: .06, head }); own.sig = sig; own.shot = now;
       own.pts = ['head', 'thU', 'root'].map((b, i) => E.at(b, [[0, 1.62, 0], [0, 1.25, .04], [0, .93, 0]][i])); own.last.layers = E.last.layers;
       if (f.main) { own.snap = null; g.drawImage(c, 0, 0, f.W, f.H); }
       else { const s = own.snap || (own.snap = document.createElement('canvas')); if (s.width !== c.width || s.height !== c.height) { s.width = c.width; s.height = c.height; } const x = s.getContext('2d'); x.clearRect(0, 0, s.width, s.height); x.drawImage(c, 0, 0); }
@@ -71,9 +72,12 @@ export const body = { id: 'body', name: { fa: 'تن', en: 'Body' },
     if (!f.main) g.drawImage(own.snap, 0, 0, f.W, f.H);
     for (const [x, y] of own.pts) pane.hit(x, y, f.main ? 14 : 18, { type: 'sp', id: q.sp.id }, short(q.sp.name));
     if (f.main) {
-      fan(g, f, pane, E, q);
-      text(g, nameOf(f, q), f.W / 2, f.H - 26, { c: f.focus.line ? INK : q.sp.color, w: 500, z: 13, o: 1, max: f.W });
-      text(g, q.h ? `${num(Math.round(q.h))} ${tx('cm')}${!f.focus.line && q.sp.height_estimated ? ' ≈' : ''}` : tx('noHeight'), f.W / 2, f.H - 9, { o: 1, max: f.W });
+      if (!head) fan(g, f, pane, E, q);
+      text(g, nameOf(f, q), f.W / 2, f.H - 12, { c: f.focus.line ? INK : q.sp.color, w: 500, z: 13, o: 1, max: f.W });
+      // v3 (Al): the height is written as a number above the head, with a short line at the top of the head.
+      if (!head) { const crown = E.at('head', [0, 1.74, 0]), x = crown[0], y = crown[1] - 6;
+        g.strokeStyle = '#e8b04b'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 22, y); g.lineTo(x + 22, y); g.stroke();
+        text(g, q.h ? `${num(Math.round(q.h))} ${tx('cm')}${!f.focus.line && q.sp.height_estimated ? ' ≈' : ''}` : tx('noHeight'), x, y - 9, { c: '#e8b04b', w: 700, z: q.h ? 20 : 13, o: 1, max: f.W }); }
     }
   },
   items: (f, pane) => { const q = f.focus.shown[0], sp = [{ label: short(q.sp.name), pick: { type: 'sp', id: q.sp.id } }]; return f.main && pane.own.pts ? [...sp, ...made(f, q).map(o => ({ label: L(o.name), pick: { type: 'out', id: o.id } }))] : sp; } };

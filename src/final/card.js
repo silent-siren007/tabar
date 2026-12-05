@@ -14,7 +14,7 @@ const note = (kind, text) => `<p class="note" data-note="${kind}">${esc(text)}</
 const est = on => on ? ' ≈' : '';
 // V2 moments: the first layer is the moment's object and its title (the rail already says which one and when); the rest waits
 // behind "Why did it matter?". Brain size and height are not repeated here: the brain and body panes show them.
-const figure = m => `<figure class="mfig"><img class="mobj" src="assets/moments/${m.id}.webp" alt="" data-moment="${m.id}" decoding="async"></figure>`;
+const figure = m => `<figure class="mfig"><img class="mobj" src="assets/moments-line/${m.id}.svg" alt="" data-moment="${m.id}" decoding="async"></figure>`;
 const deeper = (m, extra) => `<details class="mmore"><summary>${t('whyM')}</summary><div>${cert(m.certainty.en, L(m.certainty))}</div><p>${esc(L(m.sentence))}</p><ol>${m.chain.map(c => `<li>${esc(L(c))}</li>`).join('')}</ol>${m.why ? `<p>${esc(L(m.why))}</p>` : ''}${m.sure ? `<p class="hush">${esc(L(m.sure))}</p>` : ''}${extra}${more('m-' + m.id)}</details>`;
 
 function body(D, S, f, mi) {

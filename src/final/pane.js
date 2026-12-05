@@ -10,13 +10,16 @@
 import { L, esc } from '../i18n.js';
 import { tip } from '../tip.js';
 import { tx } from './text.js';
+import { paneIcon } from './icons.js';
 
 export function createPane(def, host, api) {
   const el = document.createElement('section'); el.className = 'pane'; el.dataset.pane = def.id; el.id = 'pane-' + def.id;
-  el.innerHTML = `<header><button type="button" class="pname" data-act="main"></button><select class="pview"></select><button type="button" class="px" data-act="hide">✕</button></header>
-    <canvas></canvas><div class="pdeco"></div><div class="popts"></div><div class="klist" role="group"></div>`;
+  // No titles (Al, v3): a side pane shows only its picture as a button that makes it main, and ✕. The main pane's modes are
+  // switched with the chevrons on both edges of the stage and the dots (pick 3A); their names are only in the labels.
+  el.innerHTML = `<header><button type="button" class="pname" data-act="main">${paneIcon(def.id)}</button><button type="button" class="px" data-act="hide">✕</button></header>
+    <canvas></canvas><div class="pdeco"></div><div class="pmode"><button type="button" class="chev" data-step="-1"></button><div class="dots" role="group"></div><button type="button" class="chev" data-step="1"></button></div><div class="popts"></div><div class="klist" role="group"></div>`;
   host.append(el);
-  const canvas = el.querySelector('canvas'), deco = el.querySelector('.pdeco'), ctx = canvas.getContext('2d'), list = el.querySelector('.klist'), sel = el.querySelector('.pview');
+  const canvas = el.querySelector('canvas'), deco = el.querySelector('.pdeco'), ctx = canvas.getContext('2d'), list = el.querySelector('.klist'), mode = el.querySelector('.pmode'), dots = mode.querySelector('.dots');
   let sig = null, broken = false, stuck = false, press = null, over = null;
   const pane = { id: def.id, def, el, canvas, hits: [], own: def.setup ? def.setup(api.D) : {}, main: false, drawnFrame: -1, drawnT: null, drawnFocus: null, draw, step, chrome, nearest,
     hit(x, y, r, pick, label) { pane.hits.push({ x, y, r, pick, label }); } };
@@ -79,7 +82,9 @@ export function createPane(def, host, api) {
   if (def.zoom || def.drag) canvas.addEventListener('keydown', e => { if (!pane.main || e.ctrlKey || e.metaKey || e.altKey) return; const turn = { ArrowRight: [-30, 0], ArrowLeft: [30, 0], ArrowUp: [0, 30], ArrowDown: [0, -30] }[e.key], z = def.zoom && { '+': 1.3, '=': 1.3, '-': 1 / 1.3, '−': 1 / 1.3 }[e.key];
     if (!(turn && def.drag) && !z) return; e.preventDefault(); turn ? def.drag(...turn, pane) : def.zoom(z, pane); api.mark(); });
   el.querySelector('header').addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) a.dataset.act === 'main' ? api.main(def.id) : api.hide(def.id); });
-  sel.addEventListener('change', () => api.view(def.id, sel.value));
+  const goView = i => { const n = def.views.length; api.view(def.id, def.views[(i + n) % n].id); };
+  const nowIndex = () => def.views.findIndex(v => v.id === viewId(api.S));
+  mode.addEventListener('click', e => { const c = e.target.closest('[data-step]'), d = e.target.closest('[data-v]'); if (c) goView(nowIndex() + +c.dataset.step); else if (d) api.view(def.id, d.dataset.v); });
 
   // Icon buttons under the main pane (layers, turning; approved mock B: 44 px to hit, a 32 px ring, filled when on, the name on
   // hover or a long press), and "؟": a note on what the picture does and does not claim, with the credit of its pictures.
@@ -88,8 +93,8 @@ export function createPane(def, host, api) {
   function options(S) {
     const v = def.views.find(x => x.id === viewId(S)), list = def.opts ? def.opts(v.id) : [], s = document.documentElement.lang + v.id; opts.hidden = !(list.length || v.note || v.credit);
     if (s !== optSig) { optSig = s; const open = opts.querySelector('details')?.open;
-      opts.innerHTML = `<div class="grp" role="group" aria-label="${esc(tx('layers'))}: ${esc(L(def.name))}">` + list.map(o => `<button type="button" class="ib" data-opt="${o.id}" aria-label="${esc(o.name)}" data-tip="${esc(o.name)}">${o.icon ? svg(o.icon) : `<span aria-hidden="true">${esc(o.mark || '')}</span>`}</button>`).join('') + '</div>'
-        + (v.note || v.credit ? `<details class="pnote"${open ? ' open' : ''}><summary class="ib q" aria-label="${tx('about')}: ${esc(L(v.name))}" data-tip="${esc(tx('aboutSrc'))}"><span aria-hidden="true">${tx('ask')}</span></summary><div class="pbox" tabindex="0">${v.note ? `<p>${esc(L(v.note))}</p>` : ''}${v.credit ? `<a class="credit" dir="ltr" href="${esc(v.credit.href)}" target="_blank" rel="noopener">${esc(v.credit.text)}</a>` : ''}</div></details>` : ''); }
+      opts.innerHTML = `<div class="grp" role="group" aria-label="${esc(tx('layers'))}: ${esc(L(def.name))}">` + list.map(o => `<button type="button" class="ib" data-opt="${o.id}" aria-label="${esc(o.name)}" data-name="${esc(o.name)}">${o.icon ? svg(o.icon) : `<span aria-hidden="true">${esc(o.mark || '')}</span>`}</button>`).join('') + '</div>'
+        + (v.note || v.credit ? `<details class="pnote"${open ? ' open' : ''}><summary class="ib q" aria-label="${tx('about')}: ${esc(L(v.name))}" data-name="${esc(tx('aboutSrc'))}"><span aria-hidden="true">${tx('ask')}</span></summary><div class="pbox" tabindex="0">${v.note ? `<p>${esc(L(v.note))}</p>` : ''}${v.credit ? `<a class="credit" dir="ltr" href="${esc(v.credit.href)}" target="_blank" rel="noopener">${esc(v.credit.text)}</a>` : ''}</div></details>` : ''); }
     for (const o of list) if (o.toggle) opts.querySelector(`[data-opt="${o.id}"]`).setAttribute('aria-pressed', String(def.isOn(pane.own, o.id)));
   }
   // A long press shows the name instead of pressing (touch screens have no hover). Not for the mouse: it has hover, and a slow
@@ -109,10 +114,12 @@ export function createPane(def, host, api) {
   function chrome(S, i) {
     const main = S.main === def.id, name = L(def.name); pane.main = main; options(S); el.classList.toggle('main', main); el.classList.toggle('off', S.hidden.includes(def.id));
     el.setAttribute('aria-label', name); if (main && (def.zoom || def.drag)) { canvas.tabIndex = 0; canvas.removeAttribute('aria-hidden'); canvas.setAttribute('role', 'application'); canvas.setAttribute('aria-label', `${name}: ${tx(def.zoom ? 'keys' : 'turnKeys')}`); } else { canvas.removeAttribute('tabindex'); canvas.setAttribute('aria-hidden', 'true'); canvas.removeAttribute('role'); canvas.removeAttribute('aria-label'); } list.setAttribute('aria-label', `${name}: ${tx('listOf')}`);
-    const b = el.querySelector('.pname'); b.textContent = name; b.disabled = main; b.setAttribute('aria-label', main ? name : `${tx('makeMain')}: ${name} (${i + 1})`);
+    const b = el.querySelector('.pname'); b.hidden = main; b.setAttribute('aria-label', `${tx('makeMain')}: ${name} (${i + 1})`); b.dataset.tip = name;
     const x = el.querySelector('.px'); x.hidden = main; x.setAttribute('aria-label', `${tx('hide')}: ${name}`);
-    sel.hidden = def.views.length < 2; sel.setAttribute('aria-label', `${tx('view')}: ${name}`);
-    sel.innerHTML = def.views.map(v => `<option value="${v.id}">${esc(L(v.name))}</option>`).join(''); sel.value = S.views[def.id] || def.views[0].id;
+    const n = def.views.length, cur = def.views.findIndex(v => v.id === viewId(S)), nm = k => L(def.views[(cur + k + n) % n].name); mode.hidden = n < 2;
+    for (const c of mode.querySelectorAll('.chev')) { const k = +c.dataset.step; c.setAttribute('aria-label', `${tx(k < 0 ? 'prevView' : 'nextView')}: ${nm(k)}`); c.dataset.tip = nm(k); }
+    dots.setAttribute('aria-label', `${tx('view')}: ${name}`); const had = dots.contains(document.activeElement);
+    dots.innerHTML = def.views.map((v, j) => `<button type="button" data-v="${v.id}" aria-pressed="${j === cur}" aria-label="${esc(L(v.name))}"></button>`).join(''); if (had) dots.querySelector('[aria-pressed=true]')?.focus();
   }
   return pane;
 }

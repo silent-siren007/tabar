@@ -177,8 +177,9 @@ function make() {
     for (const q of ['bone', 'muscle']) if (meshes[q]) meshes[q].visible = !skin;
     if (meshes.skin) meshes.skin.visible = skin; if (meshes.ghost) meshes.ghost.visible = !skin; if (meshes.eye) meshes.eye.visible = o.eyes !== false;
     disc.visible = rim.visible = o.disc !== false;
-    const a = o.w / o.h, f = a < .72 ? .72 / a * .96 : 1, d = 4.15 * f, ty = .74;
-    cam.aspect = a; cam.position.set(Math.sin(o.yaw) * Math.cos(o.pit) * d, ty + Math.sin(o.pit) * d, Math.cos(o.yaw) * Math.cos(o.pit) * d); cam.lookAt(0, ty, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    // o.head (v3, pick 8A): the camera comes close to the head instead of framing the whole body.
+    const a = o.w / o.h, f = a < .72 ? .72 / a * .96 : 1, hq = o.head ? z.at('head', [0, 1.62, 0]) : null, hc = hq ? [hq[0] * k, (hq[1] - z.lo) * k, hq[2] * k] : [0, .74, 0], d = (o.head ? .95 : 4.15) * f, ty = hc[1];
+    cam.aspect = a; cam.position.set(hc[0] + Math.sin(o.yaw) * Math.cos(o.pit) * d, ty + Math.sin(o.pit) * d, hc[2] + Math.cos(o.yaw) * Math.cos(o.pit) * d); cam.lookAt(hc[0], ty, hc[2]); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     shared.uProbe.value = o.probe ? 1 : 0; renderer.setClearColor(0, 0); renderer.render(scene, cam); shared.uProbe.value = 0; E.renders++;
     E.last = { pose: z, k, w: o.w, h: o.h, skin, layers: Object.keys(meshes).filter(q => meshes[q].visible) };
     return E.canvas;

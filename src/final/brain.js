@@ -97,14 +97,15 @@ function schematic(g, R, cc, col, lit, round, al = 1) {
 // The objects: the eight tools at their first sign, and every moment's object but the two that are already tools.
 const objectsOf = D => { if (D._mindObjects) return D._mindObjects;
   return D._mindObjects = [...D.tools.map(q => ({ id: q.id, src: `tools/${q.id}`, time: D.out(q.out).time, pick: { type: 'out', id: q.out }, name: D.out(q.out).name })),
-    ...D.moments.filter(m => !['tools', 'handaxe'].includes(m.id)).map(m => ({ id: m.id, src: `moments/${m.id}`, time: m.time, pick: { type: 'm', id: m.id }, name: m.name }))]
+    ...D.moments.filter(m => !['tools', 'handaxe'].includes(m.id)).map(m => ({ id: m.id, src: `moments-line/${m.id}.svg`, time: m.time, pick: { type: 'm', id: m.id }, name: m.name }))]
     .sort((a, b) => b.time - a.time); };
+// v3 (Al): the side pane keeps only the newest object reached by now; each new one replaces the one before.
 function shelf(g, f, pane) {
-  const all = objectsOf(f.D), rows = (f.W - 16) / all.length < 22 ? 2 : 1, per = Math.ceil(all.length / rows), s = Math.min(26, (f.W - 16) / per), out = [], p = toPos(f.T);
-  all.forEach((o, i) => { if (o.time < f.T - 1e-9) return; const row = Math.floor(i / per), x = 8 + s * (i % per + .5), y = f.H - 6 - s * (rows - row - .5), im = pic(o.src);
-    out.push({ id: o.id, x, y, s }); if (im.ok) { g.globalAlpha = f.still ? 1 : .25 + .75 * smooth((p - toPos(o.time)) / .012); g.drawImage(im.im, x - s / 2, y - s / 2, s, s); g.globalAlpha = 1; }
-    pane.hit(x, y, s / 2, o.pick, L(o.name)); });
-  return { out, h: rows * s + 8 };
+  const now = objectsOf(f.D).filter(o => o.time >= f.T - 1e-9).pop(); if (!now) return { out: [], h: 0 };
+  const s = Math.min(48, f.H * .26, f.W * .4), x = f.W / 2, y = f.H - 4 - s / 2, im = pic(now.src), p = toPos(f.T);
+  if (im.ok) { g.globalAlpha = f.still ? 1 : .25 + .75 * smooth((p - toPos(now.time)) / .012); g.drawImage(im.im, x - s / 2, y - s / 2, s, s); g.globalAlpha = 1; }
+  pane.hit(x, y, s / 2, now.pick, L(now.name));
+  return { out: [{ id: now.id, x, y, s }], h: s + 8 };
 }
 function side(g, f, pane) {
   const list = f.focus.shown, n = list.length, lit = litNow(f), line = f.focus.line, rack = shelf(g, f, pane), num0 = 20, top = 4, h = Math.max(24, f.H - top - rack.h - num0), w = f.W / n;
