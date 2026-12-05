@@ -1,0 +1,18 @@
+{
+  "_rule": "Plan v2 (2026-12-04) phone gate for final.html: every tab (globe, tree, body, brain) at 375x812, fa + en, light + dark, iPhone 14 WebKit + Pixel 7 Chromium, measured by e2e/tests/layout.spec.ts (measureLayout in layout.ts; definitions in the /ui-check skill). max = may not exceed, min = must reach. A limit only loosens when the approved plan names the delta.",
+  "mode": "expected-fail",
+  "_mode": "expected-fail until plan v2 S2: today's page misses stageShare (baseline-2026-12-04.json), so each budget test runs under test.fail(). S2 flips this one value to \"blocking\" (or run with BUDGET_MODE=blocking).",
+  "layout": {
+    "phone": {
+      "max": {
+        "hScroll": 1,
+        "controlRows": 1,
+        "clippedText": 0
+      },
+      "min": {
+        "stageShare": 0.55,
+        "minTapPx": 44
+      }
+    }
+  }
+}

@@ -1,0 +1,79 @@
+import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import budgets from '../ui-budgets.json';
+import { measureLayout, type Layout } from './layout';
+
+// Plan v2 S0: the numbers gate. Every tab of final.html at 375x812 on both engines, in Persian and English, light and dark.
+// The budget tests are expected to fail (test.fail) until S2 makes the phone layout fit; then ui-budgets.json "mode" (or
+// BUDGET_MODE) becomes "blocking". The numbers are printed as [layout] lines either way (they land in the CI log too).
+test.use({ viewport: { width: 375, height: 812 } });
+
+type Limits = { max?: Record<string, number>; min?: Record<string, number> };
+const LIMITS = (budgets as unknown as { layout: Record<string, Limits> }).layout.phone;
+const BLOCKING = (process.env.BUDGET_MODE || budgets.mode) === 'blocking';
+const TABS = ['globe', 'tree', 'body', 'brain'] as const;
+
+function broken(m: Layout, b: Limits): string[] {
+  const v = m as unknown as Record<string, number>;
+  return [
+    ...Object.entries(b.max ?? {}).filter(([k, lim]) => !(v[k] <= lim)).map(([k, lim]) => `${k} ${v[k]} > ${lim}`),
+    ...Object.entries(b.min ?? {}).filter(([k, lim]) => !(v[k] >= lim)).map(([k, lim]) => `${k} ${v[k]} < ${lim}`),
+  ];
+}
+
+// A fresh context has empty storage, so the page starts in Persian; English is one press on the language button.
+async function open(page: Page, lang: 'fa' | 'en', scheme: 'light' | 'dark', tab: string) {
+  await page.emulateMedia({ colorScheme: scheme });
+  await page.goto('/final.html');
+  await page.waitForFunction(() => !!(window as any).tabarFinal);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fa');
+  if (lang === 'en') {
+    await page.locator('#lang').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  }
+  await page.locator(`#tabs [data-main="${tab}"]`).click();
+  await expect(page.locator(`#tabs [data-main="${tab}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator(`.pane.main[data-pane="${tab}"]`)).toBeVisible();
+  await page.evaluate(async () => { // two real frames, then the page's own synchronous draw
+    for (let i = 0; i < 2; i++) await new Promise(r => requestAnimationFrame(() => r(null)));
+    (window as any).tabarFinal.flush();
+  });
+}
+
+async function record(page: Page, testInfo: TestInfo, key: string, m: Layout) {
+  console.log(`[layout] ${testInfo.project.name} ${key} ${JSON.stringify(m)}`);
+  await testInfo.attach(`layout-${key}.json`, { body: JSON.stringify(m, null, 2), contentType: 'application/json' });
+  const png = await page.screenshot();
+  await testInfo.attach(`layout-${key}.png`, { body: png, contentType: 'image/png' });
+  // LAYOUT_SHOTS_DIR=<dir>: the screenshots for qa-ui and for Al
+  const dir = process.env.LAYOUT_SHOTS_DIR;
+  if (dir) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, `${testInfo.project.name}-${key}.png`), png); }
+}
+
+test('measureLayout reads known boxes right (self-test)', async ({ page }) => {
+  await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1"><style>*{margin:0;padding:0;box-sizing:border-box}body{font:14px sans-serif}
+    #top,#rail{display:flex}#rail{width:375px;overflow-x:auto}#top button{width:60px;height:44px}#rail button{flex:none;width:200px;height:30px}
+    .pane canvas{display:block;width:375px;height:406px}.cut{width:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>
+    <header id="top"><button>a</button><button>b</button></header>
+    <div class="pane main"><canvas></canvas></div>
+    <section id="rail"><button>c</button><button>d</button></section><p class="cut">a long line of text</p>`);
+  const m = await measureLayout(page);
+  expect(m).toMatchObject({ stageShare: 0.5, stagePx: 406, controlRows: 2, railRows: 1, clippedText: 1, minTapPx: 30, controls: 4, offscreenCtl: 1, hScroll: 0 });
+});
+
+for (const tab of TABS) for (const lang of ['fa', 'en'] as const) for (const scheme of ['light', 'dark'] as const) {
+  const key = `${tab}-${lang}-${scheme}`;
+  test(`V2-Q5 phone budget ${key}`, async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await open(page, lang, scheme, tab);
+    const m = await measureLayout(page);
+    await record(page, testInfo, key, m);
+    expect(errors, 'no page errors').toEqual([]);
+    // Only the budget itself is expected to fail: a page that does not load or throws stays a real failure.
+    if (!BLOCKING) test.fail(true, 'plan v2 S0: today\'s page misses the phone budget (stageShare); blocking from S2');
+    expect(broken(m, LIMITS), `${key} at 375x812: ${JSON.stringify(m)}`).toEqual([]); // every broken limit at once
+  });
+}
