@@ -245,6 +245,54 @@
         for (const x of l) { Q.pick({ type, id: x.id }); Q.flush(); if (!$('#card h2')?.textContent.trim() || /undefined|NaN|null|\[object/.test($('#card').innerHTML + $('#year').textContent)) failed.push(`${lang} card ${type}:${x.id}`); else passed++; }
       Q.pick({ type: 'sp', id: 'naledi' }); Q.flush(); ok(`${lang} more opens the old page`, $('#card a.more')?.getAttribute('href') === 'index.html#sp-naledi');
     }
+    // ==== V2 body/moments checks (branch v2/body; PLAN-v2 V2-Q10, V2-Q11). Replaces the old moment-card text checks. ====
+    {
+      const { toPos, toTime } = await import(new URL('src/final/time.js', location.href));
+      const settle2 = async () => { await wait(10); await raf(); Q.flush(); };
+      // V2-Q10: a cold load with Body closed stays under 3 MB and asks for none of the Body pane's own pictures; opening Body asks
+      const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:-3000px;top:0;width:1440px;height:900px;border:0'; fr.src = 'final.html?t=7&main=globe&hide=body'; document.body.append(fr);
+      await new Promise(r => fr.onload = r); for (let i = 0; i < 100 && !fr.contentWindow.tabarFinal; i++) await wait(50);
+      const F = fr.contentWindow, FQ = F.tabarFinal; for (let i = 0; i < 60 && (!FQ?.pictures || FQ.pictures.pending); i++) { await wait(100); FQ?.flush(); } await wait(300);
+      const res = () => F.performance.getEntriesByType('resource'), own = r => /assets\/body\/(line|face)\/|assets\/body\/joints\.json/.test(r.name);
+      const bytes = res().reduce((n, r) => n + (r.encodedBodySize || r.transferSize || 0), F.performance.getEntriesByType('navigation')[0]?.encodedBodySize || 0);
+      ok('V2-Q10 cold load with Body closed is at most 3 MB', bytes > 0 && bytes <= 3 * 1024 * 1024, Math.round(bytes / 1024) + ' KB');
+      ok('V2-Q10 no Body pictures before Body opens', !res().some(own), res().filter(own).map(r => r.name).slice(0, 3));
+      FQ.set({ main: 'body', hidden: [] }); for (let i = 0; i < 60; i++) { await wait(100); FQ.flush(); if (res().some(own) && !FQ.pictures.pending) break; }
+      ok('V2-Q10 Body pictures come once Body opens', res().some(own)); fr.remove();
+      // V2-Q11: every moment's object flies from the card and lands on its own mark; at most two lines of moment text on screen
+      const lines = el => { const r = el.getBoundingClientRect(); if (!r.height) return 0; const lh = parseFloat(getComputedStyle(el).lineHeight) || 20; return Math.round(r.height / lh); };
+      const mtext = () => $$('#card h2, #card .meta > span').filter(el => shown(el) && el.textContent.trim()).reduce((n, el) => n + lines(el), 0);
+      const markAt = T => { const c = $('#track canvas'), r = c.getBoundingClientRect(); return { x: r.left + 13 + toPos(T) * (c.clientWidth - 26), y: r.top + 12 }; };
+      const landed = async (id, ms = 4000) => { for (const end = performance.now() + ms; performance.now() < end;) { const f = $(`.mfly[data-moment="${id}"][data-landed]`); if (f) { const r = f.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; } await raf(); } return null; };
+      for (const lang of ['fa', 'en']) {
+        if (document.documentElement.lang !== lang) { $('#lang').click(); await settle2(); }
+        reset(); await settle2();
+        for (const [i, m] of Q.D.moments.entries()) {
+          if (i) { $('#next').click(); await settle2(); } else { Q.set({ T: m.time }); await settle2(); }
+          const pic = $('#card img.mobj'); ok(`V2 ${lang} ${m.id}: its object is on the card`, !!pic && pic.getAttribute('src') === `assets/moments/${m.id}.webp`, pic?.getAttribute('src'));
+          const text = mtext(), para = (m.sentence[lang] || '').slice(0, 30);
+          const shownPara = $$('#card p, #card li').filter(el => shown(el) && !el.closest('details:not([open])')).some(el => para && el.textContent.includes(para));
+          if (!phone) ok(`V2-Q11 ${lang} ${m.id}: at most two lines of moment text`, text <= 2 && !shownPara, [text, shownPara]);
+          if (i) { const at = await landed(m.id), mk = markAt(m.time); ok(`V2-Q11 ${lang} ${m.id}: lands on its mark (Next)`, !!at && Math.hypot(at.x - mk.x, at.y - mk.y) <= 6, at && [Math.round(at.x - mk.x), Math.round(at.y - mk.y)]); }
+        }
+        // "more" opens the paragraph; a picked moment shows the same two lines, and flies too
+        $('#card .mmore summary')?.click(); await settle2(); ok(`V2 ${lang} more opens the paragraph`, $('#card .mmore')?.open && $$('#card .mmore p').some(shown));
+        const mm = Q.D.moments[4]; Q.pick({ type: 'm', id: mm.id }); await settle2();
+        ok(`V2 ${lang} picked moment: object and at most two lines`, $('#card img.mobj')?.dataset.moment === mm.id && mtext() <= 2);
+        { const at = await landed(mm.id), mk = markAt(mm.time); ok(`V2-Q11 ${lang} picked moment lands on its mark`, !!at && Math.hypot(at.x - mk.x, at.y - mk.y) <= 6, at && [at.x - mk.x, at.y - mk.y]); }
+        // Play through a moment: time reaches it, its object flies
+        Q.pick(null); const mp = Q.D.moments[1]; Q.set({ T: toTime(toPos(mp.time) - .003) }); await settle2(); $('#play').click();
+        { const at = await landed(mp.id, 6000), mk = markAt(mp.time); if (Q.playing) $('#play').click(); ok(`V2-Q11 ${lang} play through ${mp.id}: lands on its mark`, !!at && Math.hypot(at.x - mk.x, at.y - mk.y) <= 6, at && [at.x - mk.x, at.y - mk.y]); }
+      }
+      // reduced motion: no flight, the object is simply on the card
+      const MQ = MediaQueryList.prototype, was = Object.getOwnPropertyDescriptor(MQ, 'matches');
+      Object.defineProperty(MQ, 'matches', { configurable: true, get() { return /reduce/.test(this.media) || was.get.call(this); } });
+      try { reset(); await settle2(); $('#next').click(); await settle2(); let flew = false; for (let i = 0; i < 30; i++) { if ($('.mfly')) flew = true; await wait(40); }
+        ok('V2 reduced motion: no flight', !flew); ok('V2 reduced motion: the object is on the card', $('#card img.mobj')?.dataset.moment === Q.D.moments[1].id && getComputedStyle($('#card img.mobj')).opacity === '1'); }
+      finally { Object.defineProperty(MQ, 'matches', was); }
+      reset(); await settle2();
+    }
+    // ==== end V2 body/moments checks ====
   } catch (e) { errors.push('smoke threw: ' + e.stack); }
   reset(); removeEventListener('error', onErr); removeEventListener('unhandledrejection', onErr); console.error = ce;
   return { ok: !failed.length && !errors.length, passed, failed: failed.slice(0, 80), errors: errors.slice(0, 20), p95: Q.p95, frameP95: Q.frameP95 };

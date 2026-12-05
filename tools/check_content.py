@@ -103,7 +103,8 @@ else:
 
 # --- pictures: every file belongs to a folder with a known licence, and the credits reach the screen ---
 A = ROOT / 'assets'
-LIC = {'body': ('CC0 1.0', 'MakeHuman'), 'brain': ('CC BY 4.0', 'BodyParts3D, © The Database Center for Life Science'), 'tools': ('CC BY-NC 4.0', 'modelled from scratch')}
+LIC = {'body': ('CC0 1.0', 'MakeHuman'), 'brain': ('CC BY 4.0', 'BodyParts3D, © The Database Center for Life Science'), 'tools': ('CC BY-NC 4.0', 'modelled from scratch'),
+       'moments': ('CC BY-NC 4.0', 'rendered by the author of Tabar')}
 try: lic = (A / 'LICENSES.md').read_text(encoding='utf8')
 except OSError as e: err(f'assets/LICENSES.md: {e}'); lic = ''
 for d, (name, credit) in LIC.items():
@@ -111,6 +112,10 @@ for d, (name, credit) in LIC.items():
     if name not in row: err(f'assets/LICENSES.md: no {name} row for {d}/')
     if credit not in lic: err(f'assets/LICENSES.md: {d}/ has no credit {credit!r}')
     if not list((A / d).rglob('*.webp')): err(f'assets/{d}: no pictures')
+for m in ix['moments']:  # V2: one object per moment, small enough for the first screen
+    f = A / 'moments' / f"{m['id']}.webp"
+    if not f.exists(): err(f'assets/moments: no object for moment {m["id"]}')
+    elif f.stat().st_size > 40 * 1024: err(f'assets/moments/{f.name}: {f.stat().st_size // 1024} KB, over 40 KB')
 if 'Changes made for Tabar' not in lic: err('assets/LICENSES.md: no note of the changes (CC BY 4.0 asks for it)')
 for f in sorted(A.rglob('*')):
     if f.is_dir() or f.name == '.DS_Store': continue

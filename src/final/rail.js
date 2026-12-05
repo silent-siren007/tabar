@@ -8,12 +8,17 @@ import { tx } from './text.js';
 const PAD = 13, TICKS = [7, 4, 2, 1, .3, .05, 0], FEW = [7, 2, .3, 0];
 const ICON = { play: '<path d="M3 1l10 6-10 6z"/>', pause: '<rect x="2" y="1" width="4" height="12"/><rect x="8" y="1" width="4" height="12"/>' };
 
+// V2: where a moment's mark is on screen (the card's flying objects land there). Null while the rail is not laid out.
+let markOf = null;
+export const railMark = T => markOf ? markOf(T) : null;
+
 export function createRail(el, { D, setT, pick, play, sound, setSpeed, step }) {
   el.innerHTML = `<div id="ctl"><button type="button" class="chip" id="play"></button><div id="speed" role="group"></div>
     <button type="button" class="chip" id="prev"></button><button type="button" class="chip" id="next"></button><button type="button" class="chip" id="snd" aria-pressed="false">♪</button><span id="mname"></span></div>
     <div id="track"><canvas></canvas><input type="range" id="time" min="0" max="1000" step="1"></div>`;
   const $ = s => el.querySelector(s), cv = $('canvas'), g = cv.getContext('2d'), time = $('#time'), track = $('#track');
   const X = T => PAD + toPos(T) * (cv.clientWidth - PAD * 2);
+  markOf = T => { const r = cv.getBoundingClientRect(); return r.width ? { x: r.left + X(T), y: r.top + 12 } : null; };
   time.addEventListener('input', () => setT(toTime(time.value / 1000)));
   $('#play').addEventListener('click', () => play()); $('#snd').addEventListener('click', () => sound());
   $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));

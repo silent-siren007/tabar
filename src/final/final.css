@@ -86,3 +86,11 @@ canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-
   #tabs button{min-height:44px;text-align:center;border-radius:10px;border:1px solid var(--line);font-size:13px}
   #tabs [aria-pressed=true]{background:var(--fg);color:var(--bg);font-weight:700}
 }
+/* ---- V2 body/moments (v2/body): the moment's object on the card, its flight to the rail, "more" for the paragraph ---- */
+#card .mfig{margin:0;height:112px;display:grid;place-items:center}
+#card .mobj{width:112px;height:112px;object-fit:contain}
+#card .mmore summary{cursor:pointer;color:var(--accent);font-size:13px;width:max-content}
+#card .mmore[open]{display:flex;flex-direction:column;gap:6px}
+.mfly{position:fixed;z-index:50;pointer-events:none;object-fit:contain;left:0;top:0;width:0;height:0}
+@media (max-width:1000px){ #card .mfig{height:64px;justify-items:start}#card .mobj{width:64px;height:64px} }
+/* ---- end V2 body/moments ---- */
