@@ -1,8 +1,9 @@
-// Globe skin «Explorer»: the old artifact globe («کره‌ی تبار، دو حالت», #explorer) drawn on the dashboard's own camera and data.
-// Ported from its src/globe.js draw(): sphere with shadow, graticule, shelves, land, ice, range washes, limb shading, footprint
-// routes in the style «کف پای واقعی» (print) on fixed step places, lamps for sites, fresh-site names. Colours are the
-// artifact's tokens: "cave" for the dark dashboard, "atlas" if the page ever turns light. Its species colours are the
-// artifact's own (group tokens), so the globe looks as it did; the other panes keep the dashboard's shades.
+// Globe skins: the two modes of Al's artifact globe («کره‌ی تبار، دو حالت», #explorer; its gallery.js MODES), drawn on the
+// dashboard's own camera and data. «رد پا»: a thin line for the route walked so far with footsteps only at its head, lamps on
+// the sample's globe. «ستون‌ها»: the navy lamp globe, a column on every site as tall as its age, no routes. Ported from its
+// src/globe.js draw(): sphere with shadow, graticule, shelves, land, ice, range washes, limb shading, lamps, fresh-site names.
+// Colours are the artifact's tokens: "cave" for the dark dashboard, "atlas" if the page ever turns light; its species colours
+// are the artifact's own (group tokens). The camera follows time as the artifact's did (buildCam / camAt).
 import { L } from '../i18n.js';
 import { aliveAt } from './rules.js';
 import { TAU, clamp, mix, rgba, rtl } from './draw.js';
@@ -21,10 +22,14 @@ const KEY = { sahelanthropus: 'line', orrorin: 'line', ardipithecus: 'ard', anam
 // Read once and kept: a style lookup every frame forces the browser to work out the page's styles. Forgotten when the theme or
 // the language can have changed it.
 let pal = null; const forget = () => { pal = null; };
-new MutationObserver(forget).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir', 'class', 'style', 'data-theme'] });
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', forget);
+if (typeof document !== 'undefined') { // qa/final-rules.mjs imports this file in node
+  new MutationObserver(forget).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir', 'class', 'style', 'data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', forget); }
 export const palette = () => pal || (pal = (getComputedStyle(document.documentElement).colorScheme || '').trim() === 'light' ? PAL.atlas : PAL.cave);
 const spCol = (c, id) => c.c[KEY[id]] || c.ochre;
+// The artifact's two modes (gallery.js MODES), and the ground of its navy lamp globe (globe.js GND.navy).
+export const MODES = { steps: { foot: 'lead', lamp: 'glow', cols: false, routes: true, fa: 'رد پا', en: 'Footsteps' }, cols: { foot: 'lead', lamp: 'navy', cols: true, routes: false, fa: 'ستون‌ها', en: 'Columns' } };
+const GND = { navy: { globeA: '#0d1420', globeB: '#04060a', land: '#141c29', edge: 'rgba(34,48,70,.4)', rim: '#5b7fb5', line: '#22304666' } };
 
 // ---------- small maths ----------
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -32,6 +37,7 @@ const mixRGB = (a, b, wa) => { const A = hex(a), B = hex(b); return `rgb(${A.map
 const mixHex = (a, b, k) => '#' + hex(a).map((v, i) => Math.round(v * k + hex(b)[i] * (1 - k)).toString(16).padStart(2, '0')).join('');
 const L0 = Math.log(7e6), L1 = Math.log(1e4);
 export const fOf = T => (L0 - Math.log(clamp(T * 1e6, 1e4, 7e6))) / (L0 - L1); // the artifact's time axis (log years)
+const Tof = f => Math.exp(L0 - f * (L0 - L1)) / 1e6;
 const vec = ([lo, la]) => { const f = la * RAD, l = lo * RAD, c = Math.cos(f); return [c * Math.cos(l), c * Math.sin(l), Math.sin(f)]; };
 const ang = (a, b) => { const A = vec(a), B = vec(b); return Math.acos(clamp(A[0] * B[0] + A[1] * B[1] + A[2] * B[2], -1, 1)); };
 function slerp(a, b, k) {
@@ -47,7 +53,7 @@ export function prepare(D) {
     const w = r.pts, pts = [[w[0][0], w[0][1]]], us = [0], Ts = [w[0][2]]; let tot = 0;
     for (let i = 1; i < w.length; i++) { const a = w[i - 1], b = w[i], d = ang(a, b), n = Math.max(1, Math.ceil(d / (1.2 * RAD)));
       for (let k = 1; k <= n; k++) { pts.push(slerp(a, b, k / n)); us.push(tot + d * k / n); Ts.push(mix(a[2], b[2], k / n)); } tot += d; }
-    return { r, sps: r.species, sp: r.species[0], pts, u: us.map(x => tot ? x / tot : 0), T: Ts, tot, debated: r.certainty?.en === 'debated', st: {} };
+    return { r, sps: r.species, sp: r.species[0], pts, u: us.map(x => tot ? x / tot : 0), T: Ts, tot, debated: r.certainty?.en === 'debated', st: {}, fb: fOf(Ts.at(-1)), mid: pts[pts.length >> 1] };
   });
   const sites = D.sites.map(s => ({ s, f: fOf(s.time), young: Math.min(...s.range) }));
   // a site flares again when the head of a route of its species passes near it (450 km)
@@ -61,6 +67,7 @@ function progress(q, T) {
   let j = 0; while (j < t.length - 2 && t[j + 1] > T) j++;
   return q.u[j] + (q.u[j + 1] - q.u[j]) * clamp((t[j] - T) / ((t[j] - t[j + 1]) || 1));
 }
+export const headAt = (q, T) => { const p = progress(q, T); return p > 0 && p < 1 ? at(q, p) : null; }; // a route's walking head, or null
 function at(q, p) { let j = 0; while (j < q.u.length - 2 && q.u[j + 1] < p) j++; return slerp(q.pts[j], q.pts[j + 1], clamp((p - q.u[j]) / ((q.u[j + 1] - q.u[j]) || 1))); }
 // fixed places on the sphere, so a step never slides while the globe turns
 function steps(q, dg) {
@@ -73,6 +80,25 @@ function life(D, q, f) { // 1 while a species of the route lives, fading after t
   if (b === null || b <= 0) return 1; const fe = fOf(b); return f <= fe ? 1 : clamp(1 - (f - fe) / .03);
 }
 
+// ---------- the camera follows time (the artifact's buildCam): toward new sites and walking route heads, smoothed ----------
+function buildCam(ex) {
+  const N = 260, raw = []; let prev = vec([30, 5]);
+  for (let i = 0; i < N; i++) {
+    const f = i / (N - 1), T = Tof(f), v = [0, 0, 0], add = (ll, w) => { if (w < 1e-4) return; const c = vec(ll); v[0] += c[0] * w; v[1] += c[1] * w; v[2] += c[2] * w; };
+    for (const x of ex.sites) { const df = f - x.f; add(x.s.place, df >= 0 ? Math.exp(-Math.pow(df / .05, 2)) + .04 : .5 * Math.exp(-Math.pow(df / .015, 2))); }
+    for (const q of ex.routes) { const p = progress(q, T); if (p > 0 && p < 1) { add(at(q, p), 2.6); add(q.mid, .6); } else if (p >= 1) add(q.pts.at(-1), 2.2 * Math.exp(-Math.pow((f - q.fb) / .04, 2))); }
+    const m = Math.hypot(...v); raw.push(m > 1e-6 ? v.map(x => x / m) : prev); prev = raw.at(-1);
+  }
+  return raw.map((_, i) => { const v = [0, 0, 0];
+    for (let k = -12; k <= 12; k++) { const j = clamp(i + k, 0, N - 1), w = Math.exp(-k * k / 40); for (let d = 0; d < 3; d++) v[d] += raw[j][d] * w; }
+    return [Math.atan2(v[1], v[0]) / RAD, clamp(Math.atan2(v[2], Math.hypot(v[0], v[1])) / RAD * .85 + 4, -24, 42)]; });
+}
+// the centre [lon, lat] the camera looks at, at time T
+export function camAt(ex, T) {
+  const C = ex.cam || (ex.cam = buildCam(ex)), x = clamp(fOf(T)) * (C.length - 1), i = Math.floor(x), u = x - i, a = C[i], b = C[Math.min(C.length - 1, i + 1)];
+  return [((a[0] + (((b[0] - a[0]) + 540) % 360 - 180) * u) + 540) % 360 - 180, a[1] + (b[1] - a[1]) * u];
+}
+
 // ---------- one footprint (the artifact's SOLE + toes, style 'print') ----------
 const SOLE = 'M-.5 0C-.5-.15-.33-.17-.18-.14C0-.12.1-.22.22-.2C.32-.18.31 0 .28.1C.26.2.16.22.08.17C-.02.11-.1.05-.2.1C-.32.16-.5.14-.5 0Z';
 const TOES = [[.4, .13, .09, .068], [.435, .015, .052, .042], [.41, -.065, .046, .038], [.365, -.135, .04, .034], [.31, -.195, .034, .03]];
@@ -83,18 +109,34 @@ function print(g, col, c, a) {
   const k = c.dark ? mixHex(col, '#ffffff', .8) : col; g.globalAlpha = a * .8; g.fillStyle = k; g.fill(P);
   g.globalAlpha = a * .3; g.beginPath(); g.ellipse(-.36, 0, .12, .105, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(.15, -.01, .13, .165, .1, 0, 7); g.fill();
 }
+// style 'lead' (the artifact's «خط، با گام در سر راه»): a thin line for the part walked so far, prints only on the last 8 steps
 function feet(g, C, q, p, o, c) {
   const R = C.r, dg = R > 900 ? 1.6 : R > 520 ? 2.6 : R > 240 ? 3.9 : R > 150 ? 5.5 : 8, st = steps(q, dg), px = dg * RAD * R, Lf = clamp(px * .9, 12, 23), w = clamp(px * .2, 2.2, 5);
   let last = -1; while (last < st.length - 1 && st[last + 1][1] <= p + 1e-9) last++;
-  for (let i = 0; i <= last; i++) {
-    if (q.debated && i % 6 > 3) continue; // a debated route has gaps, as the sample's dashes
+  const part = []; for (let i = 0; i < q.pts.length && q.u[i] <= p + 1e-9; i++) part.push(q.pts[i]); if (p < 1) part.push(at(q, p));
+  g.beginPath(); curve(g, C, part); g.strokeStyle = o.col; g.globalAlpha = (o.dim ? .15 : .45) * o.life; g.lineWidth = 1.1; g.setLineDash(q.debated ? [4, 3] : []); g.stroke(); g.setLineDash([]);
+  for (let i = Math.max(0, last - 7); i <= last; i++) {
     const s = C.P(...st[i][0]); if (s[2] < .015) continue;
     const nx = C.P(...st[Math.min(i + 1, st.length - 1)][0]), pv = C.P(...st[Math.max(0, i - 1)][0]);
     const an = Math.atan2(nx[1] - pv[1], nx[0] - pv[0]), sd = i % 2 ? 1 : -1, back = last - i, rec = p < 1 ? Math.exp(-back / 14) : 0;
     const fs = clamp(Math.hypot(nx[0] - pv[0], nx[1] - pv[1]) / (2 * px || 1), .35, 1), a = (o.dim ? .16 : o.emph ? 1 : .78 + .22 * rec - .3 * o.age) * o.life * (.55 + .45 * fs);
-    g.save(); g.translate(s[0] - Math.sin(an) * sd * w, s[1] + Math.cos(an) * sd * w); g.rotate(an + sd * .09); g.scale(Lf * fs, Lf * -sd); print(g, o.col, c, a); g.restore();
+    g.save(); g.translate(s[0] - Math.sin(an) * sd * w, s[1] + Math.cos(an) * sd * w); g.rotate(an + sd * .09); g.scale(Lf * fs, Lf * -sd); print(g, o.col, c, a * (1 - back / 9)); g.restore();
   }
   g.globalAlpha = 1;
+}
+// columns (the artifact's drawColumns): from each site a column as tall as its age (cube root), growing when it appears
+function columns(g, C, f, ex, c, pane) {
+  const ff = fOf(f.T), R = C.r, A = [];
+  for (const x of ex.sites) { if (ff < x.f) continue; const a = C.P(...x.s.place), gr = clamp((ff - x.f + .012) / .03), k = 1 + .62 * Math.cbrt((x.s.time * 1e6 || 1e4) / 7e6) * gr * gr * (3 - 2 * gr);
+    A.push({ x, a, z: a[2], b: [C.cx + (a[0] - C.cx) * k, C.cy + (a[1] - C.cy) * k] }); }
+  for (const q of A.sort((p, r) => p.z - r.z)) {
+    const s = q.x.s, col = s.species.length ? spCol(c, s.species[0]) : c.ochre; g.globalAlpha = 1;
+    if (q.z < -.12) { if (Math.hypot(q.b[0] - C.cx, q.b[1] - C.cy) < R) continue; g.globalAlpha = .35; }
+    const gr = g.createLinearGradient(q.a[0], q.a[1], q.b[0] + .01, q.b[1] + .01); gr.addColorStop(0, rgba(col, .15)); gr.addColorStop(1, col);
+    g.beginPath(); g.moveTo(q.a[0], q.a[1]); g.lineTo(q.b[0], q.b[1]); g.strokeStyle = gr; g.lineWidth = f.main ? 5 : 2.4; g.lineCap = 'round'; g.stroke();
+    const live = f.T >= q.x.young - 1e-9 || ff - q.x.f < .012; g.fillStyle = live ? '#fff' : col; g.beginPath(); g.arc(q.b[0], q.b[1], live ? (f.main ? 6 : 3) : (f.main ? 3.4 : 1.8), 0, TAU); g.fill(); g.globalAlpha = 1;
+    if (q.z > -.12) pane.hit(q.b[0], q.b[1], 11, { type: 'site', id: s.id }, L(s.name));
+  }
 }
 
 // ---------- the sphere's parts ----------
@@ -154,26 +196,28 @@ export function labels(g, list, c, W, H, keep = []) {
 }
 
 // ---------- the whole picture ----------
-// own: { land, geo, borders, layers, ex: prepare(D), gaugeBox }; t: seconds for small motion (0 when still or frozen)
-export function draw(g, f, pane, C, own, t, still) {
-  const c = palette(), D = f.D, R = C.r, ff = fOf(f.T), on = own.layers, ex = own.ex, now = t * 1000;
+// own: { land, geo, borders, layers, ex: prepare(D), gaugeBox }; t: seconds for small motion (0 when still or frozen); M: a MODES entry
+export function draw(g, f, pane, C, own, t, still, M = MODES.steps) {
+  const G0 = GND[M.lamp] || null, c = G0 ? { ...palette(), globeA: G0.globeA, globeB: G0.globeB, line: G0.line, surface: '#0b0d10', ink: '#ece8de', dark: true } : palette();
+  const D = f.D, R = C.r, ff = fOf(f.T), on = own.layers, ex = own.ex, now = t * 1000, soft = M.lamp === 'glow';
   const spSel = f.S.pick?.type === 'sp' ? f.S.pick.id : null, siteSel = f.S.pick?.type === 'site' ? f.S.pick.id : null;
-  g.lineJoin = g.lineCap = 'round';
+  g.lineJoin = g.lineCap = 'round'; let q;
   // sphere + soft shadow, then the lit face
   g.save(); g.shadowColor = c.dark ? 'rgba(0,0,0,.55)' : 'rgba(26,34,36,.16)'; g.shadowBlur = R * .12; g.shadowOffsetY = R * .03; circle(g, C); g.fillStyle = c.globeB; g.fill(); g.restore();
-  let q = g.createRadialGradient(C.cx - R * .35, C.cy - R * .4, R * .05, C.cx, C.cy, R); q.addColorStop(0, c.globeA); q.addColorStop(1, c.globeB); circle(g, C); g.fillStyle = q; g.fill();
+  if (G0?.rim) { q = g.createRadialGradient(C.cx, C.cy, R * .96, C.cx, C.cy, R * 1.16); q.addColorStop(0, rgba(G0.rim, .35)); q.addColorStop(1, rgba(G0.rim, 0)); circle(g, C, R * 1.16); g.fillStyle = q; g.fill(); }
+  q = g.createRadialGradient(C.cx - R * .35, C.cy - R * .4, R * .05, C.cx, C.cy, R); q.addColorStop(0, c.globeA); q.addColorStop(1, c.globeB); circle(g, C); g.fillStyle = q; g.fill();
   g.beginPath(); for (const l of GRAT) curve(g, C, l); g.strokeStyle = c.line; g.globalAlpha = .9; g.lineWidth = .6; g.stroke(); g.globalAlpha = 1;
   // shelves dried by a low sea go under today's land
   const m = own.geo ? seaAt(own.geo, f.T) : null;
   if (on.ice && m !== null) for (const x of own.geo.land.items) { const s = x.stages.filter(z => m <= z.m && z.ring.length >= 25).sort((a, b) => a.m - b.m)[0]; if (!s) continue; // outlines under 25 points are too coarse to draw (Sunda at −40 m looked like an arrow)
     g.beginPath(); if (!ringPath(g, C, s.ring)) continue; g.globalAlpha = c.dark ? .66 : .6; g.fillStyle = mixRGB(c.land, c.ochre, .82); g.fill();
     g.beginPath(); for (const e of coastEdge(s.ring)) curve(g, C, e); g.globalAlpha = .45; g.strokeStyle = rgba(c.ochre, .8); g.lineWidth = .8; g.stroke(); g.globalAlpha = 1; }
-  if (own.landPolys) { g.fillStyle = mixRGB(c.land, c.globeA, c.dark ? .66 : .72); g.strokeStyle = mixRGB(c.land, c.globeB, c.dark ? .8 : .9); g.lineWidth = .6;
+  if (own.landPolys) { g.fillStyle = G0 ? G0.land : mixRGB(c.land, c.globeA, c.dark ? .66 : .72); g.strokeStyle = G0 ? G0.edge : mixRGB(c.land, c.globeB, c.dark ? .8 : .9); g.lineWidth = .6;
     for (const P of own.landPolys) { if (P[0].length < (f.main ? 6 : 12)) continue; g.beginPath(); if (!ringPath(g, C, P[0])) continue; for (const h of P.slice(1)) ringPath(g, C, h); g.fill('evenodd'); g.stroke(); } }
   if (on.ice && own.geo) for (const x of own.geo.ice.items) { if (!iceNow(x, f.T)) continue; g.beginPath(); if (!ringPath(g, C, x.ring)) continue;
     g.globalAlpha = c.dark ? .78 : .92; g.fillStyle = c.ice; g.fill(); g.globalAlpha = .75; g.strokeStyle = rgba(c.c.nea, c.dark ? .8 : .55); g.lineWidth = .9; g.stroke(); g.globalAlpha = 1; }
   // range washes: the soft patches of the first globe gallery
-  if (on.range) { g.save(); circle(g, C); g.clip();
+  if (on.range) { g.save(); circle(g, C); g.clip(); if (G0) g.globalCompositeOperation = 'lighter';
     for (const s of D.species) { if (!aliveAt(s, f.T)) continue; const col = spCol(c, s.id);
       for (const r of s.ranges) { if (r[3] < f.T) continue; const p = C.P(r[0], r[1]); if (p[2] < -.15) continue; const rr = R * Math.sin(Math.min(80, r[2]) * RAD);
         g.save(); g.translate(p[0], p[1]); g.rotate(Math.atan2(p[1] - C.cy, p[0] - C.cx)); g.scale(Math.max(.12, Math.abs(p[2])), 1);
@@ -183,12 +227,12 @@ export function draw(g, f, pane, C, own, t, still) {
   // limb shading and highlight
   g.save(); circle(g, C); g.clip();
   q = g.createRadialGradient(C.cx, C.cy, R * .62, C.cx, C.cy, R); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, c.dark ? 'rgba(0,0,0,.38)' : 'rgba(30,40,44,.13)'); g.fillStyle = q; g.fillRect(C.cx - R, C.cy - R, 2 * R, 2 * R);
-  q = g.createRadialGradient(C.cx - R * .42, C.cy - R * .48, 0, C.cx - R * .42, C.cy - R * .48, R * .9); q.addColorStop(0, c.dark ? 'rgba(255,240,210,.07)' : 'rgba(255,255,255,.35)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(C.cx - R, C.cy - R, 2 * R, 2 * R);
+  if (!G0?.rim) { q = g.createRadialGradient(C.cx - R * .42, C.cy - R * .48, 0, C.cx - R * .42, C.cy - R * .48, R * .9); q.addColorStop(0, c.dark ? 'rgba(255,240,210,.07)' : 'rgba(255,255,255,.35)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(C.cx - R, C.cy - R, 2 * R, 2 * R); }
   g.restore(); circle(g, C); g.strokeStyle = c.line; g.lineWidth = 1; g.stroke();
 
   const names = [];
-  // routes: footprints on their fixed steps, a soft light at the walking head
-  if (on.route) for (const r of ex.routes) {
+  // routes: a line walked so far, footprints at its head, a soft light at the walking head
+  if (M.routes && on.route) for (const r of ex.routes) {
     const p = progress(r, f.T); if (p <= 0) continue; const lf = life(D, r, ff); if (lf <= .01) continue;
     const col = spCol(c, r.sp), dim = spSel && !r.sps.includes(spSel), emph = !!spSel && !dim, age = p >= 1 ? clamp((ff - fOf(r.T.at(-1))) / .12) : 0;
     feet(g, C, r, p, { col, dim, emph, life: lf, age }, c);
@@ -204,9 +248,9 @@ export function draw(g, f, pane, C, own, t, still) {
     if (f.main && (X !== v.ox || Y !== v.oy)) { g.globalAlpha = .6; g.strokeStyle = c.muted; g.lineWidth = .7; g.beginPath(); g.moveTo(v.ox, v.oy); g.lineTo(X, Y); g.stroke(); g.fillStyle = c.muted; g.beginPath(); g.arc(v.ox, v.oy, 1.1, 0, TAU); g.fill(); }
     if (f.main && fresh && !still) { const ph = (now / 1500 + v.x.f * 37) % 1; g.globalAlpha = (1 - ph) * .7; g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.arc(X, Y, rr + 2 + ph * 13, 0, TAU); g.stroke(); }
     const live = f.T >= v.x.young - 1e-9 || ff - v.x.f < .012; let fr = Math.exp(-Math.pow(Math.max(0, ff - v.x.f) / .03, 2)); for (const z of v.x.pass) if (ff >= z) fr = Math.max(fr, .8 * Math.exp(-Math.pow((ff - z) / .02, 2)));
-    const fl = live && !still ? 1 + .12 * Math.sin(now / 200 + i * 2) : 1, rad = Rl * (live ? .1 : .05) * .8 * fl + fr * Rl * .05, a = clamp(.5 * (live ? 1 : .28) + .15 * fr) * .8 * (dim ? .35 : 1);
+    const fl = live && !still ? 1 + .12 * Math.sin(now / 200 + i * 2) : 1, rad = Rl * (live ? .1 : .05) * (soft ? .8 : 1) * fl + fr * Rl * .05, a = clamp(.5 * (live ? 1 : .28) + .15 * fr) * (soft ? .8 : 1) * (dim ? .35 : 1);
     q = g.createRadialGradient(X, Y, 0, X, Y, rad); q.addColorStop(0, rgba(col, a * (c.dark ? 1 : .9))); q.addColorStop(1, rgba(col, 0));
-    g.save(); if (c.dark) g.globalCompositeOperation = 'screen'; g.globalAlpha = 1; g.fillStyle = q; g.beginPath(); g.arc(X, Y, rad, 0, TAU); g.fill(); g.restore();
+    g.save(); if (c.dark) g.globalCompositeOperation = G0 ? 'lighter' : 'screen'; g.globalAlpha = 1; g.fillStyle = q; g.beginPath(); g.arc(X, Y, rad, 0, TAU); g.fill(); g.restore();
     g.globalAlpha = dim ? .35 : 1; g.fillStyle = live ? (c.dark ? '#fff6e0' : col) : col; g.beginPath(); g.arc(X, Y, live ? 3.4 : 1.9, 0, TAU); g.fill(); if (live && !c.dark) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.stroke(); }
     const r0 = rr * (sel ? 1.45 : fresh ? 1.2 : 1) * (dim ? .8 : 1);
     if (sel) { g.globalAlpha = 1; g.strokeStyle = c.ink; g.lineWidth = 1.6; g.beginPath(); g.arc(X, Y, r0 + 5, 0, TAU); g.stroke(); g.strokeStyle = col; g.globalAlpha = .5; g.lineWidth = 3; g.beginPath(); g.arc(X, Y, r0 + 8.5, 0, TAU); g.stroke(); }
@@ -215,6 +259,7 @@ export function draw(g, f, pane, C, own, t, still) {
   });
   // a picked place that is not a site (a moment, an output, a meeting with a site): the artifact's selection rings
   if (f.focus.place && !siteSel) { const p = C.P(...f.focus.place); if (p[2] > 0) { const r0 = rr * 1.45; g.strokeStyle = c.ink; g.lineWidth = 1.6; g.beginPath(); g.arc(p[0], p[1], r0 + 5, 0, TAU); g.stroke(); g.strokeStyle = c.ochre; g.globalAlpha = .5; g.lineWidth = 3; g.beginPath(); g.arc(p[0], p[1], r0 + 8.5, 0, TAU); g.stroke(); g.globalAlpha = 1; } }
+  if (M.cols) columns(g, C, f, ex, c, pane);
   if (!f.main) { own.labels = []; return; }
   const shown = names.filter(n => n.sel).concat(names.filter(n => n.fresh).sort((a, b) => b.pri - a.pri).slice(0, f.W < 560 ? 2 : 3));
   own.labels = labels(g, shown, c, f.W, f.H, own.gaugeBox ? [own.gaugeBox] : []);

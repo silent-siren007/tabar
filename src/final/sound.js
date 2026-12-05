@@ -1,6 +1,6 @@
-// Sound: invented notes, computed here (no recordings). In Harmony one held note per living species, as in the gallery: its
-// loudness is the species' level, the same number that makes its string vibrate. In the symphony of mind its seven
-// instruments play instead. Every other view is silent.
+// Sound: invented notes, computed here (no recordings). In every pane and view one held note per living species, as in the
+// gallery: its loudness is the species' level, the same number that makes its string vibrate in Harmony. When the symphony of
+// mind is the main view its seven instruments play instead (round 2, Al: sound in every view while time moves).
 // The rule: one master level after all voices, open only while time moves. moved() keeps it open for HOLD seconds on the
 // audio clock, so a hand that stops, a hidden tab or a stuck page closes it without anyone's help; close() does it now.
 import { aliveAt } from './rules.js';
@@ -14,8 +14,8 @@ const PART = { tools: { n: [60, 67], p: [0, 4, 8, 12, 6, 14, 2, 10] }, fire: { n
   language: { n: [67, 69, 72], p: [3, 7, 11] }, symbols: { n: [76, 79, 81, 84], p: [5, 13, 9, 1, 15, 7] }, culture: { n: [36, 43], p: [0, 6, 12] } };
 const BEAT = 60 / 92 / 4;
 
-// Which instrument the main view plays, or null: silent.
-export const soundKind = S => S.main === 'tree' && S.views.tree === 'harmony' ? 'held' : S.main === 'brain' && S.views.brain === 'symphony' ? 'symphony' : null;
+// Which instrument plays: the symphony when it is the main view, the held notes in every other pane and view.
+export const soundKind = S => S.main === 'brain' && S.views.brain === 'symphony' ? 'symphony' : 'held';
 
 // A species' level: 1 while it lives, 0 when not, moving between them in RAMP seconds. Its string vibrates with it and its
 // note is as loud as it, so the eye and the ear read one number. Below EPS a string is still and a note is silent.
@@ -112,7 +112,7 @@ export function createSound(D, Ctx = globalThis.AudioContext || globalThis.webki
     while (r.at < now + AHEAD) { for (const [id, n] of symphonyAt(D, T, r.step)) strike(r, id, n, Math.max(r.at, now)); r.at += BEAT; r.step++; }
   }
 
-  // Time has just moved to T, and a main view of this kind is open.
+  // Time has just moved to T; kind: the instrument of the main view.
   function moved(T, kind) {
     if (!c || blocked) return; wake(); if (asleep || c.state !== 'running') return; // nothing is queued for later
     const now = c.currentTime; if (run && (run.kind !== kind || now >= run.kept + HOLD)) close();

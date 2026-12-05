@@ -10,6 +10,7 @@ import { load, known, resolve, focusOf, momentAt, stepMoment } from './rules.js'
 import { createRail } from './rail.js';
 import { createSound, createLevels, soundKind, EPS, RAMP } from './sound.js';
 import { createCard } from './card.js';
+import { ANATOMY_CREDIT_ROW } from './body.js';
 import { onPicture, stats } from './pictures.js';
 import { tx } from './text.js';
 
@@ -36,7 +37,8 @@ $('#dash').innerHTML = `<header id="top"><span class="brand" id="brand"></span><
 const CREDITS = {
   title: { fa: 'منابع تصویر', en: 'Image credits' },
   rows: [
-    { what: { fa: 'بدن‌ها و سرها', en: 'Bodies and heads' }, who: 'MakeHuman', lic: 'CC0 1.0', href: 'https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md',
+    ANATOMY_CREDIT_ROW,
+    { what: { fa: 'تن‌های کوچک در پنجره‌های درخت', en: 'Small bodies in the tree windows' }, who: 'MakeHuman', lic: 'CC0 1.0', href: 'https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md',
       change: { fa: 'با اندازه‌های هر گونه تغییر شکل داده شده، ژست گرفته، چهره صاف شده و با Blender رندر شده است.', en: 'Reshaped with the numbers of each species, posed, the face smoothed away, rendered with Blender.' } },
     { what: { fa: 'مغز', en: 'Brain' }, who: 'BodyParts3D © The Database Center for Life Science (DBCLS)', lic: 'CC BY 4.0', href: 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html',
       change: { fa: 'فقط مغز نگه داشته شده؛ بخش‌ها به ناحیه‌ها گروه شده‌اند؛ رنگ، نور و دوربین تازه؛ نسخه‌ی صافِ بی‌چین و ماسک ناحیه‌ها ساخته شده؛ در ۱۲ زاویه با Blender رندر شده و روی صفحه مقیاس و رنگ می‌گیرد. صاحب اثر این استفاده را تأیید نکرده است.', en: 'Only the brain was kept; parts were grouped into regions; new colours, light and camera; a smoothed version without folds and region masks were made; rendered with Blender at 12 angles, and scaled and coloured on screen. The licensor does not endorse this use.' } },
@@ -68,16 +70,16 @@ const rail = createRail($('#rail'), { D, pick, setT: byHand, play: () => playing
 const card = createCard($('#card'), D, api);
 const panes = PANES.map(def => createPane(def, $('#panes'), api));
 
-function set(patch) { Object.assign(S, patch); if ('T' in patch) S.T = clampT(S.T); if ('main' in patch || 'hidden' in patch || 'views' in patch) { chrome(); if (!kind()) hush(); } save(); mark(); }
+function set(patch) { Object.assign(S, patch); if ('T' in patch) S.T = clampT(S.T); if ('main' in patch || 'hidden' in patch || 'views' in patch) chrome(); save(); mark(); }
 
-// ---------- sound: only while time moves (Play, or a drag), only in Harmony and Symphony of mind; see sound.js ----------
+// ---------- sound: only while time moves (Play, or a drag), in every pane and view; see sound.js ----------
 // One level per species drives both its string in Harmony and its note.
 const levels = createLevels(D);
 const sound = createSound(D, undefined, () => soundChrome(), s => levels.get(s.id));
 const kind = () => soundKind(S);
 let lastDrag = -1e9;
 // One jump on the rail is not a drag; two changes close together are.
-function dragged() { const now = performance.now(), near = now - lastDrag < 250; lastDrag = now; if (near && kind()) sound.moved(S.T, kind()); }
+function dragged() { const now = performance.now(), near = now - lastDrag < 250; lastDrag = now; if (near) sound.moved(S.T, kind()); }
 const hush = () => { lastDrag = -1e9; sound.close(); };
 const tab = () => sound.block(document.hidden); document.addEventListener('visibilitychange', tab); addEventListener('pagehide', hush); tab();
 function soundChrome() { rail.sound(sound.available, sound.on); $('#invented').hidden = !sound.on; $('#invented').textContent = tx('invented'); }
@@ -107,7 +109,7 @@ function frame(now) {
   const gap = (t0 - lastFrame) / 1000, dt = gap < .2 ? gap : 1 / 60; lastFrame = t0;
   // the levels first, so the strings and the notes of this frame agree; a slow frame in the middle of a ramp does not stretch it
   levels.update(S.T, levels.moving ? Math.min(RAMP, gap) : dt);
-  if (movedNow && kind()) sound.moved(S.T, kind()); else sound.follow();
+  if (movedNow) sound.moved(S.T, kind()); else sound.follow();
   const still = calm.matches, f = { n: frameNo, T: S.T, t: still ? 0 : t0 / 1000, S, D, focus: focusOf(D, S.pick, S.T), playing, still, levels, byHand };
   const moving = panes.filter(p => p.step(dt, f)); for (const p of panes) if (all || moving.includes(p)) p.draw(f);
   if (moving.length || levels.moving) ask();

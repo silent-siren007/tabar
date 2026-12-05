@@ -127,7 +127,7 @@ for f in sorted(A.rglob('*')):
     if r.parts[0] == 'anatomy' and r.name in ANATOMY: continue
     if r.parts[0] not in LIC or f.suffix != '.webp': err(f'assets/{r.as_posix()}: no licence covers it')
 for f, words in {'src/final/pictures.js': ['MakeHuman · CC0', 'BodyParts3D © DBCLS · CC BY 4.0'], 'src/final/body.js': ['ANATOMY_CREDIT'], 'src/final/anatomy.js': ['BodyParts3D © DBCLS · CC BY 4.0', 'The Database Center for Life Science', 'does not endorse', 'three.js r128 (MIT)', 'integrity'], 'src/final/brain.js': ['BRAIN_CREDIT', 'The Database Center for Life Science', 'changed: simplified'],
-                 'src/final/globe.js': ['BODY_CREDIT'], 'src/final/tree.js': ['BODY_CREDIT'], 'LICENSE-CONTENT.md': ['assets/LICENSES.md'], 'README.md': ['assets/LICENSES.md']}.items():
+                 'src/final/tree.js': ['BODY_CREDIT'], 'LICENSE-CONTENT.md': ['assets/LICENSES.md'], 'README.md': ['assets/LICENSES.md']}.items():
     src = (ROOT / f).read_text(encoding='utf8')
     for w in words:
         if w not in src: err(f'{f}: credit {w!r} is missing')
