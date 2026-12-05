@@ -206,7 +206,7 @@
       Q.set({ main: 'tree', T: .05, views: { tree: 'windows' } }); await pics(); ok(`${lang} windows have bodies`, Tr.own.bodies === Q.D.species.filter(s => s.start >= .05 && s.end <= .05).length, Tr.own.bodies); credit(Tr, 'MakeHuman');
       ok(`${lang} no picture failed`, Q.pictures && !Q.pictures.failed.length, Q.pictures?.failed);
       // review fixes: the mirrored face, honest names, unknown makers, credits beside small pictures
-      Q.set({ views: {}, T: 3.31, pick: { type: 'sp', id: 'kenyanthropus' } }); await pics(); Q.set({ T: 3.3 }); await pics(); ok(`${lang} an output of unknown maker grows from no candidate`, !Bo.hits.some(h => h.pick.id === 'lomekwian-stone-tools'));
+      { const m0 = Q.S.main; Q.set({ views: {}, main: 'body', T: 3.31, pick: { type: 'sp', id: 'kenyanthropus' } }); await pics(); Q.set({ T: 3.3 }); await pics(); Q.flush(); ok(`${lang} an output of unknown maker grows from no candidate`, Bo.main && !Bo.hits.some(h => h.pick.id === 'lomekwian-stone-tools')); Q.set({ main: m0 }); } // body as main: the fan is drawn only there (a phone keeps a hidden side pane's old hits)
       if (!phone) { reset(); await pics(); for (const id of ['body', 'brain']) ok(`${lang} ${id} no credit beside the small picture (it is in the note)`, ![...pane(id).el.querySelectorAll('a.credit')].some(shown)); }
       { const B = pane('brain'); Q.set({ main: 'brain', T: .25, pick: { type: 'sp', id: 'heidelbergensis' } }); await pics(); ok(`${lang} parietal is not lit on another species`, !B.own.last.lit.includes('parietal'), B.own.last); Q.set({ T: 1.85, views: { brain: 'shape' } }); Q.pick({ type: 'site', id: 'olduvai-gorge' }); await pics(); ok(`${lang} size shows all three picked species, no shape`, B.own.last.species?.length === 3 && !B.own.last.shape, B.own.last); }
       // ---- S6. The real brain: Q9, three views, six regions, seven areas, silent
@@ -534,11 +534,11 @@
           ok(`V2-B4 ${side} hand: five digits`, Object.keys(by).length === 5 && by.thumb?.length === 2 && ['index finger', 'middle finger', 'ring finger', 'little finger'].every(d => by[d]?.length === 3), by);
           ok(`V2-B4 ${side} hand: 14 phalanges and 5 metacarpals, none twice`, all.length === 14 && new Set(all).size === 14 && meta.length === 5 && new Set(meta).size === 5, [all.length, meta.length]); } }
       // The side pane: the same live model, no options, a lower resolution and a few pictures a second, the one renderer
-      { Q.set({ main: 'globe', hidden: [] }); await ready(); const n0 = E.renders, t0 = performance.now(); for (let i = 0; i < 60; i++) { Q.flush(); await wait(16); } /* 60 drawn frames, whatever the browser's own frame rate */ const fps = (E.renders - n0) / ((performance.now() - t0) / 1000);
+      if (!phone) { Q.set({ main: 'globe', hidden: [] }); await ready(); const n0 = E.renders, t0 = performance.now(); for (let i = 0; i < 60; i++) { Q.flush(); await wait(16); } /* 60 drawn frames, whatever the browser's own frame rate */ const fps = (E.renders - n0) / ((performance.now() - t0) / 1000);
         ok('V2-B5 side pane: the live model, no options', Bo.own.last?.ready && !opts().some(shown) && !!Bo.own.snap, Bo.own.last);
         ok('V2-B5 side pane: at most one CSS pixel per pixel', Bo.own.snap && Bo.own.snap.width <= Math.ceil(Bo.canvas.clientWidth) + 1, [Bo.own.snap?.width, Bo.canvas.clientWidth]);
-        ok('V2-B5 side pane: a few pictures a second', fps > 2 && fps <= 15, Math.round(fps));
-        ok('V2-B5 one WebGL renderer for the page', engine() === E && !document.contains(E.canvas) && $$('canvas').every(c => c.getContext('2d') !== null), $$('canvas').length); } // a canvas with a WebGL context returns null for '2d'
+        ok('V2-B5 side pane: a few pictures a second', fps > 2 && fps <= 15, Math.round(fps)); }
+      { ok('V2-B5 one WebGL renderer for the page', engine() === E && !document.contains(E.canvas) && $$('canvas').every(c => c.getContext('2d') !== null), $$('canvas').length); } // a canvas with a WebGL context returns null for '2d'
       reset(); await settle();
     }
     // ==== end V2 R2 anatomy body ====
