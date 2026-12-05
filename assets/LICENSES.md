@@ -31,3 +31,7 @@ BodyParts3D, © The Database Center for Life Science, licensed under CC BY 4.0: 
 Changes made for Tabar: only skin, muscle, bone and eyes were kept; units and axes converted; meshes simplified (meshoptimizer, 0.2% error per structure) and welded; normals quantised; the groin of the skin smoothed; a walking rig, skinning weights and ambient occlusion were computed; everything was packed into gzip binary chunks (`*.bin`). On screen it is reshaped with the numbers of each species, posed walking and given new colours, light and surfaces. The licensor does not endorse this use.
 
 Drawn with three.js r128 (MIT licence, © 2010-2021 three.js authors: https://github.com/mrdoob/three.js/blob/r128/LICENSE), loaded on demand from cdnjs with a fixed integrity hash; it is not stored in this repository.
+
+## tools/
+
+Eight tools (from the Lomekwi core to the eyed needle), modelled from scratch in Blender in the clay style of the moment objects and rendered by the author of Tabar (script: `body3d/tools_clay.py` in the project archive, which reuses the light and camera of `moments.py`). Illustrations, not scans or replicas of finds. CC BY-NC 4.0 like the content: https://creativecommons.org/licenses/by-nc/4.0/

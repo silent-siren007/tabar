@@ -119,6 +119,12 @@ for m in ix['moments']:  # V2: one object per moment, small enough for the first
     f = A / 'moments' / f"{m['id']}.webp"
     if not f.exists(): err(f'assets/moments: no object for moment {m["id"]}')
     elif f.stat().st_size > 40 * 1024: err(f'assets/moments/{f.name}: {f.stat().st_size // 1024} KB, over 40 KB')
+# r2/brain: the eight tools are clay renders too, one per tool of final.json, each at most 40 KB, with their own licence note
+for q in (globals().get('fin') or {}).get('tools', []):
+    f = A / 'tools' / f"{q['id']}.webp"
+    if not f.exists(): err(f'assets/tools: no render for tool {q["id"]}')
+    elif f.stat().st_size > 40 * 1024: err(f'assets/tools/{f.name}: {f.stat().st_size // 1024} KB, over 40 KB')
+if '## tools/' not in lic or 'tools_clay.py' not in lic: err('assets/LICENSES.md: no tools/ section naming its script')
 if 'Changes made for Tabar' not in lic: err('assets/LICENSES.md: no note of the changes (CC BY 4.0 asks for it)')
 for f in sorted(A.rglob('*')):
     if f.is_dir() or f.name == '.DS_Store': continue
