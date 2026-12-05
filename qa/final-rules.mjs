@@ -154,10 +154,48 @@ test('sound: wiggling over the edge of a species keeps one held voice for it', t
   const s = D.species.find(q => q.id === 'neanderthals'), count = (A, B) => { const x = scene(t); x.s.set(true); for (let k = 0; k < 600; k++) { x.s.moved(k % 100 < 50 ? A : B, 'held'); x.pass(.02); } t.mock.timers.reset(); return x.all.sources.length; };
   const inside = count(s.end * 1.01, s.end * 1.01), wiggle = count(s.end * 1.01, s.end * .99); assert.ok(wiggle <= inside, `${wiggle} sources, ${inside} without the wiggle`);
 });
-test('sound: only Harmony and Symphony of mind have a voice (V2-Q7)', () => {
+// R2 (Al, 2026-12-05): sound in every pane and view while time moves; the symphony only when it is the main brain view
+test('R2 sound: every pane and view has the held notes; the symphony only as the main brain view (V2-Q7, round 2)', () => {
   const k = (main, views = {}) => soundKind({ main, views });
-  assert.equal(k('tree', { tree: 'harmony' }), 'held'); assert.equal(k('brain', { brain: 'symphony' }), 'symphony');
-  for (const [m, v] of [['globe'], ['globe', { tree: 'harmony', brain: 'symphony' }], ['tree'], ['tree', { tree: 'woven' }], ['tree', { tree: 'windows' }], ['brain'], ['brain', { brain: 'shape' }], ['body'], ['body', { tree: 'harmony' }]]) assert.equal(k(m, v), null, `${m} ${JSON.stringify(v)}`);
+  assert.equal(k('brain', { brain: 'symphony' }), 'symphony');
+  for (const [m, v] of [['globe'], ['globe', { globe: 'cols' }], ['globe', { tree: 'harmony', brain: 'symphony' }], ['tree'], ['tree', { tree: 'harmony' }], ['tree', { tree: 'woven' }], ['tree', { tree: 'windows' }], ['brain'], ['brain', { brain: 'shape' }], ['body'], ['body', { brain: 'symphony' }]]) assert.equal(k(m, v), 'held', `${m} ${JSON.stringify(v)}`);
+});
+
+// ---- R2 globe: the two skins of Al's artifact, and a turn that follows time (no idle spin)
+const R2G = async () => { const G = await import('../src/final/globe.js'), EX = await import('../src/final/explorer.js'); return { globe: G.globe, EX }; };
+const angD = (a, b) => { const r = Math.PI / 180, v = ([lo, la]) => [Math.cos(la * r) * Math.cos(lo * r), Math.cos(la * r) * Math.sin(lo * r), Math.sin(la * r)], A = v(a), B = v(b); return Math.acos(Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2])) / r; };
+test('R2 globe: exactly the two modes of the artifact, «رد پا» and «ستون‌ها»', async () => {
+  const { globe, EX } = await R2G();
+  assert.deepEqual(globe.views.map(v => [v.id, v.name.fa, v.name.en]), [['steps', 'رد پا', 'Footsteps'], ['cols', 'ستون‌ها', 'Columns']]);
+  assert.deepEqual(EX.MODES, { steps: { foot: 'lead', lamp: 'glow', cols: false, routes: true, fa: 'رد پا', en: 'Footsteps' }, cols: { foot: 'lead', lamp: 'navy', cols: true, routes: false, fa: 'ستون‌ها', en: 'Columns' } });
+  for (const v of globe.views) assert.ok(v.note?.fa && v.note?.en, v.id);
+  assert.deepEqual(globe.opts('steps').map(o => o.id), ['range', 'route', 'ice', 'borders']); assert.deepEqual(globe.opts('cols').map(o => o.id), ['range', 'ice', 'borders']);
+});
+function rigGlobe(globe, o = {}) {
+  const own = globe.setup(D), pane = { own, main: true }, frame = (T, x = {}) => ({ T, t: 0, S: { pick: null, T }, D, focus: { line: true, species: [], shown: [] }, playing: false, still: false, view: 'steps', main: true, ...x });
+  own.held = -1e9; return { own, pane, step: (T, x, n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) globe.step(dt, frame(T, x), pane); } };
+}
+test('R2 globe: the camera is a function of time, toward where things happen', async () => {
+  const { EX, globe } = await R2G(), ex = globe.setup(D).ex, Ts = [7, 5, 3.3, 2.5, 1.85, 1.2, .8, .4, .2, .1, .06, .045, .02, .005];
+  for (const T of Ts) assert.deepEqual(EX.camAt(ex, T), EX.camAt(ex, T));
+  assert.ok(angD(EX.camAt(ex, 3.3), EX.camAt(ex, .045)) > 20, 'the camera moves with time');
+  // where things happen (the artifact's camera, a smoothed mean of new sites and walking route heads): at every time a site that
+  // appeared in the last stretch of time, or a route head walking now, is within 60° of the centre, well inside the visible disc
+  // (the mean of far-apart events can sit between them: 55° at 10,000 years, between Göbekli Tepe and the Americas)
+  for (let i = 0; i <= 400; i++) { const T = 7 * (1 - i / 400) ** 3, c = EX.camAt(ex, T), f = EX.fOf(T), near = [...ex.sites.filter(x => x.f <= f + 1e-9 && f - x.f < .12).map(x => x.s.place), ...ex.routes.map(q => EX.headAt(q, T)).filter(Boolean)];
+    assert.ok(near.length && Math.min(...near.map(p => angD(c, p))) < 60, `${T}: ${c} ${Math.min(...near.map(p => angD(c, p)))}`); }
+});
+test('R2 globe: paused it does not spin; a new time turns it; a hold waits; reduced motion jumps', async () => {
+  const { EX, globe } = await R2G();
+  { const x = rigGlobe(globe); x.step(1.85, {}, 600); const a = [x.own.lon, x.own.lat]; x.step(1.85, {}, 600); assert.deepEqual([x.own.lon, x.own.lat], a, 'no idle spin while paused'); }
+  for (const playing of [false, true]) { const x = rigGlobe(globe); x.step(3.3, { playing }, 2); const to = EX.camAt(x.own.ex, .045); x.step(.045, { playing }, 1);
+    const d1 = angD([x.own.lon, x.own.lat], to); assert.ok(d1 > 1, 'eases, does not jump'); x.step(.045, { playing }, 400); assert.ok(angD([x.own.lon, x.own.lat], to) < .5, `${playing ? 'Play' : 'a drag'}: turns to the time's place`); }
+  { const x = rigGlobe(globe); x.step(3.3, {}, 400); const a = [x.own.lon, x.own.lat]; x.own.held = performance.now(); x.step(.045, {}, 60); assert.deepEqual([x.own.lon, x.own.lat], a, 'a touch holds it'); }
+  { const x = rigGlobe(globe); x.step(3.3, {}, 600); x.step(.045, {}, 5); x.own.held = performance.now(); const a = [x.own.lon, x.own.lat]; x.step(.045, {}, 60); assert.deepEqual([x.own.lon, x.own.lat], a, 'a touch in the middle of a turn stops it'); }
+  { const x = rigGlobe(globe); x.step(3.3, { still: true }); x.step(.045, { still: true }); assert.ok(angD([x.own.lon, x.own.lat], EX.camAt(x.own.ex, .045)) < 1e-6, 'reduced motion: one step'); }
+  { const x = rigGlobe(globe), s = D.site('shangchen'), pick = { type: 'site', id: s.id }, foc = { place: s.place, species: [], shown: [], line: true };
+    x.step(s.time, { S: { pick, T: s.time }, focus: foc, still: true }); assert.ok(angD([x.own.lon, x.own.lat], [s.place[0], s.place[1] * .8]) < 1e-6, 'a pick turns to its place');
+    x.step(1, { S: { pick, T: 1 }, focus: foc, still: true }); assert.ok(angD([x.own.lon, x.own.lat], EX.camAt(x.own.ex, 1)) < 1e-6, 'then moving time follows time'); }
 });
 test('times just under 1 million years round to the million form, never "1,000 thousand"', () => {
   const was = lang.lang;

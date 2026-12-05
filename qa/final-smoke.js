@@ -59,7 +59,7 @@
         key('Digit4', '4'); await settle(); ok(`${lang} key brings a hidden pane back as main`, Q.S.main === 'brain' && !Q.S.hidden.includes('brain'));
       }
       // Q4: the link alone gives the same state; a broken link falls back
-      Q.set({ T: .3, pick: { type: 'sp', id: 'naledi' }, main: 'body', hidden: ['tree'], views: { globe: 'fog' } }); await wait(700);
+      Q.set({ T: .3, pick: { type: 'sp', id: 'naledi' }, main: 'body', hidden: ['tree'], views: { globe: 'cols' } }); await wait(700); /* R2: the globe's views are steps and cols */
       const back = Q.parse(location.search), flat = s => JSON.stringify([s.T, s.pick, s.main, s.hidden, s.views]);
       ok(`${lang} Q4 link`, flat(back) === flat(Q.S), [flat(back), location.search]);
       ok(`${lang} Q4 device`, flat(Q.parse(localStorage.getItem('tabar-final') || '')) === flat(Q.S));
@@ -101,32 +101,33 @@
       for (const [id, sp] of [['sterkfontein', 'africanus'], ['olduvai-gorge', 'habilis,boisei,erectus'], ['shangchen', '']]) {
         const site = Q.D.site(id); Q.pick({ type: 'site', id }); await still(); const at = G.hits.find(h => h.pick.type === 'site' && h.pick.id === id), c = [G.canvas.clientWidth / 2, G.canvas.clientHeight / 2];
         ok(`${lang} Q7 globe turned to ${id}`, at && Math.hypot(at.x - c[0], at.y - c[1]) < Math.min(...c) * .75, at && [at.x, at.y, ...c]);
-        for (const view of ['explorer', 'all', 'fog', 'lamps']) { Q.set({ pick: null, T: site.time, views: { globe: view } }); await settle(); const h = G.hits.find(x => x.pick.type === 'site' && x.pick.id === id); ok(`${lang} Q7 ${view} shows ${id}`, !!h); if (!h) continue;
-          const top = G.nearest(h.x, h.y); if (view === 'lamps') { clickHit(G, h); await settle(); ok(`${lang} Q7 click picks ${id}`, Q.S.pick?.type === top.pick.type && Q.S.pick.id === top.pick.id && top.pick.id === id && (sp ? G.drawnFocus.species.join() === sp : G.drawnFocus.line), [Q.S.pick, G.drawnFocus.species]); } } }
+        for (const view of ['steps', 'cols']) { Q.set({ pick: null, T: site.time, views: { globe: view } }); await settle(); const h = G.hits.find(x => x.pick.type === 'site' && x.pick.id === id); ok(`${lang} Q7 ${view} shows ${id}`, !!h); if (!h) continue;
+          const top = G.nearest(h.x, h.y); if (view === 'cols') { clickHit(G, h); await settle(); ok(`${lang} Q7 click picks ${id}`, Q.S.pick?.type === top.pick.type && Q.S.pick.id === top.pick.id && top.pick.id === id && (sp ? G.drawnFocus.species.join() === sp : G.drawnFocus.line), [Q.S.pick, G.drawnFocus.species]); } } }
       Q.set({ pick: null, T: .02, views: {} }); await settle(); const ink = () => { const d = G.canvas.getContext('2d').getImageData(0, 0, G.canvas.width, G.canvas.height).data; let n = 0; for (let i = 0; i < d.length; i += 4 * 7) n = (n * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0; return n; };
-      Q.freeze?.({}); const looks = {}; for (const v of ['explorer', 'all', 'fog', 'lamps']) { Q.set({ views: { globe: v } }); await settle(); looks[v] = ink(); } ok(`${lang} four globe views differ`, new Set(Object.values(looks)).size === 4);
-      Q.set({ views: { globe: 'all' } }); await settle(); const optB = k => G.el.querySelector(`[data-opt="${k}"]`);
-      for (const k of ['range', 'route', 'ice', 'folk', 'meet', 'borders']) { const b = optB(k); ok(`${lang} layer ${k}`, !!b && shown(b)); if (!b) continue; const was = b.getAttribute('aria-pressed'); const a = ink(); b.click(); if (k === 'borders') for (let i = 0; i < 40 && !own.borders; i++) await wait(50); await settle(); ok(`${lang} layer ${k} changes the picture`, ink() !== a && optB(k).getAttribute('aria-pressed') !== was); optB(k).click(); await settle(); ok(`${lang} layer ${k} back`, optB(k).getAttribute('aria-pressed') === was); }
-      Q.set({ views: {} }); await settle(); for (const k of ['range', 'route', 'ice', 'borders']) { const b = optB(k); ok(`${lang} explorer layer ${k}`, !!b && shown(b)); if (!b) continue; const a = ink(); b.click(); if (k === 'borders') for (let i = 0; i < 40 && !own.borders; i++) await wait(50); await settle(); ok(`${lang} explorer layer ${k} changes the picture`, ink() !== a); optB(k).click(); await settle(); }
+      Q.freeze?.({}); const looks = {}; for (const v of ['steps', 'cols']) { Q.set({ views: { globe: v } }); await settle(); looks[v] = ink(); } ok(`${lang} two globe views differ`, new Set(Object.values(looks)).size === 2);
+      const optB = k => G.el.querySelector(`[data-opt="${k}"]`);
+      for (const [v, ks] of [['steps', ['range', 'route', 'ice', 'borders']], ['cols', ['range', 'ice', 'borders']]]) { Q.set({ views: { globe: v } }); await settle(); ok(`${lang} ${v}: exactly these layers ${ks}`, [...G.el.querySelectorAll('[data-opt]')].map(b => b.dataset.opt).join() === ks.join(), [...G.el.querySelectorAll('[data-opt]')].map(b => b.dataset.opt));
+        for (const k of ks) { const b = optB(k); ok(`${lang} ${v} layer ${k}`, !!b && shown(b)); if (!b) continue; const was = b.getAttribute('aria-pressed'); const a = ink(); b.click(); if (k === 'borders') for (let i = 0; i < 40 && !own.borders; i++) await wait(50); await settle(); ok(`${lang} ${v} layer ${k} changes the picture`, ink() !== a && optB(k).getAttribute('aria-pressed') !== was); optB(k).click(); await settle(); ok(`${lang} ${v} layer ${k} back`, optB(k).getAttribute('aria-pressed') === was); } }
       Q.freeze?.(null); noteSeen(G, 'globe');
-      Q.set({ views: { globe: 'fog' } }); await settle(); ok(`${lang} the keyboard list has only what fog draws`, G.el.querySelectorAll('.klist [data-k^="mix:"],.klist [data-k^="sp:"]').length === 0);
+      Q.set({ views: { globe: 'cols' } }); await settle(); ok(`${lang} the keyboard list has only what the columns draw (no routes)`, G.el.querySelectorAll('.klist [data-k^="mix:"],.klist [data-k^="sp:"]').length === 0);
       Q.pick({ type: 'site', id: 'hadar' }); await still(); const l0 = own.lon; G.def.drag(300, 0, G); Q.pick({ type: 'site', id: 'hadar' }); await still(); ok(`${lang} the same pick again turns back`, Math.abs(own.lon - l0) < 2, [l0, own.lon]); Q.set({ pick: null, views: {} }); await settle();
-      // ---- v2 S3: V2-Q1 Explorer like the old artifact, V2-Q2 turning by itself, V2-Q3 no + / −, V2-Q4 one row of icon buttons, V2-Q13 sea gauge
-      { ok(`${lang} V2 Explorer is the first view`, G.def.views[0].id === 'explorer' && G.el.querySelector('.pview').value === 'explorer', G.el.querySelector('.pview').value);
+      // ---- v2 S3 (round 2: the two skins of Al's artifact): V2-Q1 each skin like the artifact, V2-Q2 turning by itself, V2-Q3 no + / −, V2-Q4 one row of icon buttons, V2-Q13 sea gauge
+      { ok(`${lang} R2 «رد پا» is the first view`, G.def.views[0].id === 'steps' && G.el.querySelector('.pview').value === 'steps', G.el.querySelector('.pview').value);
         const wrapD = d => ((d + 540) % 360 + 360) % 360 - 180, keep = { lon: own.lon, lat: own.lat, z: own.z, layers: { ...own.layers } };
         // V2-Q1: time and angle frozen by the hook; sampled colours within ΔE 6 of the reference rendered from the old artifact
         ok(`${lang} V2-Q1 freeze hook`, typeof Q.freeze === 'function');
         if (!phone && typeof Q.freeze === 'function') {
-          if (!window.tabarExplorerSample) await (0, eval)(await fetch('qa/ref/explorer-sample.js', { cache: 'reload' }).then(r => r.text()));
-          const ref = await fetch('qa/ref/explorer-1.9ma.json', { cache: 'reload' }).then(r => r.json());
-          Object.assign(own.layers, { range: true, route: true, ice: true, borders: false }); Q.set({ pick: null, views: {} }); Q.freeze({ T: ref.T, lon: ref.lon, lat: ref.lat, z: 1 });
-          const cam = own.cam || { r: 0 }; Q.freeze({ T: ref.T, lon: ref.lon, lat: ref.lat, z: ref.R / (cam.r || 1) }); await settle();
-          const c = G.canvas, k = c.width / c.clientWidth, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, px = (x, y) => { const i = (Math.round(y * k) * c.width + Math.round(x * k)) * 4; return [d[i], d[i + 1], d[i + 2]]; };
-          const got = tabarExplorerSample(px, own.cam || { cx: c.clientWidth / 2, cy: c.clientHeight / 2, r: ref.R });
-          ok(`${lang} V2-Q1 the frozen globe has the reference's size`, Math.abs((own.cam?.r || 0) - ref.R) < .5, own.cam?.r);
-          for (const [i, x] of ref.samples.entries()) { const e = tabarDeltaE(x.rgb, got[i].rgb); ok(`${lang} V2-Q1 ${x.name} ΔE ≤ 6`, e <= 6, [Math.round(e * 10) / 10, x.rgb, got[i].rgb]); }
-          const a = ink(); await wait(300); Q.flush(); ok(`${lang} V2-Q1 frozen: the picture does not move`, ink() === a && Q.S.T === ref.T && own.lon === ref.lon);
-          Q.freeze(null); Object.assign(own, { lon: keep.lon, lat: keep.lat, z: keep.z }); own.layers = keep.layers; Q.set({ T: .02 }); await settle();
+          await (0, eval)(await fetch('qa/ref/explorer-sample.js', { cache: 'reload' }).then(r => r.text()));
+          const ref = await fetch('qa/ref/globe-skins-1.6ma.json', { cache: 'reload' }).then(r => r.json());
+          for (const [view, sk] of Object.entries(ref.skins)) {
+            Object.assign(own.layers, { range: true, route: true, ice: false, borders: false }); Q.set({ pick: null, views: { globe: view } }); Q.freeze({ T: ref.T, lon: ref.lon, lat: ref.lat, z: 1 });
+            const cam = own.cam || { r: 0 }; Q.freeze({ T: ref.T, lon: ref.lon, lat: ref.lat, z: sk.R / (cam.r || 1) }); await settle();
+            const c = G.canvas, k = c.width / c.clientWidth, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, px = (x, y) => { const i = (Math.round(y * k) * c.width + Math.round(x * k)) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+            const got = tabarExplorerSample(px, own.cam || { cx: c.clientWidth / 2, cy: c.clientHeight / 2, r: sk.R }, { lon: ref.lon, lat: ref.lat, ...sk });
+            ok(`${lang} V2-Q1 ${view}: the frozen globe has the reference's size`, Math.abs((own.cam?.r || 0) - sk.R) < .5, own.cam?.r);
+            for (const [i, x] of sk.samples.entries()) { const e = tabarDeltaE(x.rgb, got[i].rgb); ok(`${lang} V2-Q1 ${view} ${x.name} ΔE ≤ 6`, e <= 6, [Math.round(e * 10) / 10, x.rgb, got[i].rgb]); }
+            const a = ink(); await wait(300); Q.flush(); ok(`${lang} V2-Q1 ${view} frozen: the picture does not move`, ink() === a && Q.S.T === ref.T && own.lon === ref.lon); }
+          Q.freeze(null); Q.set({ views: {} }); Object.assign(own, { lon: keep.lon, lat: keep.lat, z: keep.z }); own.layers = keep.layers; Q.set({ T: .02 }); await settle();
         }
         // V2-Q3: no + / − buttons in any pane or view; two pointers zoom the globe within 0.8 to 3.2
         for (const def of Q.panes) for (const v of def.def.views) { Q.set({ main: def.id, views: { [def.id]: v.id } }); await settle();
@@ -143,12 +144,11 @@
           for (let x = 400; x >= 2; x -= 2) { fe('pointermove', 21, cx - x); fe('pointermove', 22, cx + x); } ok(`${lang} V2-Q3 two pointers zoom out, at least 0.8`, own.z === .8, own.z); fe('pointercancel', 21, cx); fe('pointercancel', 22, cx); own.z = 1; }
         ok(`${lang} V2-Q3 the key hint says + and − keys`, /\+/.test(G.canvas.getAttribute('aria-label')) && /−/.test(G.canvas.getAttribute('aria-label')));
         // credits are in "؟", with their link, and not beside the pictures
-        { Q.set({ views: { globe: 'all' } }); await settle(); const d = G.el.querySelector('.pnote'), a = d?.querySelector('a.credit'); ok(`${lang} V2 credit inside ؟ only`, !!a && !shown(a) && !G.el.querySelector('.popts > a.credit'));
-          if (d) d.open = true; ok(`${lang} V2 credit shown when ؟ opens`, !!a && shown(a) && a.href.startsWith('https://')); if (d) d.open = false; Q.set({ views: {} }); await settle(); }
+        { for (const v of ['steps', 'cols']) { Q.set({ views: { globe: v } }); await settle(); ok(`${lang} R2 ${v}: no body credit, the globe has no bodies`, !G.el.querySelector('a.credit')); } Q.set({ views: {} }); await settle(); }
         // V2-Q13: the sea gauge = seaAt(T) ± 1 m, hidden before 800,000 years, never over a label, the picture keeps its size
         { const S2 = own.geo.sea.series, sea = T => { if (T > S2.at(-1)[0]) return null; let i = 0; while (i < S2.length - 2 && S2[i + 1][0] < T) i++; const a = S2[i], b = S2[i + 1]; return a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (T - a[0]) / (b[0] - a[0]))); };
           const gauge = () => G.el.querySelector('.sea'), h0 = (Q.set({ T: 1 }), await settle(), G.canvas.clientHeight); ok(`${lang} V2-Q13 no gauge before 800,000 years`, !gauge() || !shown(gauge()));
-          for (const view of ['explorer', 'all']) for (const T of [.02, .021, .135, .45, .7]) { Q.set({ T, views: { globe: view } }); await settle(); const g = gauge(), m = sea(T), v = g ? +g.getAttribute('aria-valuenow') : NaN;
+          for (const view of ['steps', 'cols']) for (const T of [.02, .021, .135, .45, .7]) { Q.set({ T, views: { globe: view } }); await settle(); const g = gauge(), m = sea(T), v = g ? +g.getAttribute('aria-valuenow') : NaN;
             ok(`${lang} V2-Q13 ${view} ${T}: gauge = seaAt ± 1 m`, !!g && shown(g) && Math.abs(v - m) <= 1, [v, m]);
             ok(`${lang} V2-Q13 ${view} ${T}: value written, sign and unit`, !!g && g.querySelector('.val').textContent.includes(m < -.5 ? '−' : m > .5 ? '+' : '') && /[مm]$/.test(g.querySelector('.val').textContent), g?.querySelector('.val').textContent);
             if (!g) continue; const c = G.canvas.getBoundingClientRect(), u = [g, g.querySelector('.val')].map(e => e.getBoundingClientRect()), gb = [Math.min(...u.map(r => r.left)) - c.left, Math.min(...u.map(r => r.top)) - c.top, Math.max(...u.map(r => r.right)) - c.left, Math.max(...u.map(r => r.bottom)) - c.top], kb = own.gaugeBox;
@@ -156,14 +156,16 @@
             ok(`${lang} V2-Q13 ${view} ${T}: gauge covers no label`, (own.labels || []).every(q => !(q[0] < gb[2] && q[2] > gb[0] && q[1] < gb[3] && q[3] > gb[1])), [gb, own.labels]);
             ok(`${lang} V2-Q13 ${view} ${T}: the picture keeps its size`, G.canvas.clientHeight === h0, [G.canvas.clientHeight, h0]); }
           Q.set({ views: {}, T: .02 }); await settle(); }
-        // V2-Q2: paused and nothing picked, it spins slowly; a touch holds it 3.5 s; Play turns it toward the newest event, even with a pick that has no place
+        // V2-Q2 (round 2): no idle spin; the angle follows time (Play, the rail); a touch holds it 3.5 s; a pick turns to its place
         if (document.hidden) failed.push(`${lang} V2-Q2 window hidden: turning not measured`); else {
-          Q.set({ pick: null, T: 1.85, views: {} }); own.held = -1e9; await wait(300); let a = own.lon; await wait(1000); const sp = -wrapD(own.lon - a); ok(`${lang} V2-Q2 paused: slow spin about 2.2° a second`, sp > 1.2 && sp < 3.3, sp);
-          const fe = t => G.canvas.dispatchEvent(new PointerEvent(t, { pointerId: 31, clientX: 5, clientY: 5, isPrimary: true, pointerType: 'touch', bubbles: true })); fe('pointerdown'); fe('pointercancel'); a = own.lon; await wait(2500); ok(`${lang} V2-Q2 a touch holds it`, Math.abs(wrapD(own.lon - a)) < .05, wrapD(own.lon - a));
-          await wait(1500); a = own.lon; await wait(500); ok(`${lang} V2-Q2 after 3.5 s it spins again`, Math.abs(wrapD(own.lon - a)) > .3, wrapD(own.lon - a));
-          const newest = () => { let n = null; for (const s of Q.D.sites) if (s.time >= Q.S.T && (!n || s.time < n.time)) n = s; return n; };
-          for (const pick of [null, { type: 'region', id: 'broca' }]) { Q.set({ pick: null, T: 1.85 }); await settle(); own.lon = wrapD(newest().place[0] + 100); own.held = -1e9; const l0 = own.lon; $('#play').click(); if (pick) Q.pick(pick); await wait(1500); const n = newest(), l1 = own.lon; if (Q.playing) $('#play').click();
-            ok(`${lang} V2-Q2 Play turns toward the newest event${pick ? ' with a pick that has no place' : ''}`, Math.abs(wrapD(n.place[0] - l1)) < Math.abs(wrapD(n.place[0] - l0)) - 5, [l0, l1, n.id, n.place[0]]); }
+          const EX = await import(new URL('src/final/explorer.js', location.href).href), cam = T => EX.camAt(own.ex, T), off = T => Math.abs(wrapD(cam(T)[0] - own.lon)) + Math.abs(cam(T)[1] - own.lat);
+          const settled = async () => { await settle(); for (let i = 0; i < 200 && own.goal; i++) await wait(40); }; /* the frame after a change sets the goal */
+          Q.set({ pick: null, T: 1.85, views: {} }); own.held = -1e9; await settled(); let a = own.lon; await wait(1000); ok(`${lang} V2-Q2 paused: no spin`, own.lon === a, wrapD(own.lon - a));
+          Q.set({ T: .045 }); await settled(); ok(`${lang} V2-Q2 paused, time moved: turned to the time's place`, off(.045) < 1, [own.lon, own.lat, cam(.045)]);
+          const fe = t => G.canvas.dispatchEvent(new PointerEvent(t, { pointerId: 31, clientX: 5, clientY: 5, isPrimary: true, pointerType: 'touch', bubbles: true })); fe('pointerdown'); fe('pointercancel'); a = own.lon; Q.set({ T: 1.85 }); await wait(2500); ok(`${lang} V2-Q2 a touch holds it, also when time moves`, Math.abs(wrapD(own.lon - a)) < .05, wrapD(own.lon - a));
+          await wait(1500); ok(`${lang} V2-Q2 after 3.5 s it stays where it is until time moves`, Math.abs(wrapD(own.lon - a)) < .05, wrapD(own.lon - a));
+          for (const pick of [null, { type: 'region', id: 'broca' }]) { Q.set({ pick: null, T: 1.85 }); await settle(); own.lon = wrapD(cam(1.85)[0] + 100); own.held = -1e9; const d0 = off(1.85); $('#play').click(); if (pick) Q.pick(pick); await wait(1500); const d1 = off(Q.S.T); if (Q.playing) $('#play').click();
+            ok(`${lang} V2-Q2 Play turns toward the time's place${pick ? ' with a pick that has no place' : ''}`, d1 < d0 - 40 && d1 < 15, [d0, d1]); }
           Q.set({ pick: null, T: 1.85 }); await settle(); Q.pick({ type: 'site', id: 'hadar' }); await still(); a = own.lon; await wait(800); ok(`${lang} V2-Q2 paused with a pick: no spin`, Math.abs(wrapD(own.lon - a)) < .05, wrapD(own.lon - a)); Q.pick(null); }
         Object.assign(own, { lon: keep.lon, lat: keep.lat, z: keep.z }); reset(); await settle(); }
       // ---- S4. The real tree: thickness is the brain, three views, Q6 live with the globe
@@ -199,7 +201,7 @@
       Q.set({ T: 0 }); await pics(); { const h = Bo.hits.find(x => x.pick.type === 'out' && Bo.nearest(x.x, x.y).pick.id === x.pick.id); clickHit(Bo, h || { x: 0, y: 0 }); await settle(); ok(`${lang} body: an output is picked by click`, h && Q.S.pick?.id === h.pick.id && Q.S.T === Q.D.out(h.pick.id).time, Q.S.pick); }
       Q.set({ pick: null, T: 1.85, views: { body: 'together' } }); await pics(); { const al = Q.D.species.filter(s => s.start >= 1.85 && s.end <= 1.85); ok(`${lang} contemporaries: everyone alive is there`, al.every(s => Bo.hits.some(h => h.pick.id === s.id)) && idsOf(Bo, 'sp', true) >= al.length, [al.length, idsOf(Bo, 'sp', true)]); }
       Q.pick({ type: 'site', id: 'olduvai-gorge' }); Q.set({ views: { body: 'one' } }); await pics(); ok(`${lang} a site with three species shows three bodies`, Bo.own.last?.species.join() === 'habilis,boisei,erectus', Bo.own.last);
-      reset(); Q.set({ views: { globe: 'all' } }); await pics(); ok(`${lang} residents have bodies`, fetched('assets/body/species/') && G.own.bodies > 0, G.own.bodies); credit(G, 'MakeHuman');
+      reset(); /* R2: the globe has no residents' bodies any more (its two skins are the artifact's modes) */
       Q.set({ main: 'tree', T: .05, views: { tree: 'windows' } }); await pics(); ok(`${lang} windows have bodies`, Tr.own.bodies === Q.D.species.filter(s => s.start >= .05 && s.end <= .05).length, Tr.own.bodies); credit(Tr, 'MakeHuman');
       ok(`${lang} no picture failed`, Q.pictures && !Q.pictures.failed.length, Q.pictures?.failed);
       // review fixes: the mirrored face, honest names, unknown makers, credits beside small pictures
@@ -226,7 +228,7 @@
           const peak = async ms => { let m = 0; for (const end = performance.now() + ms; performance.now() < end;) { m = Math.max(m, Q.audio?.level() ?? NaN); await wait(15); } return m; };
           const loud = async (ms = 5000) => { for (const end = performance.now() + ms; performance.now() < end;) { if (Q.audio.level() > .003) return true; await wait(15); } return false; };
           const hush = async (n, act) => { const on = await loud(), h = Q.audio; await act(); if (h.open) failed.push(`${lang} ${n}: not closed at once`); else passed++; await wait(450); const l = await peak(120), later = await peak(350); if (h.state !== 'suspended') passed++; else failed.push(`${lang} ${n}: level not measured, audio asleep`); await wait(1300); ok(`${lang} ${n}: heard, then silent within 0.5 s and after, queue empty`, on && l < 1e-4 && later < 1e-4 && Q.audio.queued === 0, { on, l, later, queued: Q.audio.queued }); };
-          const start = async (o = {}) => { if (Q.playing) $('#play').click(); Q.set({ T: 1.85, pick: null, main: 'tree', views: { tree: 'harmony' }, ...o }); /* V2: sound only in Harmony and Symphony */ await settle(); $('#play').click(); }, stop = () => { if (Q.playing) $('#play').click(); };
+          const start = async (o = {}) => { if (Q.playing) $('#play').click(); Q.set({ T: 1.85, pick: null, main: 'tree', views: { tree: 'harmony' }, ...o }); /* R2: sound in every view; Harmony here */ await settle(); $('#play').click(); }, stop = () => { if (Q.playing) $('#play').click(); };
           Q.set({ T: 1.85, pick: null, main: 'globe', views: {} }); $('#play').click(); await wait(500); ok(`${lang} Play without ♪ makes no sound`, !Q.audio); stop();
           snd.click(); for (let i = 0; i < 40 && Q.audio?.state !== 'running'; i++) await wait(50);
           ok(`${lang} ♪ on, audio running`, Q.audio?.state === 'running' && snd.getAttribute('aria-pressed') === 'true', Q.audio?.state);
@@ -256,7 +258,7 @@
           Q.set({ main: 'brain', views: { brain: 'symphony' }, T: .05 }); await wait(300); ok(`${lang} the instrument follows the main view`, Q.audio.kind === 'symphony', Q.audio.kind); stop();
           await start(); await hush('♪ off', async () => { const a = Q.audio; snd.click(); ok(`${lang} ♪ off`, snd.getAttribute('aria-pressed') === 'false'); await wait(500); ok(`${lang} ♪ off level`, a.level() < 1e-4); snd.click(); stop(); });
           if (Q.audio) snd.click(); await wait(300); ok(`${lang} ♪ off again`, !Q.audio && !shown($('#invented'))); reset(); } }
-      // ---- V2 (S4, branch v2/sound): held notes, other views silent, the loop, the tree's time line. Time-based checks need a visible window.
+      // ---- V2 (S4, branch v2/sound): held notes, every view heard (round 2), the loop, the tree's time line. Time-based checks need a visible window.
       { const snd = $('#snd'), Tr = pane('tree'), E = Q.EPS, halt = () => { if (Q.playing) $('#play').click(); }, lvl = () => Q.audio?.level() ?? 0;
         const peakV = async ms => { let m = 0; for (const end = performance.now() + ms; performance.now() < end;) { m = Math.max(m, lvl()); await wait(15); } return m; };
         if (snd && !Q.audio) { snd.click(); for (let i = 0; i < 40 && Q.audio?.state !== 'running'; i++) await wait(50); }
@@ -274,10 +276,11 @@
         ok(`${lang} V2-Q6 string swings ⇔ level > ε`, log.length > 60 && !bad.length, [log.length, [...new Set(bad)]]);
         ok(`${lang} V2-Q6 species ends: level < ε within 0.3 s`, ends >= 3 && !slow.length, [ends, slow]);
         ok(`${lang} V2-Q6 Harmony is heard with held notes`, log.some(r => r.loud > .003) && log.every(r => !r.kind || r.kind === 'held'), log.map(r => r.kind).filter(Boolean)[0]);
-        // V2-Q7: every other view, and Harmony or Symphony only as side panes, is silent with ♪ on
+        // V2-Q7 (round 2): every pane and view plays while time moves, and is silent within 0.3 s of a stop
         for (const [main, views] of [['globe', {}], ['globe', { tree: 'harmony', brain: 'symphony' }], ...Q.panes.flatMap(p => p.def.views.map(v => [p.id, { [p.id]: v.id }])).filter(([m, v]) => !(m === 'tree' && v.tree === 'harmony') && !(m === 'brain' && v.brain === 'symphony'))]) {
-          halt(); await wait(400); Q.set({ T: .05, pick: null, main, views }); await settle(); $('#play').click(); /* after the fade of the last run */ const pk = await peakV(700), open = Q.audio?.open; halt();
-          ok(`${lang} V2-Q7 ${main} ${JSON.stringify(views)}: silent with ♪ on`, Q.audio && pk < 1e-4 && !open, [pk, open]); }
+          halt(); await wait(400); Q.set({ T: .05, pick: null, main, views }); await settle(); $('#play').click(); const pk = await peakV(1500), kind = Q.audio?.kind; halt(); await wait(300); const after = await peakV(400);
+          ok(`${lang} V2-Q7 ${main} ${JSON.stringify(views)}: heard while time moves, held notes`, pk > .003 && kind === 'held', [pk, kind]);
+          ok(`${lang} V2-Q7 ${main} ${JSON.stringify(views)}: silent within 0.3 s of a stop`, after < 1e-4 && !Q.audio.open, [after, Q.audio.open]); }
         // V2-Q8: Play reaching today rests 2 s, starts again at 7 million years and goes on until Pause
         halt(); Q.set({ T: .0005, pick: null, main: 'tree', views: { tree: 'harmony' } }); await settle(); $('#speed [data-s="4"]').click(); $('#play').click();
         for (let i = 0; i < 400 && Q.S.T > 0; i++) await wait(10); const t0 = performance.now(), atZero = Q.S.T === 0 && Q.playing; await wait(300); const quiet = !Q.audio.open && Q.S.T === 0;
@@ -301,6 +304,15 @@
           if (L2) { p2('pointerdown', L2.x); for (let i = 1; i <= 60; i++) { p2('pointermove', L2.x + i * 1.5); await wait(25); heard = Math.max(heard, lvl()); } p2('pointerup', L2.x + 90); }
           ok(`${lang} V2-Q9 dragging the tree line is heard in the symphony`, !!L2 && heard > .003 && Q.S.T < .3, [heard, Q.S.T]); await wait(500); ok(`${lang} V2-Q9 still after the drag: silent`, await peakV(800) < 1e-4); } }
         halt(); if (Q.audio) snd.click(); await wait(300); reset(); await settle(); }
+      // ==== R2 globe2 (branch r2/globe2): the globe turns with the slider, Next and Back; never by itself ====
+      if (document.hidden) failed.push(`${lang} R2 window hidden: turning not measured`); else {
+        const G = pane('globe'), own = G.own, wrapD = d => ((d + 540) % 360 + 360) % 360 - 180, EX = await import(new URL('src/final/explorer.js', location.href).href), cam = T => EX.camAt(own.ex, T), off = T => Math.abs(wrapD(cam(T)[0] - own.lon)) + Math.abs(cam(T)[1] - own.lat);
+        reset(); await settle();
+          { let v = 400; Q.set({ pick: null, T: 1.85 }); await settle(); own.lon = wrapD(cam(1.85)[0] + 100); own.held = -1e9; const d0 = off(1.85); for (let i = 0; i < 40; i++) { drag(v += 4); await wait(30); } await wait(1500);
+            ok(`${lang} R2 dragging the rail turns the globe to the time's place`, d0 > 50 && off(Q.S.T) < 5, [d0, off(Q.S.T), Q.S.T]); }
+          for (const b of ['next', 'prev']) { Q.set({ pick: null, T: 1.85 }); await settle(); own.lon = wrapD(cam(1.85)[0] + 100); own.held = -1e9; $('#' + b).click(); await wait(2000); ok(`${lang} R2 ${b} turns the globe to the time's place`, off(Q.S.T) < 2, [off(Q.S.T), Q.S.T]); }
+        reset(); await settle(); }
+      // ==== end R2 globe2 ====
       // ---- S8. Q13: the phone. Every control inside the screen and at least 24 px, in every view; two fingers zoom the globe.
       const finger = (p, type, id, x, y) => { const r = p.canvas.getBoundingClientRect(); p.canvas.dispatchEvent(new PointerEvent(type, { clientX: r.left + x, clientY: r.top + y, bubbles: true, pointerId: id, pointerType: 'touch', button: 0, isPrimary: id === 11 })); };
       if (phone) for (const def of Q.panes) for (const v of def.def.views) { Q.set({ T: .05, pick: null, main: def.id, views: { [def.id]: v.id } }); await settle();
@@ -319,7 +331,7 @@
       // Q14: whatever a canvas lets the pointer pick, its keyboard list picks; the globe turns and zooms by keys
       for (const T of [7, 1.85, .05, 0]) for (const def of Q.panes) for (const v of def.def.views) { Q.set({ T, pick: null, main: def.id, views: { [def.id]: v.id } }); await settle(); const p = pane(def.id), have = new Set([...p.el.querySelectorAll('.klist button')].map(b => b.dataset.k)), miss = [...new Set(p.hits.map(h => `${h.pick.type}:${h.pick.id}`))].filter(k => !have.has(k));
         ok(`${lang} Q14 ${def.id} ${v.id} at ${T}: the keyboard list has every target`, !miss.length, miss); }
-      reset(); Q.set({ T: .05, views: { globe: 'all' } }); await settle(); optB('folk').click(); await settle(); { const have = new Set([...G.el.querySelectorAll('.klist button')].map(b => b.dataset.k)), miss = G.hits.map(h => `${h.pick.type}:${h.pick.id}`).filter(k => !have.has(k)); ok(`${lang} Q14 route heads without residents are in the list`, !miss.length, miss); } optB('folk').click(); await settle();
+      reset(); Q.set({ T: .05, views: { globe: 'steps' } }); await settle(); { const have = new Set([...G.el.querySelectorAll('.klist button')].map(b => b.dataset.k)), miss = G.hits.map(h => `${h.pick.type}:${h.pick.id}`).filter(k => !have.has(k)); ok(`${lang} Q14 route heads are in the list`, !miss.length && G.hits.some(h => h.pick.type === 'sp'), miss); }
       { const c = G.canvas, press = k => { c.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: k, bubbles: true, cancelable: true })); }, at = () => [own.lon, own.lat, own.z]; ok(`${lang} Q14 the globe takes focus and has a name`, c.tabIndex === 0 && (c.focus(), document.activeElement === c) && !!c.getAttribute('aria-label') && c.getAttribute('aria-hidden') !== 'true');
         for (const [k, i, sign] of [['ArrowRight', 0, 1], ['ArrowLeft', 0, -1], ['ArrowUp', 1, 1], ['ArrowDown', 1, -1], ['+', 2, 1], ['-', 2, -1]]) { own.lon = 34; own.lat = 12; own.z = 1.2; const a = at(); press(k); const b = at(); ok(`${lang} Q14 ${k} on the globe`, (b[i] - a[i]) * sign > .05 && b.every((x, j) => j === i || x === a[j]), [a, b]); } own.lon = 34; own.lat = 12; own.z = 1;
         key('Digit2', '2'); await settle(); ok(`${lang} Q14 focus moves on when the globe is no longer main`, document.activeElement !== document.body && document.activeElement !== c && !c.hasAttribute('tabindex'), document.activeElement.className);
@@ -334,7 +346,7 @@
       if (Q.calm) { Object.defineProperty(Q.calm, 'matches', { configurable: true, get: () => true }); const count = Q.panes.map(p => { const d = p.draw; p.n = 0; p.draw = f => { p.n++; return d(f); }; return () => { p.draw = d; }; });
         for (const def of Q.panes) for (const v of def.def.views) for (const pick of [null, { type: 'sp', id: 'sapiens' }]) { Q.set({ T: .05, pick, main: def.id, views: { [def.id]: v.id } }); await pics(); await frames(2); const n = Q.panes.map(p => p.n), l = ink(); await frames(2); await wait(150); ok(`${lang} Q14 ${def.id} ${v.id}${pick ? ' picked' : ''}: no automatic motion`, Q.panes.every((p, i) => p.n === n[i]) && ink() === l, Q.panes.map((p, i) => p.n - n[i])); }
         reset(); await settle(); Q.pick({ type: 'site', id: 'shangchen' }); Q.flush(); const l1 = own.lon; await wait(300); ok(`${lang} Q14 a pick turns the globe in one step`, Math.abs(l1 - Q.D.site('shangchen').place[0]) < 1 && own.lon === l1, [l1, own.lon]);
-        ok(`${lang} Q14 nothing is animated by style`, document.getAnimations().length === 0); reset(); $('#play').click(); await wait(400); const turned = own.lon; await wait(400); ok(`${lang} Q14 Play still moves time, the globe does not turn`, Q.S.T < 7 && own.lon === turned); if (Q.playing) $('#play').click();
+        ok(`${lang} Q14 nothing is animated by style`, document.getAnimations().length === 0); reset(); $('#play').click(); await wait(400); if (Q.playing) $('#play').click(); { const EX = await import(new URL('src/final/explorer.js', location.href).href), c = EX.camAt(own.ex, Q.S.T); Q.flush(); ok(`${lang} Q14 Play moves time, the globe is at the time's place without easing (R2)`, Q.S.T < 7 && Math.abs(((c[0] - own.lon + 540) % 360) - 180) < 1e-6 && Math.abs(c[1] - own.lat) < 1e-6, [c, own.lon, own.lat]); }
         count.forEach(f => f()); delete Q.calm.matches; reset(); await settle(); }
       // Play, and what pauses it
       $('#play').click(); await wait(700); ok(`${lang} play moves time`, Q.playing && Q.S.T < 7, Q.S.T);
@@ -414,14 +426,14 @@
           ok(`${lang} "more" stays open while the living species change`, $('#card .mmore') === d && d.open, [$('#card .mmore') === d, d.open]);
           ok(`${lang} focus stays on "more"`, document.activeElement === d.querySelector('summary'), document.activeElement?.outerHTML.slice(0, 60)); d.open = false; } }
       // a side globe does not turn by itself; the Explorer reads the page colours once, not every frame
-      reset(); Q.set({ T: 1.85, main: 'tree', views: { tree: 'woven' } }); await settle(); G.own.held = -1e9;
+      reset(); Q.set({ T: 1.85, main: 'tree', views: { tree: 'woven' } }); await settle(); G.own.held = -1e9; for (let i = 0; i < 200 && G.own.goal; i++) await wait(40); /* R2: first the turn to the new time ends */
       { const l0 = G.own.lon, more = G.step(1 / 60, { n: Q.frameNo, T: Q.S.T, t: performance.now() / 1000, S: Q.S, D: Q.D, focus: { line: true, species: [], shown: [] }, playing: false, still: false });
         ok(`${lang} a paused side globe: no spin, no frames asked`, !more && G.own.lon === l0, [more, G.own.lon - l0]); }
       reset(); await settle();
       { const gcs = window.getComputedStyle; let n = 0; window.getComputedStyle = function (el, ...a) { if (el === document.documentElement) n++; return gcs.call(this, el, ...a); };
         try { for (let i = 0; i < 10; i++) { G.own.held = -1e9; Q.flush(); } } finally { window.getComputedStyle = gcs; } ok(`${lang} the Explorer reads the page colours once, not every frame`, n === 0, n); }
       // icon buttons: a slow mouse click presses; a long press shows the name, and one that slides off does not eat the next Enter
-      Q.set({ views: { globe: 'all' } }); await settle();
+      Q.set({ views: { globe: 'steps' } }); await settle();
       { const b = () => G.el.querySelector('[data-opt="range"]'), on = () => b().getAttribute('aria-pressed'), pe = (t, type) => b().dispatchEvent(new PointerEvent(t, { pointerId: 41, pointerType: type, isPrimary: true, bubbles: true, button: 0 }));
         let a = on(); pe('pointerdown', 'mouse'); await wait(520); pe('pointerup', 'mouse'); b().click(); await settle(); ok(`${lang} a slow mouse click still presses`, on() !== a, [a, on()]); if (on() !== a) { b().click(); await settle(); }
         a = on(); pe('pointerdown', 'touch'); await wait(520); pe('pointerup', 'touch'); b().click(); await settle(); ok(`${lang} a long press shows the name and does not press`, on() === a && b().classList.contains('show'), [a, on()]);
