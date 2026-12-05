@@ -26,6 +26,8 @@ U.hush = ['سکوت', 'silence'];
 U.aboutSrc = ['درباره و منبع‌ها', 'About and sources'];
 U.layers = ['لایه‌ها', 'Layers'];
 U.fromTo = [(a, b) => `از ${a} به ${b}`, (a, b) => `from ${a} to ${b}`];
+U.bn = ['میلیارد نورون (برآورد مدل)', 'billion neurons (model estimate)'];
+U.lately = ['تازه‌ترین نشانه‌های ذهن', 'Latest signs of mind'];
 export const tx = k => U[k][state.lang === 'fa' ? 0 : 1];
 // A name without its gloss: "هومو ساپینس، انسان هوشمند" becomes "هومو ساپینس".
 export const short = o => L(o).split('،')[0];

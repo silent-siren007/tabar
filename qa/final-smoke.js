@@ -93,8 +93,10 @@
         Q.set({ T: 5 }); Q.pick({ type: 'site', id }); await settle(); const site = Q.D.site(id), f = pane(Q.S.main).drawnFocus;
         ok(`${lang} Q7 ${id}`, Q.S.T === site.time && (sp ? f.species.join() === sp : f.line) && f.place === site.place, [Q.S.T, f.species]);
         ok(`${lang} Q7 ${id} note`, ['outside', 'unknown'].every(k => !!$(`#card [data-note="${k}"]`) === (k === note))); }
-      Q.pick(null); Q.set({ T: .3 }); await settle(); ok(`${lang} Q8`, has('1290'), card());
-      Q.set({ T: 7 }); await settle(); ok(`${lang} Q9`, has('360') && Q.D.litAreas(Q.S.T).length === 0, card());
+      // Q8 / Q9 read the brain pane (the card's "our line" number was removed in r2/brain)
+      { const Bq = pane('brain'), main0 = Q.S.main; if (!shown(Bq.el)) Q.set({ main: 'brain' });
+        Q.pick(null); Q.set({ T: .3 }); await settle(); ok(`${lang} Q8`, Math.round(Bq.own.last?.cc / 10) * 10 === 1290, Bq.own.last?.cc);
+        Q.set({ T: 7 }); await settle(); ok(`${lang} Q9`, Math.round(Bq.own.last?.cc) === 360 && !Bq.own.last.lit.length && Q.D.litAreas(Q.S.T).length === 0, Bq.own.last); Q.set({ main: main0 }); }
       // ---- S3. The real globe: Q7 by canvas click, views, layers, borders, turning
       reset(); const G = pane('globe'), own = G.own; for (let i = 0; i < 60 && !own.land; i++) await wait(50); ok(`${lang} globe land loaded`, own.land?.length > 50, own.land?.length);
       const still = async () => { for (let i = 0; i < 80; i++) { await wait(40); Q.flush(); if (!own.goal) return; } };
@@ -365,11 +367,9 @@
       ok('V2-Q10 no Body pictures before Body opens', !res().some(own), res().filter(own).map(r => r.name).slice(0, 3));
       FQ.set({ main: 'body', hidden: [] }); for (let i = 0; i < 60; i++) { await wait(100); FQ.flush(); if (res().some(own) && !FQ.pictures.pending) break; }
       ok('V2-Q10 Body pictures come once Body opens', res().some(own)); fr.remove();
-      // V2-Q11: every moment's object flies from the card and lands on its own mark; at most two lines of moment text on screen
+      // V2-Q11: every moment's object is on the card; at most two lines of moment text on screen (no flight since r2/brain, see V2-R1)
       const lines = el => { const r = el.getBoundingClientRect(); if (!r.height) return 0; const lh = parseFloat(getComputedStyle(el).lineHeight) || 20; return Math.round(r.height / lh); };
       const mtext = () => $$('#card h2, #card .meta > span').filter(el => shown(el) && el.textContent.trim()).reduce((n, el) => n + lines(el), 0);
-      const markAt = T => { const c = $('#track canvas'), r = c.getBoundingClientRect(); return { x: r.left + 13 + toPos(T) * (c.clientWidth - 26), y: r.top + 12 }; };
-      const landed = async (id, ms = 4000) => { for (const end = performance.now() + ms; performance.now() < end;) { const f = $(`.mfly[data-moment="${id}"][data-landed]`); if (f) { const r = f.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; } await raf(); } return null; };
       for (const lang of ['fa', 'en']) {
         if (document.documentElement.lang !== lang) { $('#lang').click(); await settle2(); }
         reset(); await settle2();
@@ -379,33 +379,72 @@
           const text = mtext(), para = (m.sentence[lang] || '').slice(0, 30);
           const shownPara = $$('#card p, #card li').filter(el => shown(el) && !el.closest('details:not([open])')).some(el => para && el.textContent.includes(para));
           if (!phone) ok(`V2-Q11 ${lang} ${m.id}: at most two lines of moment text`, text <= 2 && !shownPara, [text, shownPara]);
-          if (i) { const at = await landed(m.id), mk = markAt(m.time); ok(`V2-Q11 ${lang} ${m.id}: lands on its mark (Next)`, !!at && Math.hypot(at.x - mk.x, at.y - mk.y) <= 6, at && [Math.round(at.x - mk.x), Math.round(at.y - mk.y)]); }
         }
-        // "more" opens the paragraph; a picked moment shows the same two lines, and flies too
+        // "more" opens the paragraph; a picked moment shows the same two lines
         $('#card .mmore summary')?.click(); await settle2(); ok(`V2 ${lang} more opens the paragraph`, $('#card .mmore')?.open && $$('#card .mmore p').some(shown));
         const mm = Q.D.moments[4]; Q.pick({ type: 'm', id: mm.id }); await settle2();
         ok(`V2 ${lang} picked moment: object and at most two lines`, $('#card img.mobj')?.dataset.moment === mm.id && mtext() <= 2);
-        { const at = await landed(mm.id), mk = markAt(mm.time); ok(`V2-Q11 ${lang} picked moment lands on its mark`, !!at && Math.hypot(at.x - mk.x, at.y - mk.y) <= 6, at && [at.x - mk.x, at.y - mk.y]); }
-        // Play through a moment: time reaches it, its object flies
-        Q.pick(null); const mp = Q.D.moments[1]; Q.set({ T: toTime(toPos(mp.time) - .003) }); await settle2(); $('#play').click();
-        { const at = await landed(mp.id, 6000), mk = markAt(mp.time); if (Q.playing) $('#play').click(); ok(`V2-Q11 ${lang} play through ${mp.id}: lands on its mark`, !!at && Math.hypot(at.x - mk.x, at.y - mk.y) <= 6, at && [at.x - mk.x, at.y - mk.y]); }
+        Q.pick(null);
       }
-      // reduced motion: no flight, the object is simply on the card
+      // reduced motion: the object is simply on the card
       const MQ = MediaQueryList.prototype, was = Object.getOwnPropertyDescriptor(MQ, 'matches');
       Object.defineProperty(MQ, 'matches', { configurable: true, get() { return /reduce/.test(this.media) || was.get.call(this); } });
-      try { reset(); await settle2(); $('#next').click(); await settle2(); let flew = false; for (let i = 0; i < 30; i++) { if ($('.mfly')) flew = true; await wait(40); }
-        ok('V2 reduced motion: no flight', !flew); ok('V2 reduced motion: the object is on the card', $('#card img.mobj')?.dataset.moment === Q.D.moments[1].id && getComputedStyle($('#card img.mobj')).opacity === '1'); }
+      try { reset(); await settle2(); $('#next').click(); await settle2();
+        ok('V2 reduced motion: the object is on the card', $('#card img.mobj')?.dataset.moment === Q.D.moments[1].id && getComputedStyle($('#card img.mobj')).opacity === '1'); }
       finally { Object.defineProperty(MQ, 'matches', was); }
       reset(); await settle2();
     }
     // ==== end V2 body/moments checks ====
-    // ==== PR 9 review, round 2: the card's flight and "more", the idle globe, icon long press, image credits ====
+    // ==== r2/brain (PLAN-v2 Round 2, items 4 and 5): V2-R1 card without "our line" and without flight, V2-R2 the side brain
+    // pane has no text but the volume, V2-R3 its objects appear in time order ====
     for (const lang of ['fa', 'en']) {
       if (document.documentElement.lang !== lang) { $('#lang').click(); await settle(); }
-      const G = pane('globe'), gone = async () => { for (let i = 0; i < 80 && $('.mfly'); i++) await wait(50); };
-      // closing a pick that does not move time: the moment already on the card does not fly to the rail again
-      reset(); Q.set({ T: Q.D.moments[3].time }); await settle(); await gone(); for (const x of $$('.mfly')) x.style.display = 'none', x.className = 'mfly-old'; /* a hidden window has no frames to end the flight */
-      Q.pick({ type: 'region', id: 'broca' }); await settle(); Q.pick(null); await settle(); ok(`${lang} closing a pick: the moment does not fly again`, !$('.mfly'), $('.mfly')?.dataset.moment); await gone();
+      const { toTime } = await import(new URL('src/final/time.js', location.href));
+      const latin = x => x.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬,]/g, '');
+      // V2-R1: every moment on the card: object and title, the rest behind "why", no "our line" numbers, nothing flies
+      reset(); await settle(); let flew = 0; const spot = new MutationObserver(() => { if ($('.mfly')) flew++; }); spot.observe(document.body, { childList: true });
+      for (const [i, m] of Q.D.moments.entries()) { if (i) { $('#next').click(); } else Q.set({ T: m.time }); await settle(); await wait(60);
+        const c = $('#card'), word = lang === 'fa' ? 'تبار ما' : 'Our line', outer = [...c.children].filter(el => !el.matches('details.mmore')).map(el => el.textContent).join(' '); // the moment's own text behind "why" may say "our line"
+        ok(`V2-R1 ${lang} ${m.id}: no "${word}" line and no blended note`, !c.querySelector('[data-n]') && !outer.includes(word) && !/درون‌یابی|Blended between/.test(outer), outer.slice(0, 120));
+        ok(`V2-R1 ${lang} ${m.id}: object, title, "why" behind a fold`, c.querySelector('img.mobj')?.dataset.moment === m.id && !!c.querySelector('h2')?.textContent.trim() && !!c.querySelector('details.mmore summary')); }
+      Q.pick({ type: 'm', id: Q.D.moments[5].id }); await settle(); await wait(400); spot.disconnect();
+      ok(`V2-R1 ${lang} no object flies to the rail (Next, pick)`, !flew && !$('.mfly'), flew);
+      { const rail = await import(new URL('src/final/rail.js', location.href)), css = [...document.styleSheets].some(x => { try { return [...x.cssRules].some(r => /mfly/.test(r.selectorText || '')); } catch (e) { return false; } });
+        ok(`V2-R1 ${lang} no flight code left (rail marks, CSS)`, !('railMark' in rail) && !css, ['railMark' in rail, css]); }
+      // V2-R2 and V2-R3 need the brain as a side pane (not on a phone, where only the main pane is shown)
+      reset(); await settle(); const Br = pane('brain');
+      if (!shown(Br.el)) { ok(`V2-R2 ${lang} phone: brain side pane not shown`, phone); continue; }
+      const g = Br.canvas.getContext('2d'), said = [], wrap = k => { const f = g[k]; g[k] = function (t, ...a) { said.push(String(t)); return f.call(this, t, ...a); }; return () => { g[k] = f; }; };
+      const heard = async S => { said.length = 0; const un = [wrap('fillText'), wrap('strokeText')]; try { Q.set(S); await settle(); await pics(); Q.set({ T: Q.S.T }); Q.flush(); } finally { un.forEach(f => f()); } return [...new Set(said)]; };
+      const pics = async () => { for (let i = 0; i < 60 && Q.pictures?.pending; i++) { await wait(50); Q.flush(); } };
+      for (const [T, pick] of [[7, null], [1.85, null], [.3, null], [0, null], [.04, { type: 'sp', id: 'neanderthals' }], [1.85, { type: 'site', id: 'olduvai-gorge' }]]) {
+        Q.set({ pick: null }); if (pick) Q.pick(pick); const words = await heard(pick ? { main: 'globe' } : { T, main: 'globe' });
+        const want = Br.drawnFocus.shown.map(q => q.cc ? Math.round(q.cc / 10) * 10 : null).filter(Boolean), nums = words.map(w => latin(w).match(/^(\d+) (سی‌سی|cc)$/));
+        ok(`V2-R2 ${lang} T ${Q.S.T}${pick ? ' ' + pick.id : ''}: side brain says only its volume`, words.length > 0 && nums.every(Boolean), words);
+        ok(`V2-R2 ${lang} T ${Q.S.T}${pick ? ' ' + pick.id : ''}: the volume is the brain's`, want.every(v => nums.some(n => n && +n[1] === v)), [want, words]);
+        ok(`V2-R2 ${lang} T ${Q.S.T}: schematic, no text layer`, Br.own.last?.schematic === true && !Br.el.querySelector('.pdeco')?.textContent.trim(), Br.own.last); }
+      Q.pick(null); await heard({ T: .3 }); ok(`V2-R2 ${lang} Q8 side: 1,290 cc`, Math.round(Br.own.last.cc / 10) * 10 === 1290, Br.own.last.cc);
+      await heard({ T: 7 }); ok(`V2-R2 ${lang} Q9 side: 360 cc, no lobe lit`, Math.round(Br.own.last.cc) === 360 && !Br.own.last.lit.length, Br.own.last);
+      await heard({ T: 0 }); ok(`V2-R2 ${lang} today: lobes lit with evidence`, Br.own.last.lit.length >= 3, Br.own.last.lit);
+      // V2-R3: walking the rail from 7 M to today, objects only join (never leave or reorder), oldest first, each when time reaches it
+      { const timeOf = id => Q.D.tools.some(t => t.id === id) ? Q.D.out(Q.D.tools.find(t => t.id === id).out).time : Q.D.moment(id).time; let prev = [], bad = [];
+        for (let k = 0; k <= 160; k++) { const T = toTime(k / 160); Q.set({ T }); Q.flush(); const now = (Br.own.last?.objects || []).map(o => o.id);
+          if (prev.some((id, i) => now[i] !== id)) bad.push(['left or moved', T, prev, now]);
+          if (now.some((id, i) => i && timeOf(id) > timeOf(now[i - 1]) + 1e-9)) bad.push(['order', T, now]);
+          if (now.some(id => timeOf(id) < T - 1e-9)) bad.push(['early', T, now]); prev = now; }
+        const all = Br.own.last?.objects || []; ok(`V2-R3 ${lang} objects appear in time order`, !bad.length, bad.slice(0, 2));
+        ok(`V2-R3 ${lang} today: the eight tools, fire and the other moment objects`, all.length === 20 && Q.D.tools.every(t => all.some(o => o.id === t.id)) && ['fire', 'bipedal', 'symbols', 'monuments'].every(id => all.some(o => o.id === id)), all.map(o => o.id));
+        ok(`V2-R3 ${lang} objects small, along the bottom, inside the pane`, all.every(o => o.s <= 40 && o.y > Br.canvas.clientHeight * .7 && o.x >= 0 && o.x <= Br.canvas.clientWidth), all.slice(0, 3));
+        await pics(); ok(`V2-R3 ${lang} objects are the clay renders`, performance.getEntriesByType('resource').some(r => /assets\/tools\/needle\.webp/.test(r.name)) && performance.getEntriesByType('resource').some(r => /assets\/moments\/fire\.webp/.test(r.name)) && !Q.pictures.failed.length, Q.pictures.failed); }
+      // as the main pane the brain keeps its words: names, regions, outputs
+      Q.set({ main: 'brain', T: 0 }); await settle(); ok(`V2-R2 ${lang} main brain keeps its richer view`, !Br.own.last?.schematic && Br.own.last?.lit.length === 4, Br.own.last);
+      reset(); await settle();
+    }
+    // ==== end r2/brain ====
+    // ==== PR 9 review, round 2: the card's "more", the idle globe, icon long press, image credits (its flight check went with the flight, r2/brain) ====
+    for (const lang of ['fa', 'en']) {
+      if (document.documentElement.lang !== lang) { $('#lang').click(); await settle(); }
+      const G = pane('globe');
       // Play changes who is alive but not the moment: an open "more" stays open and keeps focus
       { let pair = null; for (const s of Q.D.species) { if (!(s.end > 0)) continue; Q.set({ T: s.end * 1.004 }); await settle(); const a = [$('#card img.mobj')?.dataset.moment, $('#card .sps')?.textContent];
           Q.set({ T: s.end * .996 }); await settle(); const b = [$('#card img.mobj')?.dataset.moment, $('#card .sps')?.textContent]; if (a[0] && a[0] === b[0] && a[1] !== b[1]) { pair = [s.end * 1.004, s.end * .996]; break; } }

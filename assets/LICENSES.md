@@ -22,3 +22,7 @@ Changes made for Tabar: only the brain was kept; parts were grouped into regions
 ## moments/
 
 One object for each of the fourteen moments (footprints, stones, fire, a raft, a pillar and so on), modelled from scratch in Blender in the same clay style and rendered by the author of Tabar (scripts: `body3d/moments.py` in the project archive). Illustrations, not scans or replicas of finds. CC BY-NC 4.0 like the content: https://creativecommons.org/licenses/by-nc/4.0/
+
+## tools/
+
+Eight tools (from the Lomekwi core to the eyed needle), modelled from scratch in Blender in the clay style of the moment objects and rendered by the author of Tabar (script: `body3d/tools_clay.py` in the project archive, which reuses the light and camera of `moments.py`). Illustrations, not scans or replicas of finds. CC BY-NC 4.0 like the content: https://creativecommons.org/licenses/by-nc/4.0/
