@@ -11,7 +11,9 @@ import { engine, params, lineParams, ANATOMY_CREDIT } from './anatomy.js';
 export { ANATOMY_CREDIT_ROW } from './anatomy.js'; // the image-credits dialog's row (main.js)
 const SKIN = { fa: 'پوست', en: 'Skin' };
 const ICON = { skin: '<circle cx="12" cy="4.6" r="2.3"/><path d="M8.2 21l.9-6.6-1.6-.6.5-4.4c.2-1.3 1.3-2.2 2.6-2.2h2.8c1.3 0 2.4.9 2.6 2.2l.5 4.4-1.6.6.9 6.6"/>' };
-const SIDE_FPS = 12, WALK = .92; // a side pane is a small, slower copy of the same live model
+const SIDE_FPS = 12, WALK = .92;
+let late = false; // true once the page has loaded and been idle a moment: a side body may load then
+const idle = new Promise(res => { const go = () => (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => { late = true; res(); }, { timeout: 4000 }); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); }); // a side pane is a small, slower copy of the same live model
 
 // ---------- what the mind made, growing from the organ that made it possible (rest coordinates of the rig)
 const ANCH = { tools: ['hand.R', [-.26, .84, .03]], fire: ['hand.L', [.26, .84, .03]], diet: ['jaw', [0, 1.535, .075]], language: ['neck', [0, 1.46, .03]], social: ['thU', [0, 1.3, .08]], symbols: ['head', [.02, 1.68, .06]], culture: ['head', [0, 1.7, -.06]] };
@@ -43,19 +45,23 @@ const NOTE = { fa: 'کالبد یک مرد امروزی (BodyParts3D) که با 
 
 export const body = { id: 'body', name: { fa: 'تن', en: 'Body' },
   views: [{ id: 'one', name: { fa: 'تن', en: 'Body' }, credit: ANATOMY_CREDIT, note: NOTE }],
+  // Opened as a side pane on the first screen, the body loads only once the page is idle; then the pane is drawn again.
+  load: () => idle,
   setup: () => ({ yaw: -.62, ph: .25, skin: false, h: 168, snap: null, shot: 0, sig: '', pts: null, last: null }),
   opts: () => [{ id: 'skin', name: L(SKIN), toggle: true, icon: ICON.skin }],
   isOn: (own, id) => id === 'skin' && own.skin,
-  opt(own, id) { if (id !== 'skin') return; own.skin = !own.skin; own.sig = ''; if (own.skin) return engine().skinLoading; },
+  opt(own, id) { if (id !== 'skin') return; own.skin = !own.skin; own.sig = ''; if (own.skin) return engine().skinLoading.then(() => { if (!engine().layers.skin) own.skin = false; }); }, // no skin to show: the button stays off
   drag(dx, dy, pane) { pane.own.yaw -= dx * .008; pane.own.sig = ''; },
   // Always walking, at the pace of its height; a reader who asked for no motion sees it stand still.
   step(dt, f, pane) { if (f.still) return false; pane.own.ph += dt * WALK * Math.sqrt(168 / pane.own.h); return true; },
   draw(g, f, pane) {
+    if (!f.main && !late) return; // a side body waits until the first screen has loaded (5 MB of geometry)
     const own = pane.own, E = engine(), q = f.focus.shown[0], p = f.focus.line ? lineParams(f.D.sp, f.T) : params(q.sp), walk = !f.still;
     own.h = p.h; own.last = { species: [q.sp.id], skin: own.skin, walk, ph: own.ph, ready: E.ready }; f.lineNow = f.D.lineAt(f.T);
     if (!E.ready) { if (E.failed) text(g, tx('loadFail'), f.W / 2, f.H / 2, { o: 1, max: f.W - 20 }); return; }
-    // The main pane renders every frame; a side pane at a lower resolution and a few times a second, from a kept copy.
-    const ratio = f.main ? Math.min(1.5, devicePixelRatio || 1) : Math.min(1, devicePixelRatio || 1), sig = [f.main, f.W, f.H, own.skin, own.yaw, f.T, q.sp.id, E.layers.skin].join('|'), now = performance.now();
+    // The main pane renders every frame; a side pane at a lower resolution and a few times a second, from a kept copy. Moving
+    // time (and the walk) waits for the side pane's next tick; only a change the reader made (skin, turning, size) draws at once.
+    const ratio = f.main ? Math.min(1.5, devicePixelRatio || 1) : Math.min(1, devicePixelRatio || 1), sig = [f.main, f.W, f.H, own.skin, own.yaw, q.sp.id, E.layers.skin].join('|'), now = performance.now();
     if (f.main || sig !== own.sig || now - own.shot > 1000 / SIDE_FPS || !own.snap) {
       const c = E.render({ w: f.W, h: f.H, ratio, p, ph: walk ? own.ph : .25, walk, skin: own.skin, yaw: own.yaw, pit: .06 }); own.sig = sig; own.shot = now;
       own.pts = ['head', 'thU', 'root'].map((b, i) => E.at(b, [[0, 1.62, 0], [0, 1.25, .04], [0, .93, 0]][i])); own.last.layers = E.last.layers;

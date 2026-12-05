@@ -74,9 +74,10 @@ export function createPane(def, host, api) {
     const h = nearest(...at(e)); if (h) api.pick(h.pick); else if (el.classList.contains('main')) api.pick(null); else api.main(def.id); });
   canvas.addEventListener('pointercancel', e => lift(e.pointerId)); canvas.addEventListener('lostpointercapture', e => lift(e.pointerId));
   canvas.addEventListener('pointerleave', () => { if (over) { over = null; tip.hide(); } });
-  if (def.zoom) { canvas.addEventListener('wheel', e => { if (!pane.main) return; e.preventDefault(); def.zoom(Math.exp(-e.deltaY * .0015), pane); api.mark(); }, { passive: false });
-    canvas.addEventListener('keydown', e => { if (!pane.main || e.ctrlKey || e.metaKey || e.altKey) return; const turn = { ArrowRight: [-30, 0], ArrowLeft: [30, 0], ArrowUp: [0, 30], ArrowDown: [0, -30] }[e.key], z = { '+': 1.3, '=': 1.3, '-': 1 / 1.3, '−': 1 / 1.3 }[e.key];
-      if (!turn && !z) return; e.preventDefault(); turn ? def.drag(...turn, pane) : def.zoom(z, pane); api.mark(); }); }
+  if (def.zoom) canvas.addEventListener('wheel', e => { if (!pane.main) return; e.preventDefault(); def.zoom(Math.exp(-e.deltaY * .0015), pane); api.mark(); }, { passive: false });
+  // Keys for whatever can be turned or zoomed (the body and the brain turn only: no zoom keys there).
+  if (def.zoom || def.drag) canvas.addEventListener('keydown', e => { if (!pane.main || e.ctrlKey || e.metaKey || e.altKey) return; const turn = { ArrowRight: [-30, 0], ArrowLeft: [30, 0], ArrowUp: [0, 30], ArrowDown: [0, -30] }[e.key], z = def.zoom && { '+': 1.3, '=': 1.3, '-': 1 / 1.3, '−': 1 / 1.3 }[e.key];
+    if (!(turn && def.drag) && !z) return; e.preventDefault(); turn ? def.drag(...turn, pane) : def.zoom(z, pane); api.mark(); });
   el.querySelector('header').addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) a.dataset.act === 'main' ? api.main(def.id) : api.hide(def.id); });
   sel.addEventListener('change', () => api.view(def.id, sel.value));
 
@@ -107,7 +108,7 @@ export function createPane(def, host, api) {
   // Names, and which parts of the header make sense right now.
   function chrome(S, i) {
     const main = S.main === def.id, name = L(def.name); pane.main = main; options(S); el.classList.toggle('main', main); el.classList.toggle('off', S.hidden.includes(def.id));
-    el.setAttribute('aria-label', name); if (main && def.zoom) { canvas.tabIndex = 0; canvas.removeAttribute('aria-hidden'); canvas.setAttribute('role', 'application'); canvas.setAttribute('aria-label', `${name}: ${tx('keys')}`); } else { canvas.removeAttribute('tabindex'); canvas.setAttribute('aria-hidden', 'true'); canvas.removeAttribute('role'); canvas.removeAttribute('aria-label'); } list.setAttribute('aria-label', `${name}: ${tx('listOf')}`);
+    el.setAttribute('aria-label', name); if (main && (def.zoom || def.drag)) { canvas.tabIndex = 0; canvas.removeAttribute('aria-hidden'); canvas.setAttribute('role', 'application'); canvas.setAttribute('aria-label', `${name}: ${tx(def.zoom ? 'keys' : 'turnKeys')}`); } else { canvas.removeAttribute('tabindex'); canvas.setAttribute('aria-hidden', 'true'); canvas.removeAttribute('role'); canvas.removeAttribute('aria-label'); } list.setAttribute('aria-label', `${name}: ${tx('listOf')}`);
     const b = el.querySelector('.pname'); b.textContent = name; b.disabled = main; b.setAttribute('aria-label', main ? name : `${tx('makeMain')}: ${name} (${i + 1})`);
     const x = el.querySelector('.px'); x.hidden = main; x.setAttribute('aria-label', `${tx('hide')}: ${name}`);
     sel.hidden = def.views.length < 2; sel.setAttribute('aria-label', `${tx('view')}: ${name}`);

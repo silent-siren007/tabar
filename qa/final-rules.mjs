@@ -177,7 +177,8 @@ function rigGlobe(globe, o = {}) {
 }
 test('R2 globe: the camera is a function of time, toward where things happen', async () => {
   const { EX, globe } = await R2G(), ex = globe.setup(D).ex, Ts = [7, 5, 3.3, 2.5, 1.85, 1.2, .8, .4, .2, .1, .06, .045, .02, .005];
-  for (const T of Ts) assert.deepEqual(EX.camAt(ex, T), EX.camAt(ex, T));
+  const ex2 = globe.setup(D).ex; // a pure function of time: a fresh globe asked in the other order gives the same angles
+  const back = [...Ts].reverse().map(T => EX.camAt(ex2, T)).reverse(); Ts.forEach((T, i) => assert.deepEqual(EX.camAt(ex, T), back[i]));
   assert.ok(angD(EX.camAt(ex, 3.3), EX.camAt(ex, .045)) > 20, 'the camera moves with time');
   // where things happen (the artifact's camera, a smoothed mean of new sites and walking route heads): at every time a site that
   // appeared in the last stretch of time, or a route head walking now, is within 60° of the centre, well inside the visible disc

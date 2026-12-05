@@ -142,6 +142,9 @@ function make() {
   function init() {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); E.canvas = renderer.domElement;
     renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setPixelRatio(1);
+    // A phone may drop the WebGL context (backgrounded, short of memory): wait for it to come back, then everything uploads again.
+    E.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); E.lost = true; E.ready = false; });
+    E.canvas.addEventListener('webglcontextrestored', () => { E.lost = false; if (partTex) partTex.needsUpdate = true; if (R.sk) R.sk.boneTexture.needsUpdate = true; E.ready = E.loaded; });
     scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(30, 1, .05, 40);
     const es = new THREE.Scene(), box = (x, y, z, w, h, d, c, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); es.add(m); };
     es.add(new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshBasicMaterial({ color: 0x0e131b, side: THREE.BackSide }))); box(-6, 4, 5, .2, 5, 4, 0xfff0dc, 9); box(7, 3, 2, .2, 6, 3, 0x9db8ff, 3); box(0, 5.8, 0, 6, .2, 6, 0xffffff, 3.2); box(-5, 2, -7, 3, 6, .2, 0xbcd0ff, 6); box(6, 2, -7, 3, 6, .2, 0xffd2a6, 5); box(0, -5.8, 0, 14, .2, 14, 0x3a4250, 1);
@@ -158,7 +161,7 @@ function make() {
     if (!window.DecompressionStream) throw new Error('this browser cannot unpack the body (no DecompressionStream)');
     const [m] = await Promise.all([fetch('assets/anatomy/meta.json').then(r => { if (!r.ok) throw new Error(`assets/anatomy/meta.json: ${r.status}`); return r.json(); }), three()]);
     M = m; M.BI = Object.fromEntries(M.bones.map((b, i) => [b, i])); E.meta = M; init();
-    await Promise.all([layer('bone'), layer('muscle'), layer('eye')]); E.ready = true;
+    await Promise.all([layer('bone'), layer('muscle'), layer('eye')]); E.loaded = true; E.ready = !E.lost;
   })().catch(e => { E.failed = e; throw e; }), 'anatomy');
   E.skinLoading = E.loading.then(() => track(layer('skin'), 'anatomy/skin'), () => {}).catch(() => {}); E.loading.catch(() => {});
 

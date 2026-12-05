@@ -77,21 +77,21 @@ function geo() {
   return GEO = { BP, CER, SUL, LOBE, NEU };
 }
 // R: the box; cc the volume; col the colour of the dots; lit [[region id, strength]]; round: the round shape of sapiens (halo)
-function schematic(g, R, cc, col, lit, round) {
+function schematic(g, R, cc, col, lit, round, al = 1) {
   const { BP, CER, SUL, LOBE, NEU } = geo(), base = Math.min(R.w / 232, R.h / 176), k = Math.cbrt(cc / FULL), sc = base * k, n = Math.min(NEU.length, Math.round(NEU.length * cc / FULL));
   g.save(); g.translate(R.x + R.w / 2, R.y + R.h / 2); g.lineJoin = 'round';
-  g.save(); g.scale(base, base); g.translate(-111, -92); g.setLineDash([3, 4]); g.lineWidth = 1.1 / base; g.strokeStyle = '#9a928c'; g.globalAlpha = .6; g.stroke(BP); g.restore(); g.setLineDash([]);
+  g.save(); g.scale(base, base); g.translate(-111, -92); g.setLineDash([3, 4]); g.lineWidth = 1.1 / base; g.strokeStyle = '#9a928c'; g.globalAlpha = al * (.6); g.stroke(BP); g.restore(); g.setLineDash([]);
   g.scale(sc, sc); g.translate(-111, -92);
-  g.globalAlpha = 1; g.fillStyle = '#1b181e'; g.fill(CER); g.globalAlpha = .5; g.strokeStyle = INK; g.lineWidth = 1 / sc; g.stroke(CER);
-  g.save(); g.clip(CER); g.globalAlpha = .22; g.lineWidth = .8 / sc; for (let y = 126; y < 156; y += 4.5) { g.beginPath(); g.moveTo(40, y); g.bezierCurveTo(70, y + 5, 90, y + 5, 116, y - 4); g.stroke(); } g.restore();
-  g.globalAlpha = 1; g.fillStyle = '#1b181e'; g.fill(BP);
+  g.globalAlpha = al * (1); g.fillStyle = '#1b181e'; g.fill(CER); g.globalAlpha = al * (.5); g.strokeStyle = INK; g.lineWidth = 1 / sc; g.stroke(CER);
+  g.save(); g.clip(CER); g.globalAlpha = al * (.22); g.lineWidth = .8 / sc; for (let y = 126; y < 156; y += 4.5) { g.beginPath(); g.moveTo(40, y); g.bezierCurveTo(70, y + 5, 90, y + 5, 116, y - 4); g.stroke(); } g.restore();
+  g.globalAlpha = al * (1); g.fillStyle = '#1b181e'; g.fill(BP);
   g.save(); g.clip(BP);
-  for (const [id, v] of lit) if (LOBE[id]) { g.globalAlpha = .3 * v; g.fillStyle = REGION[id]; g.fill(LOBE[id]); }
-  g.globalAlpha = .22; g.strokeStyle = INK; g.lineWidth = 1.1 / sc; for (const p of SUL) g.stroke(p);
-  g.globalAlpha = .55; g.fillStyle = col; const r = 1.25 / k; for (let m = 0; m < n; m++) { g.beginPath(); g.arc(NEU[m][0], NEU[m][1], r, 0, TAU); g.fill(); }
+  for (const [id, v] of lit) if (LOBE[id]) { g.globalAlpha = al * (.3 * v); g.fillStyle = REGION[id]; g.fill(LOBE[id]); }
+  g.globalAlpha = al * (.22); g.strokeStyle = INK; g.lineWidth = 1.1 / sc; for (const p of SUL) g.stroke(p);
+  g.globalAlpha = al * (.55); g.fillStyle = col; const r = 1.25 / k; for (let m = 0; m < n; m++) { g.beginPath(); g.arc(NEU[m][0], NEU[m][1], r, 0, TAU); g.fill(); }
   g.restore();
-  g.globalAlpha = 1; g.strokeStyle = INK; g.lineWidth = 1.4 / sc; g.stroke(BP);
-  if (round > .01) { g.globalAlpha = .55 * round; g.strokeStyle = PINK; g.lineWidth = 4 / sc; g.stroke(BP); }
+  g.globalAlpha = al * (1); g.strokeStyle = INK; g.lineWidth = 1.4 / sc; g.stroke(BP);
+  if (round > .01) { g.globalAlpha = al * (.55 * round); g.strokeStyle = PINK; g.lineWidth = 4 / sc; g.stroke(BP); }
   g.restore(); g.globalAlpha = 1;
 }
 // The objects: the eight tools at their first sign, and every moment's object but the two that are already tools.
@@ -107,9 +107,9 @@ function shelf(g, f, pane) {
   return { out, h: rows * s + 8 };
 }
 function side(g, f, pane) {
-  const list = f.focus.shown, n = list.length, lit = litNow(f), line = f.focus.line, rack = shelf(g, f, pane), num0 = 20, top = 4, h = f.H - top - rack.h - num0, w = f.W / n;
+  const list = f.focus.shown, n = list.length, lit = litNow(f), line = f.focus.line, rack = shelf(g, f, pane), num0 = 20, top = 4, h = Math.max(24, f.H - top - rack.h - num0), w = f.W / n;
   const round = line && f.T <= .3 ? roundAt(f.T) : 0, lits = n === 1 ? lit.map(r => [r.id, GRADE[r.certainty]]) : [];
-  list.forEach((q, i) => { const x = w * i, cc = q.cc || 1; g.globalAlpha = q.alive ? 1 : .45; schematic(g, { x: x + 4, y: top, w: w - 8, h }, cc, line ? PINK : q.sp.color, lits, q.sp?.id === 'sapiens' || line ? round : 0); g.globalAlpha = 1;
+  list.forEach((q, i) => { const x = w * i, cc = q.cc || 1; schematic(g, { x: x + 4, y: top, w: w - 8, h }, cc, line ? PINK : q.sp.color, lits, q.sp?.id === 'sapiens' || line ? round : 0, q.alive ? 1 : .45);
     if (q.cc) text(g, `${num(round10(q.cc))} ${tx('cc')}`, x + w / 2, top + h + 14, { c: line ? INK : q.sp.color, w: 500, z: 12.5, o: 1 }); spHit(pane, x + w / 2, top + h / 2, 14, q.sp); });
   return { cc: list[0].cc, lit: lit.map(r => r.id), areas: [], schematic: true, objects: rack.out };
 }
