@@ -160,9 +160,9 @@ export function draw(g, f, pane, C, own, t, still) {
   g.beginPath(); for (const l of GRAT) curve(g, C, l); g.strokeStyle = c.line; g.globalAlpha = .9; g.lineWidth = .6; g.stroke(); g.globalAlpha = 1;
   // shelves dried by a low sea go under today's land
   const m = own.geo ? seaAt(own.geo, f.T) : null;
-  if (on.ice && m !== null) for (const x of own.geo.land.items) { const s = x.stages.filter(z => m <= z.m).sort((a, b) => a.m - b.m)[0]; if (!s) continue;
+  if (on.ice && m !== null) for (const x of own.geo.land.items) { const s = x.stages.filter(z => m <= z.m && z.ring.length >= 25).sort((a, b) => a.m - b.m)[0]; if (!s) continue; // outlines under 25 points are too coarse to draw (Sunda at −40 m looked like an arrow)
     g.beginPath(); if (!ringPath(g, C, s.ring)) continue; g.globalAlpha = c.dark ? .66 : .6; g.fillStyle = mixRGB(c.land, c.ochre, .82); g.fill();
-    g.beginPath(); for (const e of coastEdge(s.ring)) curve(g, C, e); g.globalAlpha = .95; g.strokeStyle = rgba(c.ochre, .95); g.lineWidth = 1.5; g.setLineDash([3, 2]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+    g.beginPath(); for (const e of coastEdge(s.ring)) curve(g, C, e); g.globalAlpha = .45; g.strokeStyle = rgba(c.ochre, .8); g.lineWidth = .8; g.stroke(); g.globalAlpha = 1; }
   if (own.landPolys) { g.fillStyle = mixRGB(c.land, c.globeA, c.dark ? .66 : .72); g.strokeStyle = mixRGB(c.land, c.globeB, c.dark ? .8 : .9); g.lineWidth = .6;
     for (const P of own.landPolys) { if (P[0].length < (f.main ? 6 : 12)) continue; g.beginPath(); if (!ringPath(g, C, P[0])) continue; for (const h of P.slice(1)) ringPath(g, C, h); g.fill('evenodd'); g.stroke(); } }
   if (on.ice && own.geo) for (const x of own.geo.ice.items) { if (!iceNow(x, f.T)) continue; g.beginPath(); if (!ringPath(g, C, x.ring)) continue;
