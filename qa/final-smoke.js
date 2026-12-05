@@ -19,7 +19,9 @@
     p.canvas.dispatchEvent(new PointerEvent('pointerdown', o)); p.canvas.dispatchEvent(new PointerEvent('pointerup', o)); };
   const reset = () => Q.set({ T: 7, pick: null, main: 'globe', hidden: [], views: {} });
   const drag = v => { const r = $('#time'); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); };
-  const noteSeen = (p, n) => { const d = p.el.querySelector('.pnote'); if (d) d.open = true; const q = p.el.querySelector('.pnote p'); ok(`${document.documentElement.lang} ${n} note on screen`, !!q && shown(q) && !!q.textContent.trim()); if (d) d.open = false; };
+  // S2: on a phone the view menu, the layers, the "?" note, the speed and the credits live in the options sheet; open it first
+  const sheet = () => { const m = $('#menu'); if (phone && m && m.getAttribute('aria-expanded') !== 'true') m.click(); };
+  const noteSeen = (p, n) => { sheet(); const d = p.el.querySelector('.pnote'); if (d) d.open = true; const q = p.el.querySelector('.pnote p'); ok(`${document.documentElement.lang} ${n} note on screen`, !!q && shown(q) && !!q.textContent.trim()); if (d) d.open = false; };
   const area = el => el.offsetWidth * el.offsetHeight;
   // clientWidth, not innerWidth: a phone widens innerWidth to fit content that overflows, which would hide the overflow.
   const sees = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.top >= -1 && r.left >= -1 && r.bottom <= document.documentElement.clientHeight + 1 && r.right <= document.documentElement.clientWidth + 1; };
@@ -109,7 +111,7 @@
       Q.freeze?.({}); const looks = {}; for (const v of ['steps', 'cols']) { Q.set({ views: { globe: v } }); await settle(); looks[v] = ink(); } ok(`${lang} two globe views differ`, new Set(Object.values(looks)).size === 2);
       const optB = k => G.el.querySelector(`[data-opt="${k}"]`);
       for (const [v, ks] of [['steps', ['range', 'route', 'ice', 'borders']], ['cols', ['range', 'ice', 'borders']]]) { Q.set({ views: { globe: v } }); await settle(); ok(`${lang} ${v}: exactly these layers ${ks}`, [...G.el.querySelectorAll('[data-opt]')].map(b => b.dataset.opt).join() === ks.join(), [...G.el.querySelectorAll('[data-opt]')].map(b => b.dataset.opt));
-        for (const k of ks) { const b = optB(k); ok(`${lang} ${v} layer ${k}`, !!b && shown(b)); if (!b) continue; const was = b.getAttribute('aria-pressed'); const a = ink(); b.click(); if (k === 'borders') for (let i = 0; i < 40 && !own.borders; i++) await wait(50); await settle(); ok(`${lang} ${v} layer ${k} changes the picture`, ink() !== a && optB(k).getAttribute('aria-pressed') !== was); optB(k).click(); await settle(); ok(`${lang} ${v} layer ${k} back`, optB(k).getAttribute('aria-pressed') === was); } }
+        for (const k of ks) { sheet(); const b = optB(k); ok(`${lang} ${v} layer ${k}`, !!b && shown(b)); if (!b) continue; const was = b.getAttribute('aria-pressed'); const a = ink(); b.click(); if (k === 'borders') for (let i = 0; i < 40 && !own.borders; i++) await wait(50); await settle(); ok(`${lang} ${v} layer ${k} changes the picture`, ink() !== a && optB(k).getAttribute('aria-pressed') !== was); optB(k).click(); await settle(); ok(`${lang} ${v} layer ${k} back`, optB(k).getAttribute('aria-pressed') === was); } }
       Q.freeze?.(null); noteSeen(G, 'globe');
       Q.set({ views: { globe: 'cols' } }); await settle(); ok(`${lang} the keyboard list has only what the columns draw (no routes)`, G.el.querySelectorAll('.klist [data-k^="mix:"],.klist [data-k^="sp:"]').length === 0);
       Q.pick({ type: 'site', id: 'hadar' }); await still(); const l0 = own.lon; G.def.drag(300, 0, G); Q.pick({ type: 'site', id: 'hadar' }); await still(); ok(`${lang} the same pick again turns back`, Math.abs(own.lon - l0) < 2, [l0, own.lon]); Q.set({ pick: null, views: {} }); await settle();
@@ -191,7 +193,7 @@
       const inside = p => p.hits.every(h => h.x >= 0 && h.y >= 0 && h.x <= p.canvas.clientWidth && h.y <= p.canvas.clientHeight);
       const idsOf = (p, type, can) => new Set(p.hits.filter(h => h.pick.type === type && (!can || p.nearest(h.x, h.y).pick.id === h.pick.id)).map(h => h.pick.id)).size;
       const fetched = part => performance.getEntriesByType('resource').some(r => r.name.includes(part));
-      const credit = (p, ...w) => { const d = p.el.querySelector('.pnote'); if (d) d.open = true; const a = p.el.querySelector('.pnote a.credit'); if (d) setTimeout(() => { d.open = false; }); ok(`${lang} ${p.id} ${Q.S.views[p.id] || ''} credit on screen`, !!a && shown(a) && w.every(x => a.textContent.includes(x)) && a.href.startsWith('https://'), a && a.textContent); };
+      const credit = (p, ...w) => { sheet(); const d = p.el.querySelector('.pnote'); if (d) d.open = true; const a = p.el.querySelector('.pnote a.credit'); if (d) setTimeout(() => { d.open = false; }); ok(`${lang} ${p.id} ${Q.S.views[p.id] || ''} credit on screen`, !!a && shown(a) && w.every(x => a.textContent.includes(x)) && a.href.startsWith('https://'), a && a.textContent); };
       ok(`${lang} pictures are known to the test handle`, !!Q.pictures); const Bo = pane('body');
       // (r2/anatomy: the clay renders, their three views, turn buttons and contemporaries gave way to the walking anatomy model; its own checks are V2-B1..B4 below)
       reset(); Q.set({ T: .05, main: 'body' }); await pics(); ok(`${lang} body model loaded`, !!Bo.own.last?.ready); ok(`${lang} body model comes from assets`, fetched('assets/anatomy/'));
@@ -477,7 +479,7 @@
         ok(`${lang} a long press that slides off does not eat the next Enter`, on() !== a, [a, on()]); if (on() !== a) { b().click(); await settle(); }
         ok(`${lang} keyboard focus shows an icon's name`, [...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => /\.ib:focus-visible::after/.test(r.selectorText || '')); } catch (e) { return false; } })); }
       // image credits: a quiet link in the top bar opens every source, licence and change
-      { const c = $('#credits'); ok(`${lang} image credits link in the top bar`, !!c && shown(c) && sees(c) && !!c.closest('#top'));
+      { sheet(); const c = $('#credits'); ok(`${lang} image credits link in the top bar (phone: in the options sheet, S2)`, !!c && shown(c) && sees(c) && !!c.closest(phone ? '#sheet' : '#top'));
         ok(`${lang} the credits link is quiet`, !!c && parseFloat(getComputedStyle(c).fontSize) <= 12.5, c && getComputedStyle(c).fontSize);
         if (c) { c.focus(); c.click(); await settle(); const d = $('#creditsBox'), text = d?.textContent || '';
           ok(`${lang} image credits open`, !!d && d.open && shown(d) && sees(d.querySelector('div') || d));

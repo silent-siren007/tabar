@@ -63,7 +63,8 @@ const api = { D, S, get, pick, main: id => { const n = { main: S.main, hidden: S
   view: (id, v) => set({ views: { ...S.views, [id]: v } }), mark };
 // Making a pane main disables or hides the very button that did it, so focus moves to the new main pane's view menu.
 // was: where focus was before, because the browser drops it as soon as its pane is gone (phone).
-function refocus(id, was) { const a = document.activeElement; if (a && a !== document.body && a.offsetWidth && !a.disabled && a.tabIndex >= 0) return; if (was?.closest?.('#panes')) $(`#pane-${id} .pview`).focus(); }
+function refocus(id, was) { const a = document.activeElement; if (a && a !== document.body && a.offsetWidth && !a.disabled && a.tabIndex >= 0) return; if (!was?.closest?.('#panes')) return;
+  const v = $(`#pane-${id} .pview`); (v.getClientRects().length ? v : $(`#tabs [data-main="${id}"]`))?.focus(); } // on a phone the view menu waits in the closed sheet: the tab
 // Time moved by hand (the rail, or the tree's time line): it pauses Play, and moving it on counts as a drag for the sound.
 function byHand(T) { pause(); const was = S.T; set({ T }); if (S.T !== was) dragged(); }
 const rail = createRail($('#rail'), { D, pick, setT: byHand, play: () => playing ? pause() : play(), sound: () => { sound.set(!sound.on); soundChrome(); }, setSpeed: v => { speed = v; rail.chrome(playing, speed); }, step });
@@ -93,7 +94,7 @@ function dock() {
 }
 menuBtn.addEventListener('click', () => menu(!menuOpen()));
 // A press anywhere outside the sheet and its button closes it.
-addEventListener('pointerdown', e => { if (menuOpen() && !e.target.closest('#sheet,#menu,.pane.main header,.pane.main .popts')) menu(false); }, true);
+addEventListener('pointerdown', e => { if (menuOpen() && !e.target.closest('#sheet,#menu,.pane.main header,.pane.main .popts,#creditsBox')) menu(false); }, true);
 phoneMQ.addEventListener('change', () => { dock(); mark(); });
 
 function set(patch) { Object.assign(S, patch); if ('T' in patch) S.T = clampT(S.T); if ('main' in patch || 'hidden' in patch || 'views' in patch) chrome(); save(); mark(); }
