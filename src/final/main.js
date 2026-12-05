@@ -54,7 +54,7 @@ function credits() {
 }
 $('#credits').addEventListener('click', credits);
 creditsBox.addEventListener('click', e => { if (e.target === creditsBox || e.target.closest('[data-act="close"]')) creditsBox.close(); });
-creditsBox.addEventListener('close', () => $('#credits').focus());
+creditsBox.addEventListener('close', () => { const c = $('#credits'); (c.getClientRects().length ? c : $('#menu') || c).focus(); });
 
 // A pick that moves time pauses Play; every other pick leaves it running.
 function pick(p) { if (!playing) hush(); const T = p ? resolve(D, p, S.T).T : S.T; if (T !== S.T) pause(); set({ pick: p || null, T }); }
@@ -79,7 +79,13 @@ const phoneMQ = matchMedia('(max-width:640px)');
 $('#ctl').insertAdjacentHTML('beforeend', '<button type="button" class="chip" id="menu" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>');
 const sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.setAttribute('role', 'group');
 const menuBtn = $('#menu'), speedEl = $('#speed'), creditsEl = $('#credits'), langEl = $('#lang');
-function menu(open) { $('#dash').classList.toggle('menu', open); menuBtn.setAttribute('aria-expanded', String(open)); }
+// Opening moves focus to the first control of the sheet (the view menu, or the first button); closing it while focus was in it
+// gives focus back to the button.
+const inSheet = el => !!el?.closest?.('#sheet,.pane.main header,.pane.main .popts');
+function menu(open) { const was = menuOpen(); $('#dash').classList.toggle('menu', open); menuBtn.setAttribute('aria-expanded', String(open));
+  if (!phoneMQ.matches || was === open) return;
+  if (open) { const m = panes.find(p => p.main)?.el, first = [m?.querySelector('.pview'), ...(m?.querySelectorAll('.popts button,.popts summary') || []), ...sheet.querySelectorAll('button,a')].find(x => x && x.getClientRects().length && !x.hidden); first?.focus(); }
+  else if (inSheet(document.activeElement)) menuBtn.focus(); }
 const menuOpen = () => $('#dash').classList.contains('menu');
 function dock() {
   if (phoneMQ.matches) {
@@ -95,7 +101,7 @@ function dock() {
 menuBtn.addEventListener('click', () => menu(!menuOpen()));
 // A press anywhere outside the sheet and its button closes it.
 addEventListener('pointerdown', e => { if (menuOpen() && !e.target.closest('#sheet,#menu,.pane.main header,.pane.main .popts,#creditsBox')) menu(false); }, true);
-phoneMQ.addEventListener('change', () => { dock(); mark(); });
+phoneMQ.addEventListener('change', () => { dock(); card.fold(); mark(); }); // a card left open would come back opened over the stage
 
 function set(patch) { Object.assign(S, patch); if ('T' in patch) S.T = clampT(S.T); if ('main' in patch || 'hidden' in patch || 'views' in patch) chrome(); save(); mark(); }
 
@@ -180,6 +186,8 @@ $('#lang').addEventListener('click', () => { setLang(lang.lang === 'fa' ? 'en' :
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const m = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (m) { e.preventDefault(); api.main(PANES[m[1] - 1].id); }
+  else if (e.key === 'Escape' && creditsBox.open) return; // the dialog closes itself, and only itself
+  else if (e.key === 'Escape' && $('.pane.main details.pnote[open]')) { const d = $('.pane.main details.pnote[open]'); d.open = false; d.querySelector('summary').focus(); }
   else if (e.key === 'Escape' && menuOpen()) { menu(false); menuBtn.focus(); }
   else if (e.key === 'Escape' && card.open) card.close();
   else if (e.key === 'Escape' && S.pick) api.pick(null);

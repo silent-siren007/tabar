@@ -57,6 +57,7 @@ export function createCard(el, D, api) {
     reset() { key = null; },
     get open() { return open && !!el.querySelector('.cstrip')?.getClientRects().length; },
     close() { toggle(false); el.querySelector('.cstrip')?.focus(); },
+    fold() { toggle(false); }, // shut without moving focus (the screen crossed the phone width)
     draw(S, f, mi) {
       // The key leaves out who is alive: while Play runs that list changes inside one moment, and a rebuild would shut an open
       // "more" and move focus. The list is written in place instead.

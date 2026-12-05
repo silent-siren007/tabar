@@ -139,3 +139,36 @@ for (const tab of TABS) {
     await expect(page.locator('#speed')).toBeHidden();
   });
 }
+
+// S2 review: the sheet takes focus when it opens and gives it back; Escape in the credits dialog closes only the dialog; a long
+// title is cut with an ellipsis; crossing 640 px puts every moved control back and folds the card.
+test('S2 sheet focus, dialog Escape, resize back to desktop', async ({ page }) => {
+  await open(page, 'en', 'dark', 'globe');
+  const menu = page.locator('#menu');
+  await menu.focus(); await page.keyboard.press('Enter');
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  expect(await page.evaluate(() => !!document.activeElement?.closest('#sheet,.pane.main header,.pane.main .popts')), 'focus moved into the sheet').toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toBeFocused();
+  await menu.click(); await page.locator('#credits').click();
+  await expect(page.locator('#creditsBox')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#creditsBox')).toBeHidden();
+  await expect(menu, 'the sheet stays open under the dialog').toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#credits')).toBeFocused();
+  await page.keyboard.press('Escape');
+  const ell = await page.evaluate(() => getComputedStyle(document.querySelector('#card .cstrip span')!).textOverflow);
+  expect(ell).toBe('ellipsis');
+  await page.locator('#card .cstrip').click();
+  await expect(page.locator('#card .cstrip')).toHaveAttribute('aria-expanded', 'true');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForFunction(() => !matchMedia('(max-width:640px)').matches); await page.waitForTimeout(300); // the media change event comes a task later
+  const back = await page.evaluate(() => ({ speed: document.querySelector('#speed')!.parentElement!.id, before: document.querySelector('#speed')!.nextElementSibling?.id,
+    credits: document.querySelector('#credits')!.parentElement!.id, lang: document.querySelector('#lang')!.parentElement!.id, sheet: !!document.querySelector('#sheet'),
+    menu: document.querySelector('#dash')!.classList.contains('menu') }));
+  expect(back).toEqual({ speed: 'ctl', before: 'prev', credits: 'top', lang: 'top', sheet: false, menu: false });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.waitForFunction(() => matchMedia('(max-width:640px)').matches); await page.waitForTimeout(300);
+  await expect(page.locator('#card .cstrip'), 'the card does not come back open').toHaveAttribute('aria-expanded', 'false');
+});
