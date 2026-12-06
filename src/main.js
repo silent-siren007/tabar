@@ -1,6 +1,7 @@
 // The first screen. One console (time, who is alive, switches), one stage (the globe, or whatever you asked
 // more about), one being (body and brain on our line), and one band (every lineage; it is also the time slider).
 // Everything reads one shared state and redraws together when time moves.
+import './count.js';
 import { TMAX, TMIN, toPos, toTime, LINE } from './scale.js';
 import { state as lang, setLang, L, num, t, fmtT, yearParts, esc } from './i18n.js';
 import { createGlobe } from './globe.js';

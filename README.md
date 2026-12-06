@@ -55,6 +55,11 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000/final.html.
 
+## Privacy
+
+The site counts visits and clicks with [GoatCounter](https://tabar.goatcounter.com): no cookies and no personal data.
+Open the site once with `?nocount` to stop counting your own visits on that browser.
+
 ## Licence
 
 Code: MIT. Content under `content/`: CC BY-NC 4.0. Pictures under `assets/`: see [assets/LICENSES.md](assets/LICENSES.md).
