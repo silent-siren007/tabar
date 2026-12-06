@@ -10,13 +10,17 @@
 import { L, esc } from '../i18n.js';
 import { tip } from '../tip.js';
 import { tx } from './text.js';
+import { paneIcon } from './icons.js';
 
+const EDGE = 36, SWIPE = 56;
 export function createPane(def, host, api) {
   const el = document.createElement('section'); el.className = 'pane'; el.dataset.pane = def.id; el.id = 'pane-' + def.id;
-  el.innerHTML = `<header><button type="button" class="pname" data-act="main"></button><select class="pview"></select><button type="button" class="px" data-act="hide">✕</button></header>
-    <canvas></canvas><div class="pdeco"></div><div class="popts"></div><div class="klist" role="group"></div>`;
+  // No titles (Al, v3): a side pane shows only its picture as a button that makes it main, and ✕. The main pane's modes are
+  // switched with the chevrons on both edges of the stage and the dots (pick 3A); their names are only in the labels.
+  el.innerHTML = `<header><button type="button" class="pname" data-act="main">${paneIcon(def.id)}</button><button type="button" class="px" data-act="hide">✕</button></header>
+    <canvas></canvas><div class="pdeco"></div><div class="pmode"><button type="button" class="chev" data-step="-1"></button><div class="dots" role="group"></div><button type="button" class="chev" data-step="1"></button></div><div class="popts"></div><div class="klist" role="group"></div>`;
   host.append(el);
-  const canvas = el.querySelector('canvas'), deco = el.querySelector('.pdeco'), ctx = canvas.getContext('2d'), list = el.querySelector('.klist'), sel = el.querySelector('.pview');
+  const canvas = el.querySelector('canvas'), deco = el.querySelector('.pdeco'), ctx = canvas.getContext('2d'), list = el.querySelector('.klist'), mode = el.querySelector('.pmode'), dots = mode.querySelector('.dots');
   let sig = null, broken = false, stuck = false, press = null, over = null;
   const pane = { id: def.id, def, el, canvas, hits: [], own: def.setup ? def.setup(api.D) : {}, main: false, drawnFrame: -1, drawnT: null, drawnFocus: null, draw, step, chrome, nearest,
     hit(x, y, r, pick, label) { pane.hits.push({ x, y, r, pick, label }); } };
@@ -62,15 +66,15 @@ export function createPane(def, host, api) {
   const at = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   // Two fingers zoom; they never pick. When one of them is lifted, the other goes on turning from where it is.
   const fingers = new Map(), gap = () => { const [a, b] = fingers.values(); return Math.hypot(a.x - b.x, a.y - b.y); }, lift = id => { fingers.delete(id); const [left] = fingers; if (fingers.size === 1) press = { id: left[0], x0: left[1].x, y0: left[1].y, x: left[1].x, y: left[1].y, m: 99 }; else if (!fingers.size) press = null; };
-  canvas.addEventListener('pointerdown', e => { if (e.button) return; def.touch?.(pane); if (e.isPrimary) fingers.clear(); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); press = fingers.size > 1 ? null : { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, m: 0 };
+  canvas.addEventListener('pointerdown', e => { if (e.button) return; def.touch?.(pane); if (e.isPrimary) fingers.clear(); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); press = fingers.size > 1 ? null : { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, m: 0, t0: performance.now(), edge: (x => x < EDGE || x > canvas.clientWidth - EDGE)(at(e)[0]), touch: e.pointerType !== 'mouse' };
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events cannot be captured */ } });
   canvas.addEventListener('pointermove', e => { const q = fingers.get(e.pointerId);
     if (q) { const two = fingers.size === 2, was = two ? gap() : 0; q.x = e.clientX; q.y = e.clientY; if (two) { const d = gap(); if (def.zoom && pane.main && was > 0 && d > 0) { def.zoom(d / was, pane); api.mark(); } return; } }
     if (press && press.id === e.pointerId) { const dx = e.clientX - press.x, dy = e.clientY - press.y; press.m = Math.max(press.m, Math.hypot(e.clientX - press.x0, e.clientY - press.y0)); press.x = e.clientX; press.y = e.clientY;
-      if (press.m > 6 && def.drag) { def.drag(dx, dy, pane); api.mark(); } return; }
+      if (press.m > 6 && def.drag && !(press.touch && press.edge)) { def.drag(dx, dy, pane); api.mark(); } return; }
     if (e.pointerType !== 'mouse') return; const [x, y] = at(e), h = nearest(x, y); canvas.style.cursor = h ? 'pointer' : '';
     if (h) { over = { x, y, label: h.label }; tip.at(esc(h.label), e.clientX, e.clientY); } else if (over) { over = null; tip.hide(); } });
-  canvas.addEventListener('pointerup', e => { const p = press; lift(e.pointerId); if (!p || p.id !== e.pointerId || p.m > 6) return;
+  canvas.addEventListener('pointerup', e => { const p = press; lift(e.pointerId); if (p && p.id === e.pointerId && swipe(p, e)) return; if (!p || p.id !== e.pointerId || p.m > 6) return;
     const h = nearest(...at(e)); if (h) api.pick(h.pick); else if (el.classList.contains('main')) api.pick(null); else api.main(def.id); });
   canvas.addEventListener('pointercancel', e => lift(e.pointerId)); canvas.addEventListener('lostpointercapture', e => lift(e.pointerId));
   canvas.addEventListener('pointerleave', () => { if (over) { over = null; tip.hide(); } });
@@ -79,7 +83,15 @@ export function createPane(def, host, api) {
   if (def.zoom || def.drag) canvas.addEventListener('keydown', e => { if (!pane.main || e.ctrlKey || e.metaKey || e.altKey) return; const turn = { ArrowRight: [-30, 0], ArrowLeft: [30, 0], ArrowUp: [0, 30], ArrowDown: [0, -30] }[e.key], z = def.zoom && { '+': 1.3, '=': 1.3, '-': 1 / 1.3, '−': 1 / 1.3 }[e.key];
     if (!(turn && def.drag) && !z) return; e.preventDefault(); turn ? def.drag(...turn, pane) : def.zoom(z, pane); api.mark(); });
   el.querySelector('header').addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) a.dataset.act === 'main' ? api.main(def.id) : api.hide(def.id); });
-  sel.addEventListener('change', () => api.view(def.id, sel.value));
+  // A finger swipe across the main stage switches the mode (pick 3A): from an edge on a pane that turns by dragging (globe,
+  // body, brain), from anywhere on one that does not (the tree), and never while the tree's time line is being dragged.
+  function swipe(p, e) { const dx = e.clientX - p.x0, dy = e.clientY - p.y0, n = def.views.length;
+    if (!p.touch || !pane.main || n < 2 || Math.abs(dx) < SWIPE || Math.abs(dy) > Math.abs(dx) * .6 || performance.now() - p.t0 > 700) return false;
+    if (def.drag && !p.edge) return false; if (performance.now() - (pane.own.lineAt || 0) < 300) return false;
+    const rtl = document.documentElement.dir === 'rtl', step = (dx < 0) !== rtl ? 1 : -1; goView(nowIndex() + step); return true; }
+  const goView = i => { const n = def.views.length; api.view(def.id, def.views[(i + n) % n].id); };
+  const nowIndex = () => def.views.findIndex(v => v.id === viewId(api.S));
+  mode.addEventListener('click', e => { const c = e.target.closest('[data-step]'), d = e.target.closest('[data-v]'); if (c) goView(nowIndex() + +c.dataset.step); else if (d) api.view(def.id, d.dataset.v); });
 
   // Icon buttons under the main pane (layers, turning; approved mock B: 44 px to hit, a 32 px ring, filled when on, the name on
   // hover or a long press), and "؟": a note on what the picture does and does not claim, with the credit of its pictures.
@@ -88,8 +100,8 @@ export function createPane(def, host, api) {
   function options(S) {
     const v = def.views.find(x => x.id === viewId(S)), list = def.opts ? def.opts(v.id) : [], s = document.documentElement.lang + v.id; opts.hidden = !(list.length || v.note || v.credit);
     if (s !== optSig) { optSig = s; const open = opts.querySelector('details')?.open;
-      opts.innerHTML = `<div class="grp" role="group" aria-label="${esc(tx('layers'))}: ${esc(L(def.name))}">` + list.map(o => `<button type="button" class="ib" data-opt="${o.id}" aria-label="${esc(o.name)}" data-tip="${esc(o.name)}">${o.icon ? svg(o.icon) : `<span aria-hidden="true">${esc(o.mark || '')}</span>`}</button>`).join('') + '</div>'
-        + (v.note || v.credit ? `<details class="pnote"${open ? ' open' : ''}><summary class="ib q" aria-label="${tx('about')}: ${esc(L(v.name))}" data-tip="${esc(tx('aboutSrc'))}"><span aria-hidden="true">${tx('ask')}</span></summary><div class="pbox" tabindex="0">${v.note ? `<p>${esc(L(v.note))}</p>` : ''}${v.credit ? `<a class="credit" dir="ltr" href="${esc(v.credit.href)}" target="_blank" rel="noopener">${esc(v.credit.text)}</a>` : ''}</div></details>` : ''); }
+      opts.innerHTML = `<div class="grp" role="group" aria-label="${esc(tx('layers'))}: ${esc(L(def.name))}">` + list.map(o => `<button type="button" class="ib" data-opt="${o.id}" aria-label="${esc(o.name)}" data-name="${esc(o.name)}">${o.icon ? svg(o.icon) : `<span aria-hidden="true">${esc(o.mark || '')}</span>`}</button>`).join('') + '</div>'
+        + (v.note || v.credit ? `<details class="pnote"${open ? ' open' : ''}><summary class="ib q" aria-label="${tx('about')}: ${esc(L(v.name))}" data-name="${esc(tx('aboutSrc'))}"><span aria-hidden="true">${tx('ask')}</span></summary><div class="pbox" tabindex="0">${v.note ? `<p>${esc(L(v.note))}</p>` : ''}${v.credit ? `<a class="credit" dir="ltr" href="${esc(v.credit.href)}" target="_blank" rel="noopener">${esc(v.credit.text)}</a>` : ''}</div></details>` : ''); }
     for (const o of list) if (o.toggle) opts.querySelector(`[data-opt="${o.id}"]`).setAttribute('aria-pressed', String(def.isOn(pane.own, o.id)));
   }
   // A long press shows the name instead of pressing (touch screens have no hover). Not for the mouse: it has hover, and a slow
@@ -109,10 +121,12 @@ export function createPane(def, host, api) {
   function chrome(S, i) {
     const main = S.main === def.id, name = L(def.name); pane.main = main; options(S); el.classList.toggle('main', main); el.classList.toggle('off', S.hidden.includes(def.id));
     el.setAttribute('aria-label', name); if (main && (def.zoom || def.drag)) { canvas.tabIndex = 0; canvas.removeAttribute('aria-hidden'); canvas.setAttribute('role', 'application'); canvas.setAttribute('aria-label', `${name}: ${tx(def.zoom ? 'keys' : 'turnKeys')}`); } else { canvas.removeAttribute('tabindex'); canvas.setAttribute('aria-hidden', 'true'); canvas.removeAttribute('role'); canvas.removeAttribute('aria-label'); } list.setAttribute('aria-label', `${name}: ${tx('listOf')}`);
-    const b = el.querySelector('.pname'); b.textContent = name; b.disabled = main; b.setAttribute('aria-label', main ? name : `${tx('makeMain')}: ${name} (${i + 1})`);
+    const b = el.querySelector('.pname'); b.hidden = main; b.setAttribute('aria-label', `${tx('makeMain')}: ${name} (${i + 1})`); b.dataset.tip = name;
     const x = el.querySelector('.px'); x.hidden = main; x.setAttribute('aria-label', `${tx('hide')}: ${name}`);
-    sel.hidden = def.views.length < 2; sel.setAttribute('aria-label', `${tx('view')}: ${name}`);
-    sel.innerHTML = def.views.map(v => `<option value="${v.id}">${esc(L(v.name))}</option>`).join(''); sel.value = S.views[def.id] || def.views[0].id;
+    const n = def.views.length, cur = def.views.findIndex(v => v.id === viewId(S)), nm = k => L(def.views[(cur + k + n) % n].name); mode.hidden = n < 2;
+    for (const c of mode.querySelectorAll('.chev')) { const k = +c.dataset.step; c.setAttribute('aria-label', `${tx(k < 0 ? 'prevView' : 'nextView')}: ${nm(k)}`); c.dataset.tip = nm(k); }
+    dots.setAttribute('aria-label', `${tx('view')}: ${name}`); const had = dots.contains(document.activeElement);
+    dots.innerHTML = def.views.map((v, j) => `<button type="button" data-v="${v.id}" aria-pressed="${j === cur}" aria-label="${esc(L(v.name))}"></button>`).join(''); if (had) dots.querySelector('[aria-pressed=true]')?.focus();
   }
   return pane;
 }

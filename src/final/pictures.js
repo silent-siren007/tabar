@@ -9,7 +9,7 @@ export const asset = f => fetch(`assets/${f}`).then(r => { if (!r.ok) throw new 
 
 export function pic(path) {
   let o = cache.get(path); if (o) return o;
-  o = { im: new Image(), ok: false }; cache.set(path, o); pending++; o.im.src = `assets/${path}.webp`;
+  o = { im: new Image(), ok: false }; cache.set(path, o); pending++; o.im.src = `assets/${path}${path.endsWith(".svg") ? "" : ".webp"}`;
   o.im.decode().then(() => { o.ok = true; }, e => { failed.push(path); console.error(`picture ${path}:`, e.message); }).finally(() => { pending--; ready(); });
   return o;
 }

@@ -15,7 +15,6 @@ p,h2{margin:0}
 #top{grid-area:top;display:flex;align-items:center;gap:12px;min-width:0}
 .brand{font:800 20px var(--display)}
 #year{font-weight:700;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
-#invented{color:var(--mut);font-size:12px;white-space:nowrap}
 #tray{flex:1;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 #credits{font-size:12px;color:var(--mut);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;white-space:nowrap;min-height:28px}#credits:hover{color:var(--fg)}
 #creditsBox{max-width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 48px);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:18px 20px;font-size:13px}
@@ -28,10 +27,24 @@ p,h2{margin:0}
 .pane{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;grid-column:2}
 .pane.main{grid-column:1;grid-row:1/span var(--n,3)}
 .pane.off{display:none}
-.pane header{display:flex;align-items:center;gap:8px;padding:4px 10px;min-height:38px}
-.pname{font-weight:700;white-space:nowrap;min-height:28px}.pname:disabled{cursor:default;color:var(--fg)}.pane:not(.main) .pname:hover{color:var(--accent)}
-.pview{margin-inline-start:auto;min-width:0;max-width:60%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px 6px;font-size:12.5px}
-.px{width:28px;height:28px;text-align:center;color:var(--mut)}.px:hover{color:var(--fg)}
+/* v3: no titles. A side pane carries its picture (makes it main) and ✕, small, over the top of the canvas; the main pane none. */
+.pane header{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:4px 6px;z-index:2;pointer-events:none}
+.pane header>*{pointer-events:auto}.pane.main header{display:none}
+.pname{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--mut);opacity:.7}.pname:hover,.pname:focus-visible{color:var(--accent);opacity:1}
+.px{width:28px;height:28px;text-align:center;color:var(--mut);opacity:.6}.px:hover{color:var(--fg);opacity:1}
+/* the main pane's modes: faint chevrons on both edges of the stage, dots at the bottom (Al's pick 3A) */
+.pmode{display:none}
+.pane.main .pmode:not([hidden]){display:block;position:absolute;inset:0 0 48px;pointer-events:none;z-index:2}
+.chev{position:absolute;top:50%;width:36px;height:72px;margin-top:-36px;display:grid;place-items:center;color:var(--fg);opacity:.32;pointer-events:auto;border-radius:10px;transition:opacity .15s,background .15s}
+.chev:hover,.chev:focus-visible{opacity:.9;background:#ffffff0d}
+.chev[data-step="-1"]{inset-inline-start:4px}.chev[data-step="1"]{inset-inline-end:4px}
+.chev::before{content:"";width:14px;height:14px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg);margin-inline-start:6px}
+.chev[data-step="1"]::before{transform:rotate(-135deg);margin-inline:0 6px}
+[dir=rtl] .chev::before{transform:rotate(-135deg);margin-inline:0 6px}[dir=rtl] .chev[data-step="1"]::before{transform:rotate(45deg);margin-inline:6px 0}
+.dots{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);display:flex;gap:2px;pointer-events:auto}
+.dots button{width:22px;height:22px;display:grid;place-items:center}.dots button::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mut);opacity:.45}
+.dots button[aria-pressed=true]::before{background:var(--fg);opacity:1}.dots button:hover::before{opacity:.9}
+@media (prefers-reduced-motion:reduce){.chev{transition:none}}
 .pane canvas{flex:1;min-height:0;width:100%;height:0;display:block;touch-action:none}
 canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:12px}
 /* icon buttons under the main pane, one row (approved mock B); only the main pane shows them */
@@ -42,12 +55,12 @@ canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-
 .ib svg{position:relative;width:19px;height:19px}.ib span{position:relative;font-size:15px;line-height:1}
 .ib:hover{color:var(--fg)}.ib:hover::before{border-color:rgba(236,230,218,.45)}
 .ib[aria-pressed=true]{color:var(--bg)}.ib[aria-pressed=true]::before{background:var(--fg);border-color:var(--fg)}
-.ib[data-tip]::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 2px);left:50%;transform:translate(-50%,4px);background:var(--fg);color:var(--bg);font-size:12px;font-weight:500;white-space:nowrap;padding:2px 9px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:2}
+.ib[data-name]::after{content:attr(data-name);position:absolute;bottom:calc(100% + 2px);left:50%;transform:translate(-50%,4px);background:var(--fg);color:var(--bg);font-size:12px;font-weight:500;white-space:nowrap;padding:2px 9px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:2}
 .ib:hover::after,.ib.show::after,.ib:focus-visible::after{opacity:1;transform:translate(-50%,0)}
 @media (hover:none){.ib:hover::after{opacity:0}.ib.show::after{opacity:1}}
 .popts .q::after{left:auto;inset-inline-end:4px;transform:translateY(4px)}.popts .q:hover::after,.popts .q.show::after,.popts .q:focus-visible::after{transform:none}
 .popts .grp .ib:first-child::after{left:auto;inset-inline-start:6px;transform:translateY(4px)}.popts .grp .ib:first-child:hover::after,.popts .grp .ib:first-child.show::after,.popts .grp .ib:first-child:focus-visible::after{transform:none}
-@media (prefers-reduced-motion:reduce){.ib::before,.ib[data-tip]::after{transition:none}}
+@media (prefers-reduced-motion:reduce){.ib::before,.ib[data-name]::after{transition:none}}
 .pnote{flex:none}.pnote summary{list-style:none}.pnote summary::-webkit-details-marker{display:none}
 .pnote .pbox{position:absolute;inset-inline:10px;bottom:52px;z-index:3;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;max-height:calc(100% - 100px);overflow:auto}
 .pnote .pbox p{margin:0}
@@ -65,11 +78,21 @@ canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-
 .klist:focus-within{opacity:1;pointer-events:auto}
 .klist button{padding:3px 8px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rail{grid-area:rail;min-width:0}
-#ctl{display:flex;align-items:center;gap:6px;min-width:0}
-#speed{display:flex;gap:2px}#ctl .chip{min-height:34px}
-#play{display:grid;place-items:center;width:44px}
-#mname{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#track{position:relative;direction:ltr;height:64px}
+/* v3: one row, as a music player: Back, Play, Next, speed | the slider | repeat, speaker (pick 1A) */
+#rail{display:flex;align-items:center;gap:10px;direction:ltr}
+#ctl,#ctl2{display:flex;align-items:center;gap:6px;flex:none}
+#speed{display:flex;gap:2px}#ctl .chip,#ctl2 .chip{min-height:36px}
+#play{display:grid;place-items:center;width:48px;min-height:40px!important;background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.chip.ic{display:grid;place-items:center;min-width:36px;padding:0 8px;color:var(--mut)}.chip.ic:hover:not(:disabled){color:var(--fg)}
+#speed .chip{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+#rep[aria-pressed=true]{background:none;color:var(--accent);border-color:var(--accent)}
+#snd[aria-pressed=true]{background:none;color:var(--fg)}#snd[aria-pressed=false]{color:var(--mut)}
+#track{position:relative;direction:ltr;height:64px;flex:1;min-width:0}
+/* language: فا | EN, the current one pressed (pick 6C) */
+#lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+#lang button{padding:3px 12px;font-size:13px;min-height:30px;color:var(--mut)}#lang button[aria-pressed=true]{background:var(--fg);color:var(--bg);font-weight:700}
+#lang button:not([aria-pressed=true]):hover{color:var(--fg)}
+#tray .chip.ic{min-height:32px}.pic{display:block}
 #track canvas{position:absolute;inset:0;width:100%;height:100%}
 #time{position:absolute;left:0;top:21px;width:100%;height:26px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:pan-y}
 #time::-webkit-slider-runnable-track{height:26px;background:none}
@@ -105,7 +128,12 @@ canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-
   #dash{position:relative;gap:6px;grid-template:auto minmax(0,1fr) 48px auto auto/minmax(0,1fr);grid-template-areas:"top" "panes" "card" "rail" "tabs"}
   #panes{grid-template:minmax(0,1fr)/minmax(0,1fr)}
   .pane,.pane.main{grid-area:1/1}.pane:not(.main),#tray,.pane .px,.pane .pname{display:none}
-  #top{justify-content:space-between;gap:0 8px;flex-wrap:wrap}#mname{display:none}#invented{order:1;flex-basis:100%;font-size:11px}
+  /* v3 phone: one top line (brand, year); فا|EN moves to the control row */
+  #top{justify-content:space-between;gap:8px;flex-wrap:nowrap}#mname{display:none}.brand{font-size:18px}#year{font-size:16px;margin-inline-end:auto}
+  #lang button{min-height:44px;min-width:44px;padding-inline:8px}
+  #ctl2 #lang{margin-inline-end:2px}#play{min-height:44px!important}
+  .chev{width:44px}.dots button{width:44px;height:44px}.dots{bottom:0;padding:0}
+  #sheet #rep{min-height:44px;min-width:44px}
   /* the main pane: the canvas fills it; the sheet's rows lie over its lower edge, so opening them never resizes the stage */
   .pane.main{display:grid;grid-template:minmax(0,1fr) auto auto auto/minmax(0,1fr)}
   .pane.main canvas{grid-area:1/1/-1/-1;height:100%}
@@ -120,8 +148,10 @@ canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-
   .pnote .pbox{top:10px;bottom:auto;max-height:calc(100% - 190px)}
   /* the one control row */
   #rail{min-width:0}
-  #ctl{gap:4px}#ctl .chip{min-height:44px;min-width:44px;padding-inline:8px;text-align:center}
-  #ctl #lang{margin-inline-start:auto}
+  /* v3 phone: the slider on its own full-width row, the player buttons under it (⏮ ▶ ⏭ … repeat, speaker, options) */
+  #rail{flex-wrap:wrap;gap:0 4px}#track{order:-1;flex:1 0 100%}
+  #ctl,#ctl2{gap:4px}#ctl2{margin-inline-start:auto}#ctl .chip,#ctl2 .chip{min-height:44px;min-width:44px;padding-inline:8px;text-align:center}
+  #play{width:56px}
   #menu{display:grid;place-items:center;padding:0}#menu[aria-expanded=true]{background:var(--fg);color:var(--bg)}
   #speed .chip{min-height:44px;min-width:44px;text-align:center}
   /* the slider is 44 px tall to the finger; its thumb stays where it was drawn */
@@ -129,8 +159,10 @@ canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-
   #time::-webkit-slider-runnable-track{height:44px}#time::-webkit-slider-thumb{margin-top:9px}
   #time::-moz-range-track{height:44px}
   #tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-  #tabs button{min-height:44px;text-align:center;border-radius:10px;border:1px solid var(--line);font-size:13px}
-  #tabs [aria-pressed=true]{background:var(--fg);color:var(--bg);font-weight:700}
+  #tabs button{min-height:44px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);color:var(--mut)}
+  #tabs [aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg);--ic2:var(--fg)}
+  /* the dots sit on a quiet pill so they read over any picture */
+  .pane.main .pmode:not([hidden]){bottom:0}.dots{background:#0b0a0c99;border-radius:999px}
   /* the card: a one-line strip; open, it rises over the stage from the strip */
   #card{padding:0;gap:0;overflow:hidden}
   #card:not(.open)>:not(.cstrip){display:none}
@@ -151,3 +183,9 @@ canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-
 #card .mmore[open]{display:flex;flex-direction:column;gap:6px}
 @media (max-width:1000px){ #card .mfig{height:64px;justify-items:start}#card .mobj{width:64px;height:64px} }
 /* ---- end V2 body/moments ---- */
+/* v3 (Al, 2026-12-05): the phone's bottom buttons 20–30 % smaller: 44 → 34 px (the control row and the four tabs) */
+@media (max-width:640px){
+  #ctl>.chip,#ctl2>.chip,#lang button{min-height:34px;min-width:34px}#ctl,#ctl2{gap:3px}
+  #play{width:44px;min-height:34px!important}#ctl2 .chip svg{width:17px;height:17px}#lang button{font-size:12px;padding-inline:6px}
+  #tabs button{min-height:34px}#tabs .pic{width:18px;height:18px}
+}

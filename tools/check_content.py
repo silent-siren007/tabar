@@ -103,7 +103,7 @@ else:
 
 # --- pictures: every file belongs to a folder with a known licence, and the credits reach the screen ---
 A = ROOT / 'assets'
-LIC = {'body': ('CC0 1.0', 'MakeHuman'), 'brain': ('CC BY 4.0', 'BodyParts3D, © The Database Center for Life Science'), 'tools': ('CC BY-NC 4.0', 'modelled from scratch'),
+LIC = {'moments-line': ('CC BY-NC 4.0', 'drawn by hand'), 'body': ('CC0 1.0', 'MakeHuman'), 'brain': ('CC BY 4.0', 'BodyParts3D, © The Database Center for Life Science'), 'tools': ('CC BY-NC 4.0', 'modelled from scratch'),
        'moments': ('CC BY-NC 4.0', 'rendered by the author of Tabar'), 'anatomy': ('CC BY 4.0', 'BodyParts3D, © The Database Center for Life Science')}
 ANATOMY = {'meta.json', 'bone.bin', 'muscle.bin', 'skin.bin', 'eye.bin'}  # r2/anatomy: 3D geometry, not pictures
 try: lic = (A / 'LICENSES.md').read_text(encoding='utf8')
@@ -114,7 +114,7 @@ for d, (name, credit) in LIC.items():
     if credit not in lic: err(f'assets/LICENSES.md: {d}/ has no credit {credit!r}')
     if d == 'anatomy':
         if {f.name for f in (A / d).glob('*')} != ANATOMY: err(f'assets/anatomy: expected exactly {sorted(ANATOMY)}')
-    elif not list((A / d).rglob('*.webp')): err(f'assets/{d}: no pictures')
+    elif not list((A / d).rglob('*.svg' if d == 'moments-line' else '*.webp')): err(f'assets/{d}: no pictures')
 for m in ix['moments']:  # V2: one object per moment, small enough for the first screen
     f = A / 'moments' / f"{m['id']}.webp"
     if not f.exists(): err(f'assets/moments: no object for moment {m["id"]}')
@@ -131,7 +131,7 @@ for f in sorted(A.rglob('*')):
     r = f.relative_to(A)
     if r.as_posix() in ('LICENSES.md', 'body/joints.json'): continue
     if r.parts[0] == 'anatomy' and r.name in ANATOMY: continue
-    if r.parts[0] not in LIC or f.suffix != '.webp': err(f'assets/{r.as_posix()}: no licence covers it')
+    if r.parts[0] not in LIC or f.suffix != ('.svg' if r.parts[0] == 'moments-line' else '.webp'): err(f'assets/{r.as_posix()}: no licence covers it')
 for f, words in {'src/final/pictures.js': ['MakeHuman · CC0', 'BodyParts3D © DBCLS · CC BY 4.0'], 'src/final/body.js': ['ANATOMY_CREDIT'], 'src/final/anatomy.js': ['BodyParts3D © DBCLS · CC BY 4.0', 'The Database Center for Life Science', 'does not endorse', 'three.js r128 (MIT)', 'integrity'], 'src/final/brain.js': ['BRAIN_CREDIT', 'The Database Center for Life Science', 'changed: simplified'],
                  'src/final/tree.js': ['BODY_CREDIT'], 'LICENSE-CONTENT.md': ['assets/LICENSES.md'], 'README.md': ['assets/LICENSES.md']}.items():
     src = (ROOT / f).read_text(encoding='utf8')

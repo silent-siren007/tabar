@@ -13,6 +13,7 @@ import { createCard } from './card.js';
 import { ANATOMY_CREDIT_ROW } from './body.js';
 import { onPicture, stats } from './pictures.js';
 import { tx } from './text.js';
+import { paneIcon } from './icons.js';
 
 // Old links to the full pages (#sp-…, #site-…) open on the existing page.
 const oldLink = () => /^#(sp|m|site|vs)-|^#(moments|brain|myths)$/.test(location.hash);
@@ -31,7 +32,7 @@ const saved = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) 
 const S = read(hasState(location.search) ? location.search : saved());
 
 tip.init();
-$('#dash').innerHTML = `<header id="top"><span class="brand" id="brand"></span><output id="year"></output><span id="invented" hidden></span><div id="tray" role="group"></div><button type="button" id="credits" aria-haspopup="dialog"></button><button type="button" class="chip" id="lang"></button></header>
+$('#dash').innerHTML = `<header id="top"><span class="brand" id="brand"></span><output id="year"></output><div id="tray" role="group"></div><button type="button" id="credits" aria-haspopup="dialog"></button><div id="lang" role="group"><button type="button" data-lang="fa" lang="fa">فا</button><button type="button" data-lang="en" lang="en">EN</button></div></header>
 <aside id="card"></aside><div id="panes"></div><section id="rail"></section><nav id="tabs"></nav>`;
 // Image credits: every source, licence and change, one quiet link away from any pane (the "؟" of a pane names only its own).
 const CREDITS = {
@@ -64,10 +65,11 @@ const api = { D, S, get, pick, main: id => { const n = { main: S.main, hidden: S
 // Making a pane main disables or hides the very button that did it, so focus moves to the new main pane's view menu.
 // was: where focus was before, because the browser drops it as soon as its pane is gone (phone).
 function refocus(id, was) { const a = document.activeElement; if (a && a !== document.body && a.offsetWidth && !a.disabled && a.tabIndex >= 0) return; if (!was?.closest?.('#panes')) return;
-  const v = $(`#pane-${id} .pview`); (v.getClientRects().length ? v : $(`#tabs [data-main="${id}"]`))?.focus(); } // on a phone the view menu waits in the closed sheet: the tab
+  const v = [...$(`#pane-${id}`).querySelectorAll('.dots [aria-pressed=true],canvas[tabindex],.popts button')].find(x => x.getClientRects().length); (v || $(`#tabs [data-main="${id}"]`))?.focus(); } // on a phone the mode dots wait in the closed sheet: the tab
 // Time moved by hand (the rail, or the tree's time line): it pauses Play, and moving it on counts as a drag for the sound.
 function byHand(T) { pause(); const was = S.T; set({ T }); if (S.T !== was) dragged(); }
-const rail = createRail($('#rail'), { D, pick, setT: byHand, play: () => playing ? pause() : play(), sound: () => { sound.set(!sound.on); soundChrome(); }, setSpeed: v => { speed = v; rail.chrome(playing, speed); }, step });
+const rail = createRail($('#rail'), { D, pick, setT: byHand, play: () => playing ? pause() : play(), sound: () => { sound.set(!sound.on); keepSound(); soundChrome(); }, setSpeed: v => { speed = v; rail.chrome(playing, speed); }, step,
+  repeat: () => { repeat = !repeat; rail.repeat(repeat); } });
 const card = createCard($('#card'), D, api);
 const panes = PANES.map(def => createPane(def, $('#panes'), api));
 
@@ -76,26 +78,29 @@ const panes = PANES.map(def => createPane(def, $('#panes'), api));
 // at the bottom of the main pane: the pane's own view menu and layer icons (they stay in the pane) and, moved into the sheet,
 // the speed and the image credits. Wider screens never move anything.
 const phoneMQ = matchMedia('(max-width:640px)');
-$('#ctl').insertAdjacentHTML('beforeend', '<button type="button" class="chip" id="menu" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>');
+$('#ctl2').insertAdjacentHTML('beforeend', '<button type="button" class="chip" id="menu" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>');
 const sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.setAttribute('role', 'group');
-const menuBtn = $('#menu'), speedEl = $('#speed'), creditsEl = $('#credits'), langEl = $('#lang');
+const menuBtn = $('#menu'), speedEl = $('#speed'), creditsEl = $('#credits'), langEl = $('#lang'), repEl = $('#rep');
 // Opening moves focus to the first control of the sheet (the view menu, or the first button); closing it while focus was in it
 // gives focus back to the button.
-const inSheet = el => !!el?.closest?.('#sheet,.pane.main header,.pane.main .popts');
+const inSheet = el => !!el?.closest?.('#sheet,.pane.main header,.pane.main .popts,.pane.main .pmode');
 function menu(open) { const was = menuOpen(); $('#dash').classList.toggle('menu', open); menuBtn.setAttribute('aria-expanded', String(open));
   if (!phoneMQ.matches || was === open) return;
   if (open) card.fold(); // the sheet and an open card share the bottom of the stage: one at a time
-  if (open) { const m = panes.find(p => p.main)?.el, first = [m?.querySelector('.pview'), ...(m?.querySelectorAll('.popts button,.popts summary') || []), ...sheet.querySelectorAll('button,a')].find(x => x && x.getClientRects().length && !x.hidden); first?.focus(); }
+  if (open) { const m = panes.find(p => p.main)?.el, first = [...(m?.querySelectorAll('.pmode button') || []), ...(m?.querySelectorAll('.popts button,.popts summary') || []), ...sheet.querySelectorAll('button,a')].find(x => x && x.getClientRects().length && !x.hidden); first?.focus(); }
   else if (inSheet(document.activeElement)) menuBtn.focus(); }
 const menuOpen = () => $('#dash').classList.contains('menu');
 function dock() {
   if (phoneMQ.matches) {
-    if (speedEl.parentElement !== sheet) sheet.append(speedEl, creditsEl);
-    if (langEl.parentElement !== $('#ctl')) $('#ctl').insertBefore(langEl, menuBtn);
+    // v3 phone: one row of controls under the slider: ⏮ ▶ ⏭ … فا|EN, speaker, options; speed, repeat and credits in the sheet
+    if (speedEl.parentElement !== sheet) sheet.append(speedEl, repEl, creditsEl);
+    if (langEl.parentElement !== $('#ctl2')) $('#ctl2').insertBefore(langEl, $('#snd'));
     const home = panes.find(p => p.main)?.el; if (home && sheet.parentElement !== home) home.append(sheet);
   } else {
-    if (speedEl.parentElement !== $('#ctl')) $('#ctl').insertBefore(speedEl, $('#prev'));
-    if (creditsEl.parentElement !== $('#top')) $('#top').append(creditsEl, langEl);
+    if (speedEl.parentElement !== $('#ctl')) $('#ctl').append(speedEl);
+    if (repEl.parentElement !== $('#ctl2')) $('#ctl2').insertBefore(repEl, $('#snd'));
+    if (langEl.parentElement !== $('#top')) $('#top').append(langEl);
+    if (creditsEl.parentElement !== $('#top')) $('#top').insertBefore(creditsEl, langEl);
     sheet.remove(); menu(false);
   }
 }
@@ -115,21 +120,24 @@ let lastDrag = -1e9;
 // One jump on the rail is not a drag; two changes close together are.
 function dragged() { const now = performance.now(), near = now - lastDrag < 250; lastDrag = now; if (near) sound.moved(S.T, kind()); }
 const hush = () => { lastDrag = -1e9; sound.close(); };
+// Sound is on by default (Al, v3); turning it off is remembered on the device. The browser still waits for a first click.
+const SOUND_KEY = 'tabar-sound', keepSound = () => { try { localStorage.setItem(SOUND_KEY, sound.on ? '1' : '0'); } catch (e) { /* storage blocked */ } };
+if (sound.available) { let off = false; try { off = localStorage.getItem(SOUND_KEY) === '0'; } catch (e) { /* storage blocked: on */ } if (!off) sound.set(true); }
 const tab = () => sound.block(document.hidden); document.addEventListener('visibilitychange', tab); addEventListener('pagehide', hush); tab();
-function soundChrome() { rail.sound(sound.available, sound.on); $('#invented').hidden = !sound.on; $('#invented').textContent = tx('invented'); }
+function soundChrome() { rail.sound(sound.available, sound.on); }
 
 // ---------- play ----------
-// Play loops: at today it rests LOOP seconds, then starts again at 7 million years, until Pause.
+// Play stops at today. With repeat on (off by default) it rests LOOP seconds there, then starts again at 7 million years, until Pause.
 const LOOP = 2;
-let playing = false, speed = 1, last = 0, resting = 0, movedNow = false;
+let playing = false, speed = 1, last = 0, resting = 0, movedNow = false, repeat = false;
 function play() { hush(); sound.ready(); if (S.T <= 0) set({ T: 7 }); playing = true; last = 0; resting = 0; rail.chrome(playing, speed); mark(); }
 function pause() { resting = 0; if (playing) { playing = false; hush(); save(); rail.chrome(playing, speed); } }
-function step(d) { const i = stepMoment(D, S.T, d); if (i < 0) return; pause(); hush(); set({ pick: null, T: D.moments[i].time }); }
+function step(d) { const i = stepMoment(D, S.T, d); if (i < 0) return false; pause(); hush(); set({ pick: null, T: D.moments[i].time }); return true; } // the smoke steps through the moments with it
 // One full run takes a minute at 1×. A long gap between frames (a hidden tab) never makes time jump.
 function advance(now) {
   if (resting) { last = now; if (now >= resting) { resting = 0; set({ T: 7 }); } return; }
   const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; const p = toPos(S.T) + dt / 60 * speed;
-  if (p >= 1) { set({ T: 0 }); hush(); resting = now + LOOP * 1000; } else { set({ T: toTime(p) }); if (dt) movedNow = true; } }
+  if (p >= 1) { set({ T: 0 }); if (repeat) { hush(); resting = now + LOOP * 1000; } else pause(); } else { set({ T: toTime(p) }); if (dt) movedNow = true; } }
 
 // ---------- one frame for everything ----------
 // mark() asks for a full frame. A pane that only moves by itself (a turning globe, a vibrating string) redraws alone.
@@ -150,7 +158,7 @@ function frame(now) {
   if (!all) { lastCost = performance.now() - t0; return; }
   const mi = momentAt(D, S.T);
   const y = label(S.T); if ($('#year').textContent !== y) $('#year').textContent = y;
-  rail.draw(S.T, mi, { prev: stepMoment(D, S.T, -1) >= 0, next: stepMoment(D, S.T, 1) >= 0 }); card.draw(S, f.focus, mi);
+  rail.draw(S.T, mi); card.draw(S, f.focus, mi);
   if (playing) mark();
   lastCost = performance.now() - t0;
 }
@@ -168,14 +176,15 @@ addEventListener('pagehide', () => { if (timer) flushSave(); });
 // ---------- words, tray, tabs ----------
 function chrome() {
   document.documentElement.lang = lang.lang; document.documentElement.dir = lang.lang === 'fa' ? 'rtl' : 'ltr'; document.title = tx('title');
-  $('#brand').textContent = t('brand'); $('#lang').textContent = lang.lang === 'fa' ? 'English' : 'فارسی'; $('#credits').textContent = L(CREDITS.title); rail.chrome(playing, speed); soundChrome();
+  $('#brand').textContent = t('brand'); for (const b of $('#lang').children) b.setAttribute('aria-pressed', String(b.dataset.lang === lang.lang)); $('#lang').setAttribute('aria-label', tx('language'));
+  $('#credits').textContent = L(CREDITS.title); rail.chrome(playing, speed); rail.repeat(repeat); soundChrome();
   panes.forEach((p, i) => p.chrome(S, i));
   const side = panes.length - 1 - S.hidden.length; $('#panes').style.setProperty('--n', Math.max(1, side)); $('#panes').classList.toggle('solo', !side);
   $('#tray').setAttribute('aria-label', tx('tray'));
-  $('#tray').innerHTML = PANES.filter(p => S.hidden.includes(p.id)).map(p => `<button type="button" class="chip" data-show="${p.id}">+ ${esc(L(p.name))}</button>`).join('')
+  $('#tray').innerHTML = PANES.filter(p => S.hidden.includes(p.id)).map(p => `<button type="button" class="chip ic" data-show="${p.id}" aria-label="+ ${esc(L(p.name))}" data-tip="${esc(L(p.name))}">${paneIcon(p.id)}</button>`).join('')
     + (side ? `<button type="button" class="chip" data-act="hideall">${tx('hideAll')}</button>` : `<button type="button" class="chip" data-act="showall">${tx('showAll')}</button>`);
   $('#tabs').setAttribute('aria-label', tx('tabs'));
-  $('#tabs').innerHTML = PANES.map(p => `<button type="button" data-main="${p.id}" aria-pressed="${S.main === p.id}">${esc(L(p.name))}</button>`).join('');
+  $('#tabs').innerHTML = PANES.map(p => `<button type="button" data-main="${p.id}" aria-pressed="${S.main === p.id}" aria-label="${esc(L(p.name))}">${paneIcon(p.id)}</button>`).join('');
   menuBtn.setAttribute('aria-label', tx('options')); sheet.setAttribute('aria-label', tx('options')); dock();
 }
 // A redraw of the words replaces the buttons, so focus goes back to the same one, or to the closest that still exists.
@@ -183,7 +192,7 @@ function keepFocus(box, pickBtn, fn) { const inside = $(box).contains(document.a
 $('#tray').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; keepFocus('#tray', '#none', () =>
   set({ hidden: b.dataset.show ? S.hidden.filter(x => x !== b.dataset.show) : b.dataset.act === 'hideall' ? PANES.map(p => p.id).filter(id => id !== S.main) : [] })); });
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-main]'); if (b) keepFocus('#tabs', `#tabs [data-main="${b.dataset.main}"]`, () => api.main(b.dataset.main)); });
-$('#lang').addEventListener('click', () => { setLang(lang.lang === 'fa' ? 'en' : 'fa'); chrome(); mark(); });
+$('#lang').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (!b || b.dataset.lang === lang.lang) return; setLang(b.dataset.lang); chrome(); mark(); $(`#lang [data-lang="${b.dataset.lang}"]`).focus(); });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const m = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (m) { e.preventDefault(); api.main(PANES[m[1] - 1].id); }
@@ -198,5 +207,5 @@ document.fonts?.ready.then(mark); onPicture(mark);
 
 // Read-only handle for qa/final-smoke.js; the page itself never uses it.
 window.tabarFinal = { S, D, panes, calm, set, pick, parse: read, get audio() { return sound.handle; }, levels: () => levels.all(), EPS,
-  strings: () => ({ ...panes.find(p => p.id === 'tree').own.amp }), get resting() { return resting > 0; }, pictures: stats, flush: () => frame(0), get playing() { return playing; }, get frameNo() { return frameNo; }, get lastCost() { return lastCost; } };
+  strings: () => ({ ...panes.find(p => p.id === 'tree').own.amp }), get resting() { return resting > 0; }, pictures: stats, flush: () => frame(0), step, speed: v => { speed = v; rail.chrome(playing, speed); }, repeat: v => { repeat = v; rail.repeat(repeat); }, get playing() { return playing; }, get frameNo() { return frameNo; }, get lastCost() { return lastCost; } };
 chrome(); mark();

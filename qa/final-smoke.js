@@ -32,13 +32,13 @@
         const n = (await fetch(r.name, { cache: 'no-store' }).then(x => x.arrayBuffer())).byteLength; if (n !== r.decodedBodySize) stale.push(`${r.name.split('/src/')[1]} ${r.decodedBodySize}≠${n}`); }
       ok('the page runs the files on disk (else reload with the cache off)', !stale.length, stale); }
     for (const lang of ['fa', 'en']) {
-      if (document.documentElement.lang !== lang) { $('#lang').click(); await settle(); }
+      if (document.documentElement.lang !== lang) { $('#lang [aria-pressed=false]').click(); await settle(); }
       ok(`${lang} direction`, document.documentElement.dir === (lang === 'fa' ? 'rtl' : 'ltr'));
       // Q1
       reset(); await settle();
       ok(`${lang} Q1 globe main`, $$('.pane.main').length === 1 && $('.pane.main').dataset.pane === 'globe');
       ok(`${lang} Q1 panes shown`, $$('.pane').filter(shown).length === (phone ? 1 : 4), $$('.pane').filter(shown).length);
-      ok(`${lang} Q1 silent`, !Q.audio && !$$('audio,video').length);
+      ok(`${lang} Q1 silent`, !Q.audio?.open && !$$('audio,video').length);
       ok(`${lang} no empty names`, $$('button,select,input').filter(shown).every(b => (b.getAttribute('aria-label') || b.textContent || '').trim()));
       ok(`${lang} no sideways scroll`, document.documentElement.scrollWidth <= document.documentElement.clientWidth, document.documentElement.scrollWidth);
       ok(`${lang} main and rail on screen`, sees($('.pane.main')) && sees($('#rail')) && (!phone || sees($('#tabs'))));
@@ -116,7 +116,7 @@
       Q.set({ views: { globe: 'cols' } }); await settle(); ok(`${lang} the keyboard list has only what the columns draw (no routes)`, G.el.querySelectorAll('.klist [data-k^="mix:"],.klist [data-k^="sp:"]').length === 0);
       Q.pick({ type: 'site', id: 'hadar' }); await still(); const l0 = own.lon; G.def.drag(300, 0, G); Q.pick({ type: 'site', id: 'hadar' }); await still(); ok(`${lang} the same pick again turns back`, Math.abs(own.lon - l0) < 2, [l0, own.lon]); Q.set({ pick: null, views: {} }); await settle();
       // ---- v2 S3 (round 2: the two skins of Al's artifact): V2-Q1 each skin like the artifact, V2-Q2 turning by itself, V2-Q3 no + / −, V2-Q4 one row of icon buttons, V2-Q13 sea gauge
-      { ok(`${lang} R2 «رد پا» is the first view`, G.def.views[0].id === 'steps' && G.el.querySelector('.pview').value === 'steps', G.el.querySelector('.pview').value);
+      { ok(`${lang} R2 «رد پا» is the first view`, G.def.views[0].id === 'steps' && G.el.querySelector('.dots [aria-pressed=true]')?.dataset.v === 'steps', G.el.querySelector('.dots [aria-pressed=true]')?.dataset.v);
         const wrapD = d => ((d + 540) % 360 + 360) % 360 - 180, keep = { lon: own.lon, lat: own.lat, z: own.z, layers: { ...own.layers } };
         // V2-Q1: time and angle frozen by the hook; sampled colours within ΔE 6 of the reference rendered from the old artifact
         ok(`${lang} V2-Q1 freeze hook`, typeof Q.freeze === 'function');
@@ -140,7 +140,8 @@
           if (!phone) { const row = G && $('.pane.main .popts'), bs = [...row.querySelectorAll('button,summary')].filter(shown);
             ok(`${lang} V2-Q4 ${def.id} ${v.id}: taps ≥ 44 px`, bs.length > 0 && bs.every(b => b.offsetWidth >= 44 && b.offsetHeight >= 44), bs.map(b => [b.offsetWidth, b.offsetHeight]));
             ok(`${lang} V2-Q4 ${def.id} ${v.id}: one row, no wrap, no scroll`, new Set(bs.map(b => Math.round(b.getBoundingClientRect().top))).size === 1 && row.scrollWidth <= row.clientWidth + 1 && getComputedStyle(row).flexWrap === 'nowrap', [row.scrollWidth, row.clientWidth]);
-            ok(`${lang} V2-Q4 ${def.id} ${v.id}: icons only, named, 32 px ring, tip`, bs.every(b => !(b.textContent.trim().length > 1) && b.getAttribute('aria-label') && b.dataset.tip && getComputedStyle(b, '::before').width === '32px'), bs.map(b => b.textContent));
+            if (bs[0]) { bs[0].dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); ok(`${lang} v3 ${def.id} ${v.id}: one tooltip on a layer icon (tip.js stays hidden)`, $('#tip').hidden); bs[0].dispatchEvent(new PointerEvent('pointerout', { bubbles: true })); }
+            ok(`${lang} V2-Q4 ${def.id} ${v.id}: icons only, named, 32 px ring, tip`, bs.every(b => !(b.textContent.trim().length > 1) && b.getAttribute('aria-label') && b.dataset.name && !b.dataset.tip && getComputedStyle(b, '::before').width === '32px'), bs.map(b => b.textContent)); /* v3: the name shows once, by CSS; tip.js stays out (the double tooltip) */
             const on = bs.find(b => b.getAttribute('aria-pressed') === 'true'); if (on) ok(`${lang} V2-Q4 ${def.id} ${v.id}: pressed is filled`, getComputedStyle(on, '::before').backgroundColor === getComputedStyle(document.body).color, getComputedStyle(on, '::before').backgroundColor); } }
         Q.set({ main: 'globe', views: {} }); await settle();
         { const r = G.canvas.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, fe = (type, id, x) => G.canvas.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: cy, isPrimary: id === 21, pointerType: 'touch', bubbles: true }));
@@ -215,14 +216,14 @@
       ok(`${lang} today: four areas of the brain lit, seven areas of mind`, Br.own.last?.lit.length === 4 && Br.own.last.areas.length === 7, Br.own.last); ok(`${lang} today: 6 regions and 29 outputs clickable`, idsOf(Br, 'region', true) === 6 && idsOf(Br, 'out') === 29 && idsOf(Br, 'out', true) >= 24, [idsOf(Br, 'region', true), idsOf(Br, 'out'), idsOf(Br, 'out', true)]);
       Q.set({ T: 2.5 }); await pics(); ok(`${lang} 2.5 million: occipital and frontal only`, Br.own.last?.lit.slice().sort().join() === 'frontal,occ', Br.own.last?.lit);
       const brainLooks = new Set(); for (const v of ['all', 'shape', 'symphony']) { Q.set({ T: .05, views: { brain: v } }); await pics(); brainLooks.add(inkOf(Br)); noteSeen(Br, `brain ${v}`); ok(`${lang} brain ${v} inside its pane`, inside(Br)); if (v !== 'symphony') credit(Br, 'BodyParts3D', 'CC BY 4.0');
-        ok(`${lang} brain ${v} silent`, !Q.audio && !$$('audio,video').length); ok(`${lang} brain ${v} keyboard list matches the picture`, [...Br.el.querySelectorAll('.klist [data-k^="out:"],.klist [data-k^="region:"]')].every(b => Br.hits.some(h => `${h.pick.type}:${h.pick.id}` === b.dataset.k)));
+        ok(`${lang} brain ${v} silent`, !Q.audio?.open && !$$('audio,video').length); ok(`${lang} brain ${v} keyboard list matches the picture`, [...Br.el.querySelectorAll('.klist [data-k^="out:"],.klist [data-k^="region:"]')].every(b => Br.hits.some(h => `${h.pick.type}:${h.pick.id}` === b.dataset.k)));
         if (v !== 'symphony') { Q.pick({ type: 'sp', id: 'neanderthals' }); await pics(); ok(`${lang} brain ${v} shows the pick`, Math.round(Br.own.last?.cc) === 1450, Br.own.last); Q.pick(null); } }
       ok(`${lang} three brain views differ`, brainLooks.size === 3);
       Q.set({ T: .3, views: { brain: 'shape' } }); await settle(); ok(`${lang} Q8 brain 1,290 cc`, Math.round(Br.own.last?.cc / 10) * 10 === 1290); Q.set({ T: 0 }); await settle(); ok(`${lang} shape: every measured volume`, Br.hits.filter(h => h.pick.type === 'sp').length >= Q.D.brain_volumes.length, Br.hits.length);
       Q.set({ views: {}, T: 0 }); await pics(); { const a = inkOf(Br); Br.def.drag?.(60, 0, Br); await pics(); ok(`${lang} brain turns`, inkOf(Br) !== a); const h = Br.hits.find(x => x.pick.type === 'region'); Q.set({ T: .01 }); if (h) clickHit(Br, h); await settle(); ok(`${lang} a region pick keeps the time`, Q.S.pick?.type === 'region' && Q.S.T === .01, [Q.S.pick, Q.S.T]); }
       ok(`${lang} no picture failed after the brain`, Q.pictures && !Q.pictures.failed.length, Q.pictures?.failed); reset();
       // ---- S7. Sound, measured after the master level. Needs one real click on the page before (browsers keep sound off until then).
-      { const snd = $('#snd'); ok(`${lang} ♪ on the rail, off`, !!snd && shown(snd) && snd.getAttribute('aria-pressed') === 'false' && !Q.audio);
+      { const snd = $('#snd'); if (lang === 'fa') ok(`v3 ♪ on the rail, on by default`, !!snd && shown(snd) && snd.getAttribute('aria-pressed') === 'true' && !!Q.audio); if (snd && Q.audio) snd.click(); ok(`${lang} ♪ on the rail, turned off`, !!snd && shown(snd) && snd.getAttribute('aria-pressed') === 'false' && !Q.audio);
         for (const [p, v] of [['tree', 'harmony'], ['brain', 'symphony']]) { Q.set({ main: p, views: { [p]: v } }); await settle(); const n = pane(p).el.querySelector('.pnote p').textContent; ok(`${lang} ${v}: notes said to be invented, no "no sound yet"`, /ساختگی|invented/.test(n) && !/صدا هنوز|no sound yet/.test(n), n); }
         if (snd) {
           const peak = async ms => { let m = 0; for (const end = performance.now() + ms; performance.now() < end;) { m = Math.max(m, Q.audio?.level() ?? NaN); await wait(15); } return m; };
@@ -232,21 +233,20 @@
           Q.set({ T: 1.85, pick: null, main: 'globe', views: {} }); $('#play').click(); await wait(500); ok(`${lang} Play without ♪ makes no sound`, !Q.audio); stop();
           snd.click(); for (let i = 0; i < 40 && Q.audio?.state !== 'running'; i++) await wait(50);
           ok(`${lang} ♪ on, audio running`, Q.audio?.state === 'running' && snd.getAttribute('aria-pressed') === 'true', Q.audio?.state);
-          ok(`${lang} says the notes are invented`, shown($('#invented')) && sees($('#invented')) && /ساختگی|invented/.test($('#invented').textContent));
-          for (const T of [7, ...Q.D.moments.map(m => m.time), 1.234567, .123456, 0]) { Q.set({ T }); await settle(); ok(`${lang} no sideways scroll with ♪ on at ${T}`, document.documentElement.scrollWidth <= document.documentElement.clientWidth && [snd, $('#lang'), $('#invented'), $('#year')].every(sees), document.documentElement.scrollWidth); }
+          for (const T of [7, ...Q.D.moments.map(m => m.time), 1.234567, .123456, 0]) { Q.set({ T }); await settle(); ok(`${lang} no sideways scroll with ♪ on at ${T}`, document.documentElement.scrollWidth <= document.documentElement.clientWidth && [snd, $('#lang'), $('#year')].every(sees), document.documentElement.scrollWidth); }
           ok(`${lang} Q12 ♪ alone is silent`, await peak(1200) < 1e-4);
           await start(); await hush('Q11 pause', stop);
           await wait(800); ok(`${lang} the audio sleeps while silent`, Q.audio.state === 'suspended', Q.audio.state);
           { await start(); await loud(); const A = window.AudioContext || window.webkitAudioContext, proto = Object.getPrototypeOf(A.prototype), own0 = Object.getOwnPropertyDescriptor(proto, 'createGain'); let quiet = console.error, said = 0; console.error = () => { said++; }; const t = Q.S.T, P = AudioParam.prototype, own1 = Object.getOwnPropertyDescriptor(P, 'cancelScheduledValues'); proto.createGain = () => { throw new Error('test'); }; P.cancelScheduledValues = () => { throw new Error('test'); }; /* V2: held notes make no new nodes per frame */ await wait(4000); Object.defineProperty(proto, 'createGain', own0); Object.defineProperty(P, 'cancelScheduledValues', own1); console.error = quiet;
             ok(`${lang} a sound that breaks leaves Play running, says so once and turns ♪ off`, Q.playing && Q.S.T < t - .05 && said === 1 && !Q.audio && snd.getAttribute('aria-pressed') === 'false', [Q.playing, said, !!Q.audio]); stop(); if (!Q.audio) snd.click(); for (let i = 0; i < 40 && Q.audio?.state !== 'running'; i++) await wait(50); }
-          await start(); await hush('Q12 Next', () => $('#next').click());
-          await start(); await hush('Q12 Back', () => $('#prev').click());
+          await start(); await hush('Q12 Next', () => Q.step(1));
+          await start(); await hush('Q12 Back', () => Q.step(-1));
           await start(); await hush('Q12 a pick', () => Q.pick({ type: 'site', id: 'hadar' }));
           await start({ T: .0006 }); await hush('Q12 end of time', async () => { for (let i = 0; i < 400 && Q.S.T > 0; i++) await wait(20); setTimeout(stop, 1500); }); /* V2: Play rests 2 s at today, then loops; paused before that */
           let v = 480; const move = async ms => { for (const end = performance.now() + ms; performance.now() < end; v = v > 600 ? 480 : v + 1) { drag(v); await wait(30); } };
           stop(); Q.set({ T: 1.85, pick: null }); await settle(); let heard = false; const w0 = move(1500).then(() => { heard = true; }); ok(`${lang} Q12 dragging is heard`, await loud(1500)); await w0; await wait(450); ok(`${lang} Q12 hold still after a drag: silent`, heard && await peak(2500) < 1e-4 && Q.audio.queued === 0, Q.audio.queued);
           { const m = move(800); await m; const on = Q.audio.open; Q.pick({ type: 'sp', id: 'erectus' }); ok(`${lang} Q12 drag, then a pick: closed at once`, on && !Q.audio.open); await wait(450); ok(`${lang} Q12 drag, then a pick: silent`, await peak(1500) < 1e-4); Q.pick(null); }
-          for (const b of ['next', 'prev']) { await move(800); const on = Q.audio.open; $('#' + b).click(); ok(`${lang} Q12 drag, then ${b}: closed at once`, on && !Q.audio.open); await wait(300); }
+          for (const b of ['next', 'prev']) { await move(800); const on = Q.audio.open; Q.step(b === 'next' ? 1 : -1); ok(`${lang} Q12 drag, then ${b}: closed at once`, on && !Q.audio.open); await wait(300); }
           drag(300); ok(`${lang} Q12 one jump on the rail is silent`, await peak(1200) < 1e-4);
           await start(); await hush('Q12 hidden tab', () => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
           delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); await start(); ok(`${lang} heard again after the tab comes back`, await loud());
@@ -257,16 +257,16 @@
           await start({ main: 'tree', views: { tree: 'harmony', brain: 'symphony' } }); ok(`${lang} harmony uses the held notes`, await loud() && Q.audio.kind === 'held', Q.audio.kind);
           Q.set({ main: 'brain', views: { brain: 'symphony' }, T: .05 }); await wait(300); ok(`${lang} the instrument follows the main view`, Q.audio.kind === 'symphony', Q.audio.kind); stop();
           await start(); await hush('♪ off', async () => { const a = Q.audio; snd.click(); ok(`${lang} ♪ off`, snd.getAttribute('aria-pressed') === 'false'); await wait(500); ok(`${lang} ♪ off level`, a.level() < 1e-4); snd.click(); stop(); });
-          if (Q.audio) snd.click(); await wait(300); ok(`${lang} ♪ off again`, !Q.audio && !shown($('#invented'))); reset(); } }
+          if (Q.audio) snd.click(); await wait(300); ok(`${lang} ♪ off again`, !Q.audio); reset(); } }
       // ---- V2 (S4, branch v2/sound): held notes, every view heard (round 2), the loop, the tree's time line. Time-based checks need a visible window.
       { const snd = $('#snd'), Tr = pane('tree'), E = Q.EPS, halt = () => { if (Q.playing) $('#play').click(); }, lvl = () => Q.audio?.level() ?? 0;
         const peakV = async ms => { let m = 0; for (const end = performance.now() + ms; performance.now() < end;) { m = Math.max(m, lvl()); await wait(15); } return m; };
         if (snd && !Q.audio) { snd.click(); for (let i = 0; i < 40 && Q.audio?.state !== 'running'; i++) await wait(50); }
         ok(`${lang} V2 ♪ on for the V2 checks`, Q.audio?.state === 'running', Q.audio?.state);
         // V2-Q6: in Harmony every string swings exactly while its level is above ε (150 ms allowed around each change); a species that ends is below ε within 0.3 s
-        halt(); Q.set({ T: 2.2, pick: null, main: 'tree', hidden: [], views: { tree: 'harmony' } }); await settle(); $('#speed [data-s="4"]').click(); $('#play').click();
+        halt(); Q.set({ T: 2.2, pick: null, main: 'tree', hidden: [], views: { tree: 'harmony' } }); await settle(); Q.speed(4); $('#play').click();
         const log = []; for (const end = performance.now() + 6000; performance.now() < end;) { await raf(); log.push({ t: performance.now(), T: Q.S.T, lv: Q.levels(), amp: Q.strings(), loud: lvl(), kind: Q.audio?.kind }); }
-        halt(); $('#speed [data-s="1"]').click();
+        halt(); Q.speed(1);
         let bad = [], ends = 0, slow = [];
         for (const s of Q.D.species) { const on = (r, k) => r[k][s.id] > E, flips = log.filter((r, i) => i && on(r, 'lv') !== on(log[i - 1], 'lv')).map(r => r.t);
           // amp is the largest swing actually drawn in the frame, so a string caught at the still point of its swing reads 0: it swings if it moved within 100 ms
@@ -282,12 +282,12 @@
           ok(`${lang} V2-Q7 ${main} ${JSON.stringify(views)}: heard while time moves, held notes`, pk > .003 && kind === 'held', [pk, kind]);
           ok(`${lang} V2-Q7 ${main} ${JSON.stringify(views)}: silent within 0.3 s of a stop`, after < 1e-4 && !Q.audio.open, [after, Q.audio.open]); }
         // V2-Q8: Play reaching today rests 2 s, starts again at 7 million years and goes on until Pause
-        halt(); Q.set({ T: .0005, pick: null, main: 'tree', views: { tree: 'harmony' } }); await settle(); $('#speed [data-s="4"]').click(); $('#play').click();
+        halt(); Q.repeat(true); Q.set({ T: .0005, pick: null, main: 'tree', views: { tree: 'harmony' } }); await settle(); Q.speed(4); $('#play').click();
         for (let i = 0; i < 400 && Q.S.T > 0; i++) await wait(10); const t0 = performance.now(), atZero = Q.S.T === 0 && Q.playing; await wait(300); const quiet = !Q.audio.open && Q.S.T === 0;
         for (let i = 0; i < 400 && Q.S.T === 0; i++) await wait(10); const rest = performance.now() - t0, T1 = Q.S.T;
         ok(`${lang} V2-Q8 rests 2 s at today, silent`, atZero && quiet && rest > 1850 && rest < 2400, [atZero, quiet, Math.round(rest)]);
         ok(`${lang} V2-Q8 starts again at 7 M and plays on`, T1 > 6.5 && Q.playing, T1); await wait(400); ok(`${lang} V2-Q8 time moves after the restart`, Q.playing && Q.S.T < T1, Q.S.T);
-        $('#play').click(); const Tp = Q.S.T; await wait(400); ok(`${lang} V2-Q8 Pause stops it`, !Q.playing && Q.S.T === Tp && !Q.resting); $('#speed [data-s="1"]').click();
+        $('#play').click(); const Tp = Q.S.T; await wait(400); ok(`${lang} V2-Q8 Pause stops it`, !Q.playing && Q.S.T === Tp && !Q.resting); Q.speed(1); Q.repeat(false);
         // V2-Q9: drag the tree's time line from 7 M to 1 M: rail, year and all panes at 1 M ± 2 %; a short press still picks
         Q.set({ T: 1, pick: null, main: 'tree', hidden: [], views: { tree: 'woven' } }); await settle(); const year1 = [$('#year').textContent]; /* one label at 1 M: just under it rounds to the million form too (qa/final-rules.mjs) */ Q.set({ T: 7 }); await settle();
         const L = Tr.own.line, r = Tr.canvas.getBoundingClientRect(), ptr = (type, x) => Tr.canvas.dispatchEvent(new PointerEvent(type, { clientX: r.left + x, clientY: r.top + Tr.canvas.clientHeight / 2, bubbles: true, pointerId: 7, pointerType: 'mouse', button: 0, isPrimary: true }));
@@ -310,7 +310,7 @@
         reset(); await settle();
           { let v = 400; Q.set({ pick: null, T: 1.85 }); await settle(); own.lon = wrapD(cam(1.85)[0] + 100); own.held = -1e9; const d0 = off(1.85); for (let i = 0; i < 40; i++) { drag(v += 4); await wait(30); } await wait(1500);
             ok(`${lang} R2 dragging the rail turns the globe to the time's place`, d0 > 50 && off(Q.S.T) < 5, [d0, off(Q.S.T), Q.S.T]); }
-          for (const b of ['next', 'prev']) { Q.set({ pick: null, T: 1.85 }); await settle(); own.lon = wrapD(cam(1.85)[0] + 100); own.held = -1e9; $('#' + b).click(); await wait(2000); ok(`${lang} R2 ${b} turns the globe to the time's place`, off(Q.S.T) < 2, [off(Q.S.T), Q.S.T]); }
+          for (const b of ['next', 'prev']) { Q.set({ pick: null, T: 1.85 }); await settle(); own.lon = wrapD(cam(1.85)[0] + 100); own.held = -1e9; Q.step(b === 'next' ? 1 : -1); await wait(2000); ok(`${lang} R2 ${b} turns the globe to the time's place`, off(Q.S.T) < 2, [off(Q.S.T), Q.S.T]); }
         reset(); await settle(); }
       // ==== end R2 globe2 ====
       // ---- S8. Q13: the phone. Every control inside the screen and at least 24 px, in every view; two fingers zoom the globe.
@@ -336,7 +336,7 @@
         for (const [k, i, sign] of [['ArrowRight', 0, 1], ['ArrowLeft', 0, -1], ['ArrowUp', 1, 1], ['ArrowDown', 1, -1], ['+', 2, 1], ['-', 2, -1]]) { own.lon = 34; own.lat = 12; own.z = 1.2; const a = at(); press(k); const b = at(); ok(`${lang} Q14 ${k} on the globe`, (b[i] - a[i]) * sign > .05 && b.every((x, j) => j === i || x === a[j]), [a, b]); } own.lon = 34; own.lat = 12; own.z = 1;
         key('Digit2', '2'); await settle(); ok(`${lang} Q14 focus moves on when the globe is no longer main`, document.activeElement !== document.body && document.activeElement !== c && !c.hasAttribute('tabindex'), document.activeElement.className);
         for (const [code, k, id] of [['Digit3', '3', 'body'], ['Digit1', '1', 'globe']]) { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { code, key: k, bubbles: true })); await settle(); ok(`${lang} Q14 key ${k} works from where focus went`, Q.S.main === id, [Q.S.main, document.activeElement.className]); }
-        Q.pick({ type: 'sp', id: 'sapiens' }); $('.pane.main .pview').focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); ok(`${lang} Q14 Escape clears the pick from a menu`, Q.S.pick === null);
+        Q.pick({ type: 'sp', id: 'sapiens' }); $('.pane.main .dots button').focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); ok(`${lang} Q14 Escape clears the pick from a menu`, Q.S.pick === null);
         ok(`${lang} Q14 no hidden canvas takes focus`, $$('.pane canvas[aria-hidden]').every(x => !x.hasAttribute('tabindex'))); reset(); await settle(); }
       { const bad = $$('button,select,input,summary,a').filter(b => shown(b) && !b.disabled && !b.closest('.klist') && b.tabIndex < 0); ok(`${lang} Q14 every control is a tab stop`, !bad.length, bad.map(b => b.className)); ok(`${lang} Q14 every list has exactly one tab stop`, $$('.klist').filter(k => shown(k) && k.children.length).every(k => k.querySelectorAll('[tabindex="0"]').length === 1)); }
       // reduced motion: nothing draws again by itself, in any view, with or without a pick; a pick turns the globe at once
@@ -352,12 +352,13 @@
       $('#play').click(); await wait(700); ok(`${lang} play moves time`, Q.playing && Q.S.T < 7, Q.S.T);
       Q.pick({ type: 'site', id: 'hadar' }); ok(`${lang} a pick that moves time pauses`, !Q.playing);
       Q.pick(null); $('#play').click(); await wait(100); Q.pick({ type: 'region', id: 'broca' }); ok(`${lang} a region pick does not pause`, Q.playing); drag(500); ok(`${lang} the rail pauses`, !Q.playing);
-      Q.pick(null); Q.set({ T: .0005 }); $('#speed [data-s="4"]').click(); $('#play').click(); for (let i = 0; i < 40 && Q.S.T > 0; i++) await wait(100); ok(`${lang} play reaches today and rests there (V2-Q8)`, Q.playing && Q.S.T === 0 && Q.resting, [Q.playing, Q.S.T]); if (Q.playing) $('#play').click(); $('#speed [data-s="1"]').click();
+      Q.pick(null); Q.set({ T: .0005 }); Q.speed(4); $('#play').click(); for (let i = 0; i < 40 && Q.S.T > 0; i++) await wait(100); ok(`${lang} v3 play reaches today and stops there (repeat off)`, !Q.playing && Q.S.T === 0 && !Q.resting, [Q.playing, Q.S.T]);
+      Q.repeat(true); Q.set({ T: .0005 }); $('#play').click(); for (let i = 0; i < 40 && Q.S.T > 0; i++) await wait(100); ok(`${lang} with repeat on it rests at today (V2-Q8)`, Q.playing && Q.S.T === 0 && Q.resting, [Q.playing, Q.S.T]); if (Q.playing) $('#play').click(); Q.repeat(false); Q.speed(1);
       // real frames while time plays, all visible panes live (needs a visible window)
       if (document.hidden) failed.push('window hidden: frame time not measured'); else { Q.set({ T: 1, pick: null, main: 'globe' }); $('#play').click(); const gap = []; let a = performance.now(); for (const end = a + 2500; a < end;) { await new Promise(r => requestAnimationFrame(r)); const b = performance.now(); gap.push(b - a); a = b; } if (Q.playing) $('#play').click();
         gap.sort((x, y) => x - y); Q.frameP95 = gap[Math.floor(gap.length * .95)]; ok(`${lang} Q5 p95 frame under 33 ms while playing`, Q.frameP95 < 33, Q.frameP95); }
       // Back and Next through the fourteen
-      reset(); await settle(); ok(`${lang} Back off at the start`, $('#prev').disabled); let n = 0; while (!$('#next').disabled && n < 20) { $('#next').click(); n++; await settle(); } ok(`${lang} 13 steps of Next`, n === 13 && Q.S.T === Q.D.moments[13].time, n);
+      reset(); await settle(); ok(`${lang} no Back at the start`, Q.step(-1) === false); let n = 0; while (n < 20 && Q.step(1)) { n++; await settle(); } ok(`${lang} 13 steps of Next`, n === 13 && Q.S.T === Q.D.moments[13].time, n);
       // every kind of pick gives a full card in this language, with no hole in it
       for (const [type, l] of [['sp', Q.D.species], ['site', Q.D.sites], ['out', Q.D.outputs], ['m', Q.D.moments], ['mix', Q.D.meetings], ['region', Q.D.regions]])
         for (const x of l) { Q.pick({ type, id: x.id }); Q.flush(); if (!$('#card h2')?.textContent.trim() || /undefined|NaN|null|\[object/.test($('#card').innerHTML + $('#year').textContent)) failed.push(`${lang} card ${type}:${x.id}`); else passed++; }
@@ -381,11 +382,11 @@
       const lines = el => { const r = el.getBoundingClientRect(); if (!r.height) return 0; const lh = parseFloat(getComputedStyle(el).lineHeight) || 20; return Math.round(r.height / lh); };
       const mtext = () => $$('#card h2, #card .meta > span').filter(el => shown(el) && el.textContent.trim()).reduce((n, el) => n + lines(el), 0);
       for (const lang of ['fa', 'en']) {
-        if (document.documentElement.lang !== lang) { $('#lang').click(); await settle2(); }
+        if (document.documentElement.lang !== lang) { $('#lang [aria-pressed=false]').click(); await settle2(); }
         reset(); await settle2();
         for (const [i, m] of Q.D.moments.entries()) {
-          if (i) { $('#next').click(); await settle2(); } else { Q.set({ T: m.time }); await settle2(); }
-          const pic = $('#card img.mobj'); ok(`V2 ${lang} ${m.id}: its object is on the card`, !!pic && pic.getAttribute('src') === `assets/moments/${m.id}.webp`, pic?.getAttribute('src'));
+          if (i) { Q.step(1); await settle2(); } else { Q.set({ T: m.time }); await settle2(); }
+          const pic = $('#card img.mobj'); ok(`V2 ${lang} ${m.id}: its object is on the card`, !!pic && pic.getAttribute('src') === `assets/moments-line/${m.id}.svg`, pic?.getAttribute('src'));
           const text = mtext(), para = (m.sentence[lang] || '').slice(0, 30);
           const shownPara = $$('#card p, #card li').filter(el => shown(el) && !el.closest('details:not([open])')).some(el => para && el.textContent.includes(para));
           if (!phone) ok(`V2-Q11 ${lang} ${m.id}: at most two lines of moment text`, text <= 2 && !shownPara, [text, shownPara]);
@@ -399,7 +400,7 @@
       // reduced motion: the object is simply on the card
       const MQ = MediaQueryList.prototype, was = Object.getOwnPropertyDescriptor(MQ, 'matches');
       Object.defineProperty(MQ, 'matches', { configurable: true, get() { return /reduce/.test(this.media) || was.get.call(this); } });
-      try { reset(); await settle2(); $('#next').click(); await settle2();
+      try { reset(); await settle2(); Q.step(1); await settle2();
         ok('V2 reduced motion: the object is on the card', $('#card img.mobj')?.dataset.moment === Q.D.moments[1].id && getComputedStyle($('#card img.mobj')).opacity === '1'); }
       finally { Object.defineProperty(MQ, 'matches', was); }
       reset(); await settle2();
@@ -408,12 +409,12 @@
     // ==== r2/brain (PLAN-v2 Round 2, items 4 and 5): V2-R1 card without "our line" and without flight, V2-R2 the side brain
     // pane has no text but the volume, V2-R3 its objects appear in time order ====
     for (const lang of ['fa', 'en']) {
-      if (document.documentElement.lang !== lang) { $('#lang').click(); await settle(); }
+      if (document.documentElement.lang !== lang) { $('#lang [aria-pressed=false]').click(); await settle(); }
       const { toTime } = await import(new URL('src/final/time.js', location.href));
       const latin = x => x.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬,]/g, '');
       // V2-R1: every moment on the card: object and title, the rest behind "why", no "our line" numbers, nothing flies
       reset(); await settle(); let flew = 0; const spot = new MutationObserver(() => { if ($('.mfly')) flew++; }); spot.observe(document.body, { childList: true });
-      for (const [i, m] of Q.D.moments.entries()) { if (i) { $('#next').click(); } else Q.set({ T: m.time }); await settle(); await wait(60);
+      for (const [i, m] of Q.D.moments.entries()) { if (i) { Q.step(1); } else Q.set({ T: m.time }); await settle(); await wait(60);
         const c = $('#card'), word = lang === 'fa' ? 'تبار ما' : 'Our line', outer = [...c.children].filter(el => !el.matches('details.mmore')).map(el => el.textContent).join(' '); // the moment's own text behind "why" may say "our line"
         ok(`V2-R1 ${lang} ${m.id}: no "${word}" line and no blended note`, !c.querySelector('[data-n]') && !outer.includes(word) && !/درون‌یابی|Blended between/.test(outer), outer.slice(0, 120));
         ok(`V2-R1 ${lang} ${m.id}: object, title, "why" behind a fold`, c.querySelector('img.mobj')?.dataset.moment === m.id && !!c.querySelector('h2')?.textContent.trim() && !!c.querySelector('details.mmore summary')); }
@@ -436,16 +437,15 @@
       Q.pick(null); await heard({ T: .3 }); ok(`V2-R2 ${lang} Q8 side: 1,290 cc`, Math.round(Br.own.last.cc / 10) * 10 === 1290, Br.own.last.cc);
       await heard({ T: 7 }); ok(`V2-R2 ${lang} Q9 side: 360 cc, no lobe lit`, Math.round(Br.own.last.cc) === 360 && !Br.own.last.lit.length, Br.own.last);
       await heard({ T: 0 }); ok(`V2-R2 ${lang} today: lobes lit with evidence`, Br.own.last.lit.length >= 3, Br.own.last.lit);
-      // V2-R3: walking the rail from 7 M to today, objects only join (never leave or reorder), oldest first, each when time reaches it
-      { const timeOf = id => Q.D.tools.some(t => t.id === id) ? Q.D.out(Q.D.tools.find(t => t.id === id).out).time : Q.D.moment(id).time; let prev = [], bad = [];
+      // v3 (Al): the side pane keeps only the newest object reached by now; each new one replaces the one before
+      { const timeOf = id => Q.D.tools.some(t => t.id === id) ? Q.D.out(Q.D.tools.find(t => t.id === id).out).time : Q.D.moment(id).time, bad = [];
         for (let k = 0; k <= 160; k++) { const T = toTime(k / 160); Q.set({ T }); Q.flush(); const now = (Br.own.last?.objects || []).map(o => o.id);
-          if (prev.some((id, i) => now[i] !== id)) bad.push(['left or moved', T, prev, now]);
-          if (now.some((id, i) => i && timeOf(id) > timeOf(now[i - 1]) + 1e-9)) bad.push(['order', T, now]);
-          if (now.some(id => timeOf(id) < T - 1e-9)) bad.push(['early', T, now]); prev = now; }
-        const all = Br.own.last?.objects || []; ok(`V2-R3 ${lang} objects appear in time order`, !bad.length, bad.slice(0, 2));
-        ok(`V2-R3 ${lang} today: the eight tools, fire and the other moment objects`, all.length === 20 && Q.D.tools.every(t => all.some(o => o.id === t.id)) && ['fire', 'bipedal', 'symbols', 'monuments'].every(id => all.some(o => o.id === id)), all.map(o => o.id));
-        ok(`V2-R3 ${lang} objects small, along the bottom, inside the pane`, all.every(o => o.s <= 40 && o.y > Br.canvas.clientHeight * .7 && o.x >= 0 && o.x <= Br.canvas.clientWidth), all.slice(0, 3));
-        await pics(); ok(`V2-R3 ${lang} objects are the clay renders`, performance.getEntriesByType('resource').some(r => /assets\/tools\/needle\.webp/.test(r.name)) && performance.getEntriesByType('resource').some(r => /assets\/moments\/fire\.webp/.test(r.name)) && !Q.pictures.failed.length, Q.pictures.failed); }
+          if (now.length > 1) bad.push(['more than one', T, now]); if (now.some(id => timeOf(id) < T - 1e-9)) bad.push(['early', T, now]); }
+        const all = Br.own.last?.objects || []; ok(`v3 ${lang} the side brain shows at most one object, never early`, !bad.length, bad.slice(0, 2));
+        ok(`v3 ${lang} today: one object, the newest`, all.length === 1, all.map(o => o.id));
+        ok(`V2-R3 ${lang} object at the bottom, inside the pane`, all.every(o => o.y > Br.canvas.clientHeight * .7 && o.x >= 0 && o.x <= Br.canvas.clientWidth), all);
+        Q.set({ T: 1 }); Q.flush();
+        await pics(); ok(`v3 ${lang} moment objects are the line pictograms`, performance.getEntriesByType('resource').some(r => /assets\/moments-line\/fire\.svg/.test(r.name)) && !Q.pictures.failed.length, Q.pictures.failed); }
       // as the main pane the brain keeps its words: names, regions, outputs
       Q.set({ main: 'brain', T: 0 }); await settle(); ok(`V2-R2 ${lang} main brain keeps its richer view`, !Br.own.last?.schematic && Br.own.last?.lit.length === 4, Br.own.last);
       reset(); await settle();
@@ -453,7 +453,7 @@
     // ==== end r2/brain ====
     // ==== PR 9 review, round 2: the card's "more", the idle globe, icon long press, image credits (its flight check went with the flight, r2/brain) ====
     for (const lang of ['fa', 'en']) {
-      if (document.documentElement.lang !== lang) { $('#lang').click(); await settle(); }
+      if (document.documentElement.lang !== lang) { $('#lang [aria-pressed=false]').click(); await settle(); }
       const G = pane('globe');
       // Play changes who is alive but not the moment: an open "more" stays open and keeps focus
       { let pair = null; for (const s of Q.D.species) { if (!(s.end > 0)) continue; Q.set({ T: s.end * 1.004 }); await settle(); const a = [$('#card img.mobj')?.dataset.moment, $('#card .sps')?.textContent];
@@ -494,7 +494,7 @@
       const Bo = pane('body'), rafB = () => Promise.race([new Promise(r => requestAnimationFrame(r)), wait(250)]);
       const ready = async () => { for (let i = 0; i < 400 && (!Bo.own.last?.ready || Q.pictures.pending); i++) { await wait(50); Q.flush(); } await rafB(); Q.flush(); };
       const { engine, lineParams } = await import(new URL('src/final/anatomy.js', location.href));
-      if (document.documentElement.lang !== 'en') { $('#lang').click(); await settle(); }
+      if (document.documentElement.lang !== 'en') { $('#lang [aria-pressed=false]').click(); await settle(); }
       reset(); Q.set({ T: 0, main: 'body' }); await ready(); const E = engine();
       ok('V2-B0 the anatomy model is ready', E.ready && !E.failed && !!Bo.own.last?.ready, String(E.failed));
       const opts = () => [...Bo.el.querySelectorAll('.popts [data-opt]')];
@@ -506,7 +506,12 @@
         try { Q.flush(); await rafB(); const p0 = Bo.own.ph; for (let i = 0; i < 6; i++) { await rafB(); Q.flush(); } ok('V2-B1 reduced motion: it stands still', !Bo.own.last.walk && Bo.own.ph === p0, [Bo.own.last.walk, p0, Bo.own.ph]); }
         finally { Object.defineProperty(MQ, 'matches', was); } Q.flush(); }
       // V2-B2: one option only, «Skin», an icon toggle like the globe's; off by default (muscle and bone)
-      { const b = opts(); ok('V2-B2 exactly one option: skin', b.length === 1 && b[0].dataset.opt === 'skin' && b[0].classList.contains('ib') && !!b[0].querySelector('svg'), b.map(x => x.dataset.opt));
+      { const all = () => [...Bo.el.querySelectorAll('.popts [data-opt]')], hb = () => all().find(x => x.dataset.opt === 'head'), wb = () => all().find(x => x.dataset.opt === 'whole');
+        ok('v3 body options: whole body, head, skin', all().map(x => x.dataset.opt).join() === 'whole,head,skin', all().map(x => x.dataset.opt));
+        ok('v3 whole body by default', wb()?.getAttribute('aria-pressed') === 'true' && hb()?.getAttribute('aria-pressed') === 'false' && !Bo.own.last.head);
+        hb()?.click(); await rafB(); Q.flush(); ok('v3 head only: pressed, the camera on the head', hb()?.getAttribute('aria-pressed') === 'true' && wb()?.getAttribute('aria-pressed') === 'false' && Bo.own.last.head === true);
+        wb()?.click(); await rafB(); Q.flush(); ok('v3 whole body again', wb()?.getAttribute('aria-pressed') === 'true' && !Bo.own.last.head);
+        const opts = () => all().filter(x => x.dataset.opt === 'skin'), b = opts(); ok('V2-B2 one skin toggle', b.length === 1 && b[0].classList.contains('ib') && !!b[0].querySelector('svg'), b.map(x => x.dataset.opt));
         ok('V2-B2 skin is off by default: muscle and bone', b[0]?.getAttribute('aria-pressed') === 'false' && ['muscle', 'bone'].every(l => Bo.own.last.layers?.includes(l)) && !Bo.own.last.layers?.includes('skin'), Bo.own.last.layers);
         b[0]?.click(); await ready(); await rafB(); Q.flush();
         ok('V2-B2 skin on: skin only', opts()[0]?.getAttribute('aria-pressed') === 'true' && Bo.own.last.layers?.includes('skin') && !Bo.own.last.layers?.includes('muscle') && !Bo.own.last.layers?.includes('bone'), Bo.own.last.layers);

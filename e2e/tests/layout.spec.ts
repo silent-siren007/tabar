@@ -29,7 +29,7 @@ async function open(page: Page, lang: 'fa' | 'en', scheme: 'light' | 'dark', tab
   await page.waitForFunction(() => !!(window as any).tabarFinal);
   await expect(page.locator('html')).toHaveAttribute('lang', 'fa');
   if (lang === 'en') {
-    await page.locator('#lang').click();
+    await page.locator('#lang [data-lang=en]').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   }
@@ -118,22 +118,26 @@ for (const lang of ['fa', 'en'] as const) {
 // Plan v2 S2: speed, the view menu, the layers and the credits are in one options sheet; every control in it is ≥ 44 px.
 for (const tab of TABS) {
   test(`S2 options sheet on ${tab}`, async ({ page }) => {
+    // The walking body renders every frame in software GL on the CI runner, which starved the clicks (60 s timeouts); the
+    // sheet's layout is the same with motion reduced, and the body then draws only when something changes.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page, 'en', 'dark', tab);
     const menu = page.locator('#menu'), stage = page.locator('.pane.main canvas');
     const stage0 = await stage.boundingBox();
     await expect(page.locator('#speed')).toBeHidden();
     await menu.click();
     await expect(menu).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#speed [data-s="2"]')).toBeVisible();
+    await expect(page.locator('#speed [data-s="1"]')).toBeVisible();
+    await expect(page.locator('#rep'), 'v3: repeat waits in the sheet').toBeVisible();
     await expect(page.locator('#credits')).toBeVisible();
-    const sizes = await page.evaluate(() => [...document.querySelectorAll('#sheet button, .pane.main header select, .pane.main .popts button, .pane.main .popts summary')]
+    const sizes = await page.evaluate(() => [...document.querySelectorAll('#sheet button, .pane.main .popts button, .pane.main .popts summary')]
       .filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return { n: e.getAttribute('aria-label') || e.textContent!.trim(), w: r.width, h: r.height, l: r.left, r: r.right }; }));
     expect(sizes.length).toBeGreaterThan(3);
     const W = await page.evaluate(() => document.documentElement.clientWidth);
     expect(sizes.filter(s => Math.min(s.w, s.h) < 44 || s.l < -1 || s.r > W + 1), 'small or off-screen controls in the sheet').toEqual([]);
     expect(await stage.boundingBox(), 'the sheet does not resize the stage').toEqual(stage0);
-    await page.locator('#speed [data-s="2"]').click();
-    await expect(page.locator('#speed [data-s="2"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#speed button').click(); // v3: one chip, each press the next speed
+    await expect(page.locator('#speed button')).toHaveAttribute('data-s', '2');
     await menu.click();
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('#speed')).toBeHidden();
@@ -147,7 +151,7 @@ test('S2 sheet focus, dialog Escape, resize back to desktop', async ({ page }) =
   const menu = page.locator('#menu');
   await menu.focus(); await page.keyboard.press('Enter');
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  expect(await page.evaluate(() => !!document.activeElement?.closest('#sheet,.pane.main header,.pane.main .popts')), 'focus moved into the sheet').toBe(true);
+  expect(await page.evaluate(() => !!document.activeElement?.closest('#sheet,.pane.main header,.pane.main .popts,.pane.main .pmode')), 'focus moved into the sheet').toBe(true);
   await page.keyboard.press('Escape');
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await expect(menu).toBeFocused();
@@ -164,10 +168,10 @@ test('S2 sheet focus, dialog Escape, resize back to desktop', async ({ page }) =
   await expect(page.locator('#card .cstrip')).toHaveAttribute('aria-expanded', 'true');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForFunction(() => !matchMedia('(max-width:640px)').matches); await page.waitForTimeout(300); // the media change event comes a task later
-  const back = await page.evaluate(() => ({ speed: document.querySelector('#speed')!.parentElement!.id, before: document.querySelector('#speed')!.nextElementSibling?.id,
+  const back = await page.evaluate(() => ({ speed: document.querySelector('#speed')!.parentElement!.id, before: document.querySelector('#speed')!.previousElementSibling?.id, rep: document.querySelector('#rep')!.parentElement!.id,
     credits: document.querySelector('#credits')!.parentElement!.id, lang: document.querySelector('#lang')!.parentElement!.id, sheet: !!document.querySelector('#sheet'),
     menu: document.querySelector('#dash')!.classList.contains('menu') }));
-  expect(back).toEqual({ speed: 'ctl', before: 'prev', credits: 'top', lang: 'top', sheet: false, menu: false });
+  expect(back).toEqual({ speed: 'ctl', before: 'play', rep: 'ctl2', credits: 'top', lang: 'top', sheet: false, menu: false });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.waitForFunction(() => matchMedia('(max-width:640px)').matches); await page.waitForTimeout(300);
   await expect(page.locator('#card .cstrip'), 'the card does not come back open').toHaveAttribute('aria-expanded', 'false');

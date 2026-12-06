@@ -9,6 +9,7 @@ The pictures here are outside the MIT licence of the code (`LICENSE`) and outsid
 | `brain/` | Renders of a modern brain, a smoothed brain and region masks | CC BY 4.0 |
 | `tools/` | Illustrations of eight tools, modelled from scratch for Tabar | CC BY-NC 4.0, like the content |
 | `moments/` | Fourteen moment objects, modelled from scratch and rendered by the author of Tabar | CC BY-NC 4.0, like the content |
+| `moments-line/` | Line pictograms of the fourteen moments, drawn by hand for Tabar | CC BY-NC 4.0 |
 
 ## body/
 
@@ -23,6 +24,10 @@ Changes made for Tabar: only the brain was kept; parts were grouped into regions
 ## moments/
 
 One object for each of the fourteen moments (footprints, stones, fire, a raft, a pillar and so on), modelled from scratch in Blender in the same clay style and rendered by the author of Tabar (scripts: `body3d/moments.py` in the project archive). Illustrations, not scans or replicas of finds. CC BY-NC 4.0 like the content: https://creativecommons.org/licenses/by-nc/4.0/
+
+## moments-line/
+
+One line pictogram for each of the fourteen moments (v3: they replace the clay renders on the card and in the brain's small pane), drawn by hand in SVG for Tabar. Illustrations, not replicas of finds. CC BY-NC 4.0 like the content: https://creativecommons.org/licenses/by-nc/4.0/
 
 ## anatomy/
 

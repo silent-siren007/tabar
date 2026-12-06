@@ -32,3 +32,16 @@ U.lately = ['تازه‌ترین نشانه‌های ذهن', 'Latest signs of m
 export const tx = k => U[k][state.lang === 'fa' ? 0 : 1];
 // A name without its gloss: "هومو ساپینس، انسان هوشمند" becomes "هومو ساپینس".
 export const short = o => L(o).split('،')[0];
+U.popAf = ['آفریقایی‌های امروز', 'Africans today'];
+U.popOut = ['غیرآفریقایی‌ها', 'Non-Africans'];
+U.popPapua = ['پاپوآ و ملانزی', 'Papua and Melanesia'];
+U.genesBefore = ['پیش از این آمیختگی؛ هنوز ژنی نیامده', 'Before this mixing: no genes have come in yet'];
+U.prevView = ['حالت قبلی', 'Previous view'];
+U.nextView = ['حالت بعدی', 'Next view'];
+U.repeat = ['تکرار', 'Repeat'];
+U.soundOn = ['صدا روشن است', 'Sound is on'];
+U.soundOff = ['صدا خاموش است', 'Sound is off'];
+U.language = ['زبان', 'Language'];
+U.popAfS = ['آفریقا', 'Africa'];
+U.popOutS = ['بیرون آفریقا', 'Outside Africa'];
+U.popPapuaS = ['پاپوآ', 'Papua'];
