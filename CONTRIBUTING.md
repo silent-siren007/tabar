@@ -1,5 +1,44 @@
 # Contributing
 
+Thank you for helping. Issues and pull requests are welcome in Persian or English. A wrong fact, a clumsy sentence or a
+problem on your phone is as useful as code: open an issue and say what you saw and, for a fact, give a source.
+
+## How a pull request goes
+
+1. Fork the repository and make a branch from `main`.
+2. Keep one change per pull request, and describe what a person would see differently.
+3. Every text needs both `fa` and `en`. Every claim keeps its reference; every picture keeps its credit and licence.
+4. Run the checks below. GitHub also runs the phone checks on every pull request.
+5. A merge into `main` publishes the site straight away (GitHub Pages), so the maintainer reviews and merges.
+
+`content/` is generated from source documents that are not in this repository, so please do not edit `content/*.json` by
+hand: for a content fix, open an issue (or a pull request that explains the change and its source), and it goes into the
+source documents.
+
+## The site today: `final.html`
+
+`final.html` is the current site. Its code is in `src/final/`:
+
+- `main.js` builds the page, the top bar, the credits and the phone layout. `state.js` and `time.js` hold the shared time.
+- `panes.js` lists the four panes: `globe.js`, `tree.js`, `body.js` (with `anatomy.js`, the 3D body) and `brain.js`.
+  `pane.js` is the frame every pane shares (modes, layers, swipe).
+- `rail.js` is the time row (play, speed, slider, repeat, sound). `sound.js` is the sound. `card.js` is the moment card.
+- `text.js` holds every interface word in `fa` and `en`. `icons.js` holds the flat icons. `final.css` is all the styling.
+
+Checks for `final.html`:
+
+```bash
+python3 tools/check_content.py
+node qa/final-rules.mjs
+node qa/final-sound.mjs
+cd e2e && npm ci && npx playwright install && npx playwright test
+```
+
+`qa/final-smoke.js` is the browser smoke test (about four minutes, in a visible window): its first lines say how to run it;
+`ok` must be true.
+
+The rest of this file describes `index.html`, the earlier first screen, whose code is in `src/` (outside `src/final/`).
+
 ## Run it
 
 No build step. Serve the folder and open it:

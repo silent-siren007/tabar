@@ -485,6 +485,8 @@
           ok(`${lang} image credits open`, !!d && d.open && shown(d) && sees(d.querySelector('div') || d));
           ok(`${lang} credits name every source and licence`, ['MakeHuman', 'CC0', 'BodyParts3D', 'DBCLS', 'CC BY 4.0', 'CC BY-NC'].every(w => text.includes(w)), text.slice(0, 200));
           ok(`${lang} credits link the BodyParts3D licence`, !!d?.querySelector('a[href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html"]'));
+          ok(`${lang} credits name the podcast the idea came from`, /Safarianpour|صفاریان‌پور/.test(text) && /Vahdati Nasab|وحدتی‌نسب/.test(text), d?.querySelector('[data-idea]')?.textContent);
+          ok(`${lang} credits link the repository`, !!d?.querySelector('a[href="https://github.com/silent-siren007/tabar"]'));
           ok(`${lang} credits say what was changed`, !!d?.querySelector('[data-change]')?.textContent.trim());
           d?.querySelector('[data-act="close"]')?.click(); await settle(); ok(`${lang} credits close, focus back on the link`, !!d && !d.open && document.activeElement === c, document.activeElement?.id); } }
       reset(); await settle();

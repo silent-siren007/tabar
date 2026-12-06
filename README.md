@@ -1,32 +1,62 @@
-# Tabar · تبار
+# تبار · Tabar
 
-An interactive, layered journey through the last 7 million years of human evolution, in Persian and English.
+**[silent-siren007.github.io/tabar/final.html](https://silent-siren007.github.io/tabar/final.html)**
 
-The identity of this project is how knowledge is presented, not the content itself: almost no text on the surface, schematic visuals and objects you can manipulate, and deeper layers for anyone who keeps engaging.
+<div dir="rtl">
 
-## Status
+سفری تعاملی در ۷ میلیون سال تبار انسان، به فارسی و انگلیسی. روی صفحه تقریباً متنی نیست: کره‌ی زمین، درخت تبار، بدن و مغز
+همه با یک خط زمان حرکت می‌کنند، و هر کلیک یک لایه عمیق‌تر می‌رود.
 
-Early build with real, referenced content: 24 species, 55 sites, 19 routes, 14 defining moments, 12 misconceptions and 446 references, in Persian and English.
+ایده‌ی آغازین این کار از پادکست **«خداحافظ آفریقا»** آمده است، به تهیه‌کنندگی **سیاوش صفاریان‌پور** و با حضور
+**دکتر حامد وحدتی‌نسب** (انسان‌دیرینه‌شناس).
 
-- **The first screen** is one screen on a desktop, with almost no text. A console (the date, who is alive, switches for the globe, play with 1×, 2× and 4×), a stage (the globe), a being (a walking body at scale beside a modern human, with its brain in a lens) and a band (every lineage as a thread; the band is also the time slider). All four redraw together when time moves.
-- **Going deeper** happens only when a click asks for more about one thing. A species, a site, a moment or a spot on land opens a short card in the console. The brain or the body takes the stage with a chart or a line-up. Every card leads to a full page with the long text, the debates and the references. Switching a globe layer, rotating or zooming is not going deeper.
-- **Sources and certainty** stay one hover away: a small mark beside a number shows its references, and a ring shows whether something is direct evidence, inferred or debated.
-- **Myth or fact?** is still in the code at `#myths` but is not linked from the first screen; self-testing is planned as a separate section.
+## چطور می‌توانید کمک کنید
 
-Skull, body and brain shapes are schematic, not reconstructions; the neuron dots follow brain volume and are not counts. Coordinates, route paths and species ranges are approximate. The narrow-screen layout is a plain stack for now.
+برای بیشتر کمک‌ها لازم نیست برنامه‌نویس باشید. در بخش
+[Issues](https://github.com/silent-siren007/tabar/issues/new) یک یادداشت تازه باز کنید، به فارسی یا انگلیسی:
+
+- **خطای علمی**: چه چیزی اشتباه است و منبعش (مقاله، کتاب یا لینک).
+- **ترجمه یا نوشته**: جمله‌ای که در فارسی یا انگلیسی درست یا روان نیست.
+- **مشکل در گوشی یا مرورگر**: نام گوشی و مرورگر، و اگر می‌شود یک عکس از صفحه.
+- **ایده**: چیزی که می‌خواهید ببینید، یا جایی که گیج شدید.
+
+اگر کد می‌نویسید، از مخزن fork بگیرید، در یک شاخه‌ی تازه تغییر بدهید و Pull Request بفرستید. راهنمای فنی در
+[CONTRIBUTING.md](CONTRIBUTING.md) است.
+
+</div>
+
+## About
+
+An interactive journey through 7 million years of human evolution, in Persian and English. Almost no text on the surface:
+a globe, a family tree, a body and a brain all move with one timeline, and each click goes one level deeper.
+
+The idea began with the Persian podcast **«Khodahafez Afrigha» (Goodbye, Africa)**, produced by **Siavash Safarianpour**
+with the paleoanthropologist **Dr Hamed Vahdati Nasab**.
+
+## How to help
+
+Most help needs no code. [Open an issue](https://github.com/silent-siren007/tabar/issues/new), in Persian or English:
+
+- **A wrong fact**: what is wrong, and a source (paper, book or link).
+- **Wording or translation**: a sentence that is wrong or awkward in Persian or English.
+- **A problem on a phone or browser**: the device and browser, and a screenshot if you can.
+- **An idea**: something you want to see, or a place where you got lost.
+
+If you write code: fork the repository, change it on a new branch, and send a pull request. The technical guide is
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Run it
+
+No build step:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-See `CONTRIBUTING.md` for the layout and content rules.
+Then open http://localhost:8000/final.html.
 
 ## Licence
 
 Code: MIT. Content under `content/`: CC BY-NC 4.0. Pictures under `assets/`: see [assets/LICENSES.md](assets/LICENSES.md).
 
----
-
-سفری تعاملی و چندلایه در ۷ میلیون سال تبار انسان، به فارسی و انگلیسی. محتوای نسخه‌ی فعلی آزمایشی است.
+Shapes, coordinates, routes and ranges are schematic or approximate by design, not reconstructions.

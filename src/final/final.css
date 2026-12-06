@@ -18,7 +18,7 @@ p,h2{margin:0}
 #tray{flex:1;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 #credits{font-size:12px;color:var(--mut);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;white-space:nowrap;min-height:28px}#credits:hover{color:var(--fg)}
 #creditsBox{max-width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 48px);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:18px 20px;font-size:13px}
-#creditsBox::backdrop{background:#0008}#creditsBox h2{font-size:16px;margin-bottom:8px}#creditsBox dl{margin:0 0 14px}#creditsBox dt{font-weight:700;margin-top:10px}#creditsBox dd{margin:0}
+#creditsBox::backdrop{background:#0008}#creditsBox h2{font-size:16px;margin-bottom:8px}#creditsBox h3{font-size:13px;margin-top:14px;color:var(--mut)}#creditsBox [data-idea]{line-height:1.6}#creditsBox dl{margin:0 0 14px}#creditsBox dt{font-weight:700;margin-top:10px}#creditsBox dd{margin:0}
 #creditsBox .hush{color:var(--mut);font-size:12px}#creditsBox a{text-underline-offset:3px}
 .chip{border:1px solid var(--line);border-radius:999px;padding:3px 12px;background:var(--panel);font-size:13px;white-space:nowrap}
 .chip:hover:not(:disabled){border-color:var(--mut)}.chip:disabled{opacity:.4;cursor:default}.chip[aria-pressed=true]{background:var(--fg);color:var(--bg)}
