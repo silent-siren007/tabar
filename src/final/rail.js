@@ -22,7 +22,7 @@ export function createRail(el, { D, setT, pick, play, sound, setSpeed, step, rep
     <div id="track"><canvas></canvas><input type="range" id="time" min="0" max="1000" step="1"></div>
     <div id="ctl2"><button type="button" class="chip ic" id="rep" aria-pressed="false">${svg24(LINE.repeat)}</button><button type="button" class="chip ic" id="snd" aria-pressed="false"></button></div>`;
   // #speed is kept by reference: on a phone it moves into the options sheet (main.js), outside the rail.
-  const $ = s => el.querySelector(s), cv = $('canvas'), g = cv.getContext('2d'), time = $('#time'), track = $('#track'), speedEl = $('#speed');
+  const own = {}, $ = s => s[0] === '#' ? (own[s] ||= el.querySelector(s)) : el.querySelector(s), cv = $('canvas'), g = cv.getContext('2d'), time = $('#time'), track = $('#track'), speedEl = $('#speed');
   const X = T => PAD + toPos(T) * (cv.clientWidth - PAD * 2);
   time.addEventListener('input', () => setT(toTime(time.value / 1000)));
   $('#play').addEventListener('click', () => play()); $('#snd').addEventListener('click', () => sound()); $('#rep').addEventListener('click', () => repeat());

@@ -78,9 +78,9 @@ const panes = PANES.map(def => createPane(def, $('#panes'), api));
 // at the bottom of the main pane: the pane's own view menu and layer icons (they stay in the pane) and, moved into the sheet,
 // the speed and the image credits. Wider screens never move anything.
 const phoneMQ = matchMedia('(max-width:640px)');
-$('#ctl').insertAdjacentHTML('beforeend', '<button type="button" class="chip" id="menu" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>');
+$('#ctl2').insertAdjacentHTML('beforeend', '<button type="button" class="chip" id="menu" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>');
 const sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.setAttribute('role', 'group');
-const menuBtn = $('#menu'), speedEl = $('#speed'), creditsEl = $('#credits'), langEl = $('#lang');
+const menuBtn = $('#menu'), speedEl = $('#speed'), creditsEl = $('#credits'), langEl = $('#lang'), repEl = $('#rep');
 // Opening moves focus to the first control of the sheet (the view menu, or the first button); closing it while focus was in it
 // gives focus back to the button.
 const inSheet = el => !!el?.closest?.('#sheet,.pane.main header,.pane.main .popts,.pane.main .pmode');
@@ -92,12 +92,15 @@ function menu(open) { const was = menuOpen(); $('#dash').classList.toggle('menu'
 const menuOpen = () => $('#dash').classList.contains('menu');
 function dock() {
   if (phoneMQ.matches) {
-    if (speedEl.parentElement !== sheet) sheet.append(speedEl, creditsEl);
-    if (langEl.parentElement !== $('#ctl')) $('#ctl').insertBefore(langEl, menuBtn);
+    // v3 phone: one row of controls under the slider: ⏮ ▶ ⏭ … فا|EN, speaker, options; speed, repeat and credits in the sheet
+    if (speedEl.parentElement !== sheet) sheet.append(speedEl, repEl, creditsEl);
+    if (langEl.parentElement !== $('#ctl2')) $('#ctl2').insertBefore(langEl, $('#snd'));
     const home = panes.find(p => p.main)?.el; if (home && sheet.parentElement !== home) home.append(sheet);
   } else {
     if (speedEl.parentElement !== $('#ctl')) $('#ctl').append(speedEl);
-    if (creditsEl.parentElement !== $('#top')) $('#top').append(creditsEl, langEl);
+    if (repEl.parentElement !== $('#ctl2')) $('#ctl2').insertBefore(repEl, $('#snd'));
+    if (langEl.parentElement !== $('#top')) $('#top').append(langEl);
+    if (creditsEl.parentElement !== $('#top')) $('#top').insertBefore(creditsEl, langEl);
     sheet.remove(); menu(false);
   }
 }

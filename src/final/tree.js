@@ -32,7 +32,7 @@ function wire(pane) {
   cv.addEventListener('pointerdown', e => { const L = own.line; hold = null;
     if (e.button || !e.isPrimary || !L || Math.abs(x(e) - L.x) > GRAB) return; hold = { id: e.pointerId, x0: e.clientX, on: false }; });
   cv.addEventListener('pointermove', e => { const L = own.line; if (e.pointerType === 'mouse' && !hold && L) cv.style.cursor = Math.abs(x(e) - L.x) <= GRAB / 2 ? 'ew-resize' : cv.style.cursor;
-    if (!hold || hold.id !== e.pointerId || !L) return; if (!hold.on && Math.abs(e.clientX - hold.x0) <= 6) return; hold.on = true;
+    if (!hold || hold.id !== e.pointerId || !L) return; if (!hold.on && Math.abs(e.clientX - hold.x0) <= 6) return; hold.on = true; own.lineAt = performance.now();
     L.set(toTime((x(e) - L.pad) / L.span)); });
   const end = e => { if (hold && hold.id === e.pointerId) hold = null; };
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(k, end);
@@ -68,19 +68,22 @@ function genesItems(f, own) {
 function genes(g, f, pane, own) {
   const D = f.D, pop = popOf(own), R = rtl(), main = f.main, pad = main ? 48 : 8, top = main ? 56 : 30, foot = main ? 104 : 8; // room for the pane's own controls at the sides and foot
   // the grid
-  const s = Math.min((f.W - pad * 2) / COLS, (f.H - top - foot) / ROWS), gw = s * COLS, gh = s * ROWS, x0 = (f.W - gw) / 2, y0 = top + (f.H - top - foot - gh) / 2, gp = Math.max(1, s * .16), cr = Math.min(3, s * .22);
+  // a tall stage (phone) turns the grid on its side: 25 across, 40 down, so the cells are larger
+  const tall = f.H - top - foot > (f.W - pad * 2) * 1.2, nc = tall ? ROWS : COLS, nr = tall ? COLS : ROWS;
+  const s = Math.min((f.W - pad * 2) / nc, (f.H - top - foot) / nr), gw = s * nc, gh = s * nr, x0 = (f.W - gw) / 2, y0 = top + (f.H - top - foot - gh) / 2, gp = Math.max(1, s * .16), cr = Math.min(3, s * .22);
   const col = new Array(COLS * ROWS).fill(null); let k = 0;
   for (const q of pop.parts) { const a = strength(D, q, f.T), c = D.sp(q.sp).color; for (let i = 0; i < q.n; i++) col[PERM[k++]] = a ? [c, a] : null; }
   const box = (x, y, w, h) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, cr); else g.rect(x, y, w, h); };
-  for (let i = 0; i < COLS * ROWS; i++) { const x = x0 + (i % COLS) * s + gp / 2, y = y0 + Math.floor(i / COLS) * s + gp / 2; box(x, y, s - gp, s - gp); g.fillStyle = RULE; g.fill(); if (col[i]) { g.fillStyle = rgba(col[i][0], col[i][1]); g.fill(); } }
+  for (let i = 0; i < COLS * ROWS; i++) { const x = x0 + (i % nc) * s + gp / 2, y = y0 + Math.floor(i / nc) * s + gp / 2; box(x, y, s - gp, s - gp); g.fillStyle = RULE; g.fill(); if (col[i]) { g.fillStyle = rgba(col[i][0], col[i][1]); g.fill(); } }
   if (!main) return;
   // the three populations along the top: a dot and a name each, the chosen one filled
   const lay = (list, wOf, y) => { const gap = 22, ws = list.map(wOf), total = ws.reduce((a, b) => a + b, 0) + gap * (list.length - 1); let x = R ? (f.W + total) / 2 : (f.W - total) / 2;
     return list.map((it, i) => { const l = R ? x - ws[i] : x; x += (R ? -1 : 1) * (ws[i] + gap); return [it, l, ws[i], y]; }); };
-  font(g, 13, 600); const popW = p => 16 + g.measureText(tx(p.name)).width;
+  // a narrow stage (phone) uses the short names, so all three fit on one line
+  font(g, 13, 600); const fits = POPS.reduce((a, p) => a + 16 + g.measureText(tx(p.name)).width + 22, -22) <= f.W - 16, nm = p => tx(fits ? p.name : p.name + 'S'), popW = p => 16 + g.measureText(nm(p)).width;
   for (const [p, l, w, y] of lay(POPS, popW, 28)) { const on = p.id === pop.id, dx = R ? l + w - 5 : l + 5, tx0 = R ? l + w - 16 : l + 16;
-    on ? dot(g, dx, y - 4, 5, INK) : ring(g, dx, y - 4, 4.5, MUT, 1.3); text(g, tx(p.name), tx0, y, { a: R ? 'right' : 'left', z: 13, w: on ? 600 : 400, c: on ? INK : MUT });
-    for (let u = 0; u <= w; u += 14) pane.hit(l + Math.min(u, w), y - 4, 10, { type: 'pop', id: p.id }, tx(p.name)); }
+    on ? dot(g, dx, y - 4, 5, INK) : ring(g, dx, y - 4, 4.5, MUT, 1.3); text(g, nm(p), tx0, y, { a: R ? 'right' : 'left', z: 13, w: on ? 600 : 400, c: on ? INK : MUT });
+    for (let u = 0; u <= w; u += 14) pane.hit(l + Math.min(u, w), y - 4, 10, { type: 'pop', id: p.id }, nm(p)); }
   // the legend along the foot: a swatch and "species share" per coloured part; a click picks the meeting
   const before = pop.parts.every(q => !strength(D, q, f.T)), pickId = f.S.pick?.type === 'mix' ? f.S.pick.id : null;
   font(g, 13); const partW = q => 20 + g.measureText(partName(D, q)).width;

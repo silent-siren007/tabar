@@ -12,6 +12,7 @@ import { tip } from '../tip.js';
 import { tx } from './text.js';
 import { paneIcon } from './icons.js';
 
+const EDGE = 36, SWIPE = 56;
 export function createPane(def, host, api) {
   const el = document.createElement('section'); el.className = 'pane'; el.dataset.pane = def.id; el.id = 'pane-' + def.id;
   // No titles (Al, v3): a side pane shows only its picture as a button that makes it main, and ✕. The main pane's modes are
@@ -65,15 +66,15 @@ export function createPane(def, host, api) {
   const at = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   // Two fingers zoom; they never pick. When one of them is lifted, the other goes on turning from where it is.
   const fingers = new Map(), gap = () => { const [a, b] = fingers.values(); return Math.hypot(a.x - b.x, a.y - b.y); }, lift = id => { fingers.delete(id); const [left] = fingers; if (fingers.size === 1) press = { id: left[0], x0: left[1].x, y0: left[1].y, x: left[1].x, y: left[1].y, m: 99 }; else if (!fingers.size) press = null; };
-  canvas.addEventListener('pointerdown', e => { if (e.button) return; def.touch?.(pane); if (e.isPrimary) fingers.clear(); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); press = fingers.size > 1 ? null : { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, m: 0 };
+  canvas.addEventListener('pointerdown', e => { if (e.button) return; def.touch?.(pane); if (e.isPrimary) fingers.clear(); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); press = fingers.size > 1 ? null : { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, m: 0, t0: performance.now(), edge: (x => x < EDGE || x > canvas.clientWidth - EDGE)(at(e)[0]), touch: e.pointerType !== 'mouse' };
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events cannot be captured */ } });
   canvas.addEventListener('pointermove', e => { const q = fingers.get(e.pointerId);
     if (q) { const two = fingers.size === 2, was = two ? gap() : 0; q.x = e.clientX; q.y = e.clientY; if (two) { const d = gap(); if (def.zoom && pane.main && was > 0 && d > 0) { def.zoom(d / was, pane); api.mark(); } return; } }
     if (press && press.id === e.pointerId) { const dx = e.clientX - press.x, dy = e.clientY - press.y; press.m = Math.max(press.m, Math.hypot(e.clientX - press.x0, e.clientY - press.y0)); press.x = e.clientX; press.y = e.clientY;
-      if (press.m > 6 && def.drag) { def.drag(dx, dy, pane); api.mark(); } return; }
+      if (press.m > 6 && def.drag && !(press.touch && press.edge)) { def.drag(dx, dy, pane); api.mark(); } return; }
     if (e.pointerType !== 'mouse') return; const [x, y] = at(e), h = nearest(x, y); canvas.style.cursor = h ? 'pointer' : '';
     if (h) { over = { x, y, label: h.label }; tip.at(esc(h.label), e.clientX, e.clientY); } else if (over) { over = null; tip.hide(); } });
-  canvas.addEventListener('pointerup', e => { const p = press; lift(e.pointerId); if (!p || p.id !== e.pointerId || p.m > 6) return;
+  canvas.addEventListener('pointerup', e => { const p = press; lift(e.pointerId); if (p && p.id === e.pointerId && swipe(p, e)) return; if (!p || p.id !== e.pointerId || p.m > 6) return;
     const h = nearest(...at(e)); if (h) api.pick(h.pick); else if (el.classList.contains('main')) api.pick(null); else api.main(def.id); });
   canvas.addEventListener('pointercancel', e => lift(e.pointerId)); canvas.addEventListener('lostpointercapture', e => lift(e.pointerId));
   canvas.addEventListener('pointerleave', () => { if (over) { over = null; tip.hide(); } });
@@ -82,6 +83,12 @@ export function createPane(def, host, api) {
   if (def.zoom || def.drag) canvas.addEventListener('keydown', e => { if (!pane.main || e.ctrlKey || e.metaKey || e.altKey) return; const turn = { ArrowRight: [-30, 0], ArrowLeft: [30, 0], ArrowUp: [0, 30], ArrowDown: [0, -30] }[e.key], z = def.zoom && { '+': 1.3, '=': 1.3, '-': 1 / 1.3, '−': 1 / 1.3 }[e.key];
     if (!(turn && def.drag) && !z) return; e.preventDefault(); turn ? def.drag(...turn, pane) : def.zoom(z, pane); api.mark(); });
   el.querySelector('header').addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) a.dataset.act === 'main' ? api.main(def.id) : api.hide(def.id); });
+  // A finger swipe across the main stage switches the mode (pick 3A): from an edge on a pane that turns by dragging (globe,
+  // body, brain), from anywhere on one that does not (the tree), and never while the tree's time line is being dragged.
+  function swipe(p, e) { const dx = e.clientX - p.x0, dy = e.clientY - p.y0, n = def.views.length;
+    if (!p.touch || !pane.main || n < 2 || Math.abs(dx) < SWIPE || Math.abs(dy) > Math.abs(dx) * .6 || performance.now() - p.t0 > 700) return false;
+    if (def.drag && !p.edge) return false; if (performance.now() - (pane.own.lineAt || 0) < 300) return false;
+    const rtl = document.documentElement.dir === 'rtl', step = (dx < 0) !== rtl ? 1 : -1; goView(nowIndex() + step); return true; }
   const goView = i => { const n = def.views.length; api.view(def.id, def.views[(i + n) % n].id); };
   const nowIndex = () => def.views.findIndex(v => v.id === viewId(api.S));
   mode.addEventListener('click', e => { const c = e.target.closest('[data-step]'), d = e.target.closest('[data-v]'); if (c) goView(nowIndex() + +c.dataset.step); else if (d) api.view(def.id, d.dataset.v); });

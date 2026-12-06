@@ -42,3 +42,6 @@ U.repeat = ['تکرار', 'Repeat'];
 U.soundOn = ['صدا روشن است', 'Sound is on'];
 U.soundOff = ['صدا خاموش است', 'Sound is off'];
 U.language = ['زبان', 'Language'];
+U.popAfS = ['آفریقا', 'Africa'];
+U.popOutS = ['بیرون آفریقا', 'Outside Africa'];
+U.popPapuaS = ['پاپوآ', 'Papua'];
