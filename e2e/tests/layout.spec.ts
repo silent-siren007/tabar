@@ -118,6 +118,9 @@ for (const lang of ['fa', 'en'] as const) {
 // Plan v2 S2: speed, the view menu, the layers and the credits are in one options sheet; every control in it is ≥ 44 px.
 for (const tab of TABS) {
   test(`S2 options sheet on ${tab}`, async ({ page }) => {
+    // The walking body renders every frame in software GL on the CI runner, which starved the clicks (60 s timeouts); the
+    // sheet's layout is the same with motion reduced, and the body then draws only when something changes.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page, 'en', 'dark', tab);
     const menu = page.locator('#menu'), stage = page.locator('.pane.main canvas');
     const stage0 = await stage.boundingBox();
