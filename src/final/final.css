@@ -15,7 +15,6 @@ p,h2{margin:0}
 #top{grid-area:top;display:flex;align-items:center;gap:12px;min-width:0}
 .brand{font:800 20px var(--display)}
 #year{font-weight:700;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
-#invented{color:var(--mut);font-size:12px;white-space:nowrap}
 #tray{flex:1;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 #credits{font-size:12px;color:var(--mut);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;white-space:nowrap;min-height:28px}#credits:hover{color:var(--fg)}
 #creditsBox{max-width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 48px);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:18px 20px;font-size:13px}
@@ -129,9 +128,8 @@ canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-
   #dash{position:relative;gap:6px;grid-template:auto minmax(0,1fr) 48px auto auto/minmax(0,1fr);grid-template-areas:"top" "panes" "card" "rail" "tabs"}
   #panes{grid-template:minmax(0,1fr)/minmax(0,1fr)}
   .pane,.pane.main{grid-area:1/1}.pane:not(.main),#tray,.pane .px,.pane .pname{display:none}
-  /* v3 phone: one top line (brand, year, "the notes are invented" while the sound is on); فا|EN moves to the control row */
+  /* v3 phone: one top line (brand, year); فا|EN moves to the control row */
   #top{justify-content:space-between;gap:8px;flex-wrap:nowrap}#mname{display:none}.brand{font-size:18px}#year{font-size:16px;margin-inline-end:auto}
-  #invented{font-size:11px;min-width:0;overflow:hidden;text-overflow:ellipsis}
   #lang button{min-height:44px;min-width:44px;padding-inline:8px}
   #ctl2 #lang{margin-inline-end:2px}#play{min-height:44px!important}
   .chev{width:44px}.dots button{width:44px;height:44px}.dots{bottom:0;padding:0}
@@ -185,3 +183,9 @@ canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-
 #card .mmore[open]{display:flex;flex-direction:column;gap:6px}
 @media (max-width:1000px){ #card .mfig{height:64px;justify-items:start}#card .mobj{width:64px;height:64px} }
 /* ---- end V2 body/moments ---- */
+/* v3 (Al, 2026-12-05): the phone's bottom buttons 20–30 % smaller: 44 → 34 px (the control row and the four tabs) */
+@media (max-width:640px){
+  #ctl>.chip,#ctl2>.chip,#lang button{min-height:34px;min-width:34px}#ctl,#ctl2{gap:3px}
+  #play{width:44px;min-height:34px!important}#ctl2 .chip svg{width:17px;height:17px}#lang button{font-size:12px;padding-inline:6px}
+  #tabs button{min-height:34px}#tabs .pic{width:18px;height:18px}
+}

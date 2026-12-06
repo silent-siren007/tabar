@@ -32,7 +32,7 @@ const saved = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) 
 const S = read(hasState(location.search) ? location.search : saved());
 
 tip.init();
-$('#dash').innerHTML = `<header id="top"><span class="brand" id="brand"></span><output id="year"></output><span id="invented" hidden></span><div id="tray" role="group"></div><button type="button" id="credits" aria-haspopup="dialog"></button><div id="lang" role="group"><button type="button" data-lang="fa" lang="fa">فا</button><button type="button" data-lang="en" lang="en">EN</button></div></header>
+$('#dash').innerHTML = `<header id="top"><span class="brand" id="brand"></span><output id="year"></output><div id="tray" role="group"></div><button type="button" id="credits" aria-haspopup="dialog"></button><div id="lang" role="group"><button type="button" data-lang="fa" lang="fa">فا</button><button type="button" data-lang="en" lang="en">EN</button></div></header>
 <aside id="card"></aside><div id="panes"></div><section id="rail"></section><nav id="tabs"></nav>`;
 // Image credits: every source, licence and change, one quiet link away from any pane (the "؟" of a pane names only its own).
 const CREDITS = {
@@ -124,7 +124,7 @@ const hush = () => { lastDrag = -1e9; sound.close(); };
 const SOUND_KEY = 'tabar-sound', keepSound = () => { try { localStorage.setItem(SOUND_KEY, sound.on ? '1' : '0'); } catch (e) { /* storage blocked */ } };
 if (sound.available) { let off = false; try { off = localStorage.getItem(SOUND_KEY) === '0'; } catch (e) { /* storage blocked: on */ } if (!off) sound.set(true); }
 const tab = () => sound.block(document.hidden); document.addEventListener('visibilitychange', tab); addEventListener('pagehide', hush); tab();
-function soundChrome() { rail.sound(sound.available, sound.on); $('#invented').hidden = !sound.on; $('#invented').textContent = tx('invented'); }
+function soundChrome() { rail.sound(sound.available, sound.on); }
 
 // ---------- play ----------
 // Play stops at today. With repeat on (off by default) it rests LOOP seconds there, then starts again at 7 million years, until Pause.
@@ -132,7 +132,7 @@ const LOOP = 2;
 let playing = false, speed = 1, last = 0, resting = 0, movedNow = false, repeat = false;
 function play() { hush(); sound.ready(); if (S.T <= 0) set({ T: 7 }); playing = true; last = 0; resting = 0; rail.chrome(playing, speed); mark(); }
 function pause() { resting = 0; if (playing) { playing = false; hush(); save(); rail.chrome(playing, speed); } }
-function step(d) { const i = stepMoment(D, S.T, d); if (i < 0) return; pause(); hush(); set({ pick: null, T: D.moments[i].time }); }
+function step(d) { const i = stepMoment(D, S.T, d); if (i < 0) return false; pause(); hush(); set({ pick: null, T: D.moments[i].time }); return true; } // the smoke steps through the moments with it
 // One full run takes a minute at 1×. A long gap between frames (a hidden tab) never makes time jump.
 function advance(now) {
   if (resting) { last = now; if (now >= resting) { resting = 0; set({ T: 7 }); } return; }
@@ -158,7 +158,7 @@ function frame(now) {
   if (!all) { lastCost = performance.now() - t0; return; }
   const mi = momentAt(D, S.T);
   const y = label(S.T); if ($('#year').textContent !== y) $('#year').textContent = y;
-  rail.draw(S.T, mi, { prev: stepMoment(D, S.T, -1) >= 0, next: stepMoment(D, S.T, 1) >= 0 }); card.draw(S, f.focus, mi);
+  rail.draw(S.T, mi); card.draw(S, f.focus, mi);
   if (playing) mark();
   lastCost = performance.now() - t0;
 }
@@ -207,5 +207,5 @@ document.fonts?.ready.then(mark); onPicture(mark);
 
 // Read-only handle for qa/final-smoke.js; the page itself never uses it.
 window.tabarFinal = { S, D, panes, calm, set, pick, parse: read, get audio() { return sound.handle; }, levels: () => levels.all(), EPS,
-  strings: () => ({ ...panes.find(p => p.id === 'tree').own.amp }), get resting() { return resting > 0; }, pictures: stats, flush: () => frame(0), speed: v => { speed = v; rail.chrome(playing, speed); }, repeat: v => { repeat = v; rail.repeat(repeat); }, get playing() { return playing; }, get frameNo() { return frameNo; }, get lastCost() { return lastCost; } };
+  strings: () => ({ ...panes.find(p => p.id === 'tree').own.amp }), get resting() { return resting > 0; }, pictures: stats, flush: () => frame(0), step, speed: v => { speed = v; rail.chrome(playing, speed); }, repeat: v => { repeat = v; rail.repeat(repeat); }, get playing() { return playing; }, get frameNo() { return frameNo; }, get lastCost() { return lastCost; } };
 chrome(); mark();

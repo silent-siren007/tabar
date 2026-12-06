@@ -233,21 +233,20 @@
           Q.set({ T: 1.85, pick: null, main: 'globe', views: {} }); $('#play').click(); await wait(500); ok(`${lang} Play without ♪ makes no sound`, !Q.audio); stop();
           snd.click(); for (let i = 0; i < 40 && Q.audio?.state !== 'running'; i++) await wait(50);
           ok(`${lang} ♪ on, audio running`, Q.audio?.state === 'running' && snd.getAttribute('aria-pressed') === 'true', Q.audio?.state);
-          ok(`${lang} says the notes are invented`, shown($('#invented')) && sees($('#invented')) && /ساختگی|invented/.test($('#invented').textContent));
-          for (const T of [7, ...Q.D.moments.map(m => m.time), 1.234567, .123456, 0]) { Q.set({ T }); await settle(); ok(`${lang} no sideways scroll with ♪ on at ${T}`, document.documentElement.scrollWidth <= document.documentElement.clientWidth && [snd, $('#lang'), $('#invented'), $('#year')].every(sees), document.documentElement.scrollWidth); }
+          for (const T of [7, ...Q.D.moments.map(m => m.time), 1.234567, .123456, 0]) { Q.set({ T }); await settle(); ok(`${lang} no sideways scroll with ♪ on at ${T}`, document.documentElement.scrollWidth <= document.documentElement.clientWidth && [snd, $('#lang'), $('#year')].every(sees), document.documentElement.scrollWidth); }
           ok(`${lang} Q12 ♪ alone is silent`, await peak(1200) < 1e-4);
           await start(); await hush('Q11 pause', stop);
           await wait(800); ok(`${lang} the audio sleeps while silent`, Q.audio.state === 'suspended', Q.audio.state);
           { await start(); await loud(); const A = window.AudioContext || window.webkitAudioContext, proto = Object.getPrototypeOf(A.prototype), own0 = Object.getOwnPropertyDescriptor(proto, 'createGain'); let quiet = console.error, said = 0; console.error = () => { said++; }; const t = Q.S.T, P = AudioParam.prototype, own1 = Object.getOwnPropertyDescriptor(P, 'cancelScheduledValues'); proto.createGain = () => { throw new Error('test'); }; P.cancelScheduledValues = () => { throw new Error('test'); }; /* V2: held notes make no new nodes per frame */ await wait(4000); Object.defineProperty(proto, 'createGain', own0); Object.defineProperty(P, 'cancelScheduledValues', own1); console.error = quiet;
             ok(`${lang} a sound that breaks leaves Play running, says so once and turns ♪ off`, Q.playing && Q.S.T < t - .05 && said === 1 && !Q.audio && snd.getAttribute('aria-pressed') === 'false', [Q.playing, said, !!Q.audio]); stop(); if (!Q.audio) snd.click(); for (let i = 0; i < 40 && Q.audio?.state !== 'running'; i++) await wait(50); }
-          await start(); await hush('Q12 Next', () => $('#next').click());
-          await start(); await hush('Q12 Back', () => $('#prev').click());
+          await start(); await hush('Q12 Next', () => Q.step(1));
+          await start(); await hush('Q12 Back', () => Q.step(-1));
           await start(); await hush('Q12 a pick', () => Q.pick({ type: 'site', id: 'hadar' }));
           await start({ T: .0006 }); await hush('Q12 end of time', async () => { for (let i = 0; i < 400 && Q.S.T > 0; i++) await wait(20); setTimeout(stop, 1500); }); /* V2: Play rests 2 s at today, then loops; paused before that */
           let v = 480; const move = async ms => { for (const end = performance.now() + ms; performance.now() < end; v = v > 600 ? 480 : v + 1) { drag(v); await wait(30); } };
           stop(); Q.set({ T: 1.85, pick: null }); await settle(); let heard = false; const w0 = move(1500).then(() => { heard = true; }); ok(`${lang} Q12 dragging is heard`, await loud(1500)); await w0; await wait(450); ok(`${lang} Q12 hold still after a drag: silent`, heard && await peak(2500) < 1e-4 && Q.audio.queued === 0, Q.audio.queued);
           { const m = move(800); await m; const on = Q.audio.open; Q.pick({ type: 'sp', id: 'erectus' }); ok(`${lang} Q12 drag, then a pick: closed at once`, on && !Q.audio.open); await wait(450); ok(`${lang} Q12 drag, then a pick: silent`, await peak(1500) < 1e-4); Q.pick(null); }
-          for (const b of ['next', 'prev']) { await move(800); const on = Q.audio.open; $('#' + b).click(); ok(`${lang} Q12 drag, then ${b}: closed at once`, on && !Q.audio.open); await wait(300); }
+          for (const b of ['next', 'prev']) { await move(800); const on = Q.audio.open; Q.step(b === 'next' ? 1 : -1); ok(`${lang} Q12 drag, then ${b}: closed at once`, on && !Q.audio.open); await wait(300); }
           drag(300); ok(`${lang} Q12 one jump on the rail is silent`, await peak(1200) < 1e-4);
           await start(); await hush('Q12 hidden tab', () => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
           delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); await start(); ok(`${lang} heard again after the tab comes back`, await loud());
@@ -258,7 +257,7 @@
           await start({ main: 'tree', views: { tree: 'harmony', brain: 'symphony' } }); ok(`${lang} harmony uses the held notes`, await loud() && Q.audio.kind === 'held', Q.audio.kind);
           Q.set({ main: 'brain', views: { brain: 'symphony' }, T: .05 }); await wait(300); ok(`${lang} the instrument follows the main view`, Q.audio.kind === 'symphony', Q.audio.kind); stop();
           await start(); await hush('♪ off', async () => { const a = Q.audio; snd.click(); ok(`${lang} ♪ off`, snd.getAttribute('aria-pressed') === 'false'); await wait(500); ok(`${lang} ♪ off level`, a.level() < 1e-4); snd.click(); stop(); });
-          if (Q.audio) snd.click(); await wait(300); ok(`${lang} ♪ off again`, !Q.audio && !shown($('#invented'))); reset(); } }
+          if (Q.audio) snd.click(); await wait(300); ok(`${lang} ♪ off again`, !Q.audio); reset(); } }
       // ---- V2 (S4, branch v2/sound): held notes, every view heard (round 2), the loop, the tree's time line. Time-based checks need a visible window.
       { const snd = $('#snd'), Tr = pane('tree'), E = Q.EPS, halt = () => { if (Q.playing) $('#play').click(); }, lvl = () => Q.audio?.level() ?? 0;
         const peakV = async ms => { let m = 0; for (const end = performance.now() + ms; performance.now() < end;) { m = Math.max(m, lvl()); await wait(15); } return m; };
@@ -311,7 +310,7 @@
         reset(); await settle();
           { let v = 400; Q.set({ pick: null, T: 1.85 }); await settle(); own.lon = wrapD(cam(1.85)[0] + 100); own.held = -1e9; const d0 = off(1.85); for (let i = 0; i < 40; i++) { drag(v += 4); await wait(30); } await wait(1500);
             ok(`${lang} R2 dragging the rail turns the globe to the time's place`, d0 > 50 && off(Q.S.T) < 5, [d0, off(Q.S.T), Q.S.T]); }
-          for (const b of ['next', 'prev']) { Q.set({ pick: null, T: 1.85 }); await settle(); own.lon = wrapD(cam(1.85)[0] + 100); own.held = -1e9; $('#' + b).click(); await wait(2000); ok(`${lang} R2 ${b} turns the globe to the time's place`, off(Q.S.T) < 2, [off(Q.S.T), Q.S.T]); }
+          for (const b of ['next', 'prev']) { Q.set({ pick: null, T: 1.85 }); await settle(); own.lon = wrapD(cam(1.85)[0] + 100); own.held = -1e9; Q.step(b === 'next' ? 1 : -1); await wait(2000); ok(`${lang} R2 ${b} turns the globe to the time's place`, off(Q.S.T) < 2, [off(Q.S.T), Q.S.T]); }
         reset(); await settle(); }
       // ==== end R2 globe2 ====
       // ---- S8. Q13: the phone. Every control inside the screen and at least 24 px, in every view; two fingers zoom the globe.
@@ -359,7 +358,7 @@
       if (document.hidden) failed.push('window hidden: frame time not measured'); else { Q.set({ T: 1, pick: null, main: 'globe' }); $('#play').click(); const gap = []; let a = performance.now(); for (const end = a + 2500; a < end;) { await new Promise(r => requestAnimationFrame(r)); const b = performance.now(); gap.push(b - a); a = b; } if (Q.playing) $('#play').click();
         gap.sort((x, y) => x - y); Q.frameP95 = gap[Math.floor(gap.length * .95)]; ok(`${lang} Q5 p95 frame under 33 ms while playing`, Q.frameP95 < 33, Q.frameP95); }
       // Back and Next through the fourteen
-      reset(); await settle(); ok(`${lang} Back off at the start`, $('#prev').disabled); let n = 0; while (!$('#next').disabled && n < 20) { $('#next').click(); n++; await settle(); } ok(`${lang} 13 steps of Next`, n === 13 && Q.S.T === Q.D.moments[13].time, n);
+      reset(); await settle(); ok(`${lang} no Back at the start`, Q.step(-1) === false); let n = 0; while (n < 20 && Q.step(1)) { n++; await settle(); } ok(`${lang} 13 steps of Next`, n === 13 && Q.S.T === Q.D.moments[13].time, n);
       // every kind of pick gives a full card in this language, with no hole in it
       for (const [type, l] of [['sp', Q.D.species], ['site', Q.D.sites], ['out', Q.D.outputs], ['m', Q.D.moments], ['mix', Q.D.meetings], ['region', Q.D.regions]])
         for (const x of l) { Q.pick({ type, id: x.id }); Q.flush(); if (!$('#card h2')?.textContent.trim() || /undefined|NaN|null|\[object/.test($('#card').innerHTML + $('#year').textContent)) failed.push(`${lang} card ${type}:${x.id}`); else passed++; }
@@ -386,7 +385,7 @@
         if (document.documentElement.lang !== lang) { $('#lang [aria-pressed=false]').click(); await settle2(); }
         reset(); await settle2();
         for (const [i, m] of Q.D.moments.entries()) {
-          if (i) { $('#next').click(); await settle2(); } else { Q.set({ T: m.time }); await settle2(); }
+          if (i) { Q.step(1); await settle2(); } else { Q.set({ T: m.time }); await settle2(); }
           const pic = $('#card img.mobj'); ok(`V2 ${lang} ${m.id}: its object is on the card`, !!pic && pic.getAttribute('src') === `assets/moments-line/${m.id}.svg`, pic?.getAttribute('src'));
           const text = mtext(), para = (m.sentence[lang] || '').slice(0, 30);
           const shownPara = $$('#card p, #card li').filter(el => shown(el) && !el.closest('details:not([open])')).some(el => para && el.textContent.includes(para));
@@ -401,7 +400,7 @@
       // reduced motion: the object is simply on the card
       const MQ = MediaQueryList.prototype, was = Object.getOwnPropertyDescriptor(MQ, 'matches');
       Object.defineProperty(MQ, 'matches', { configurable: true, get() { return /reduce/.test(this.media) || was.get.call(this); } });
-      try { reset(); await settle2(); $('#next').click(); await settle2();
+      try { reset(); await settle2(); Q.step(1); await settle2();
         ok('V2 reduced motion: the object is on the card', $('#card img.mobj')?.dataset.moment === Q.D.moments[1].id && getComputedStyle($('#card img.mobj')).opacity === '1'); }
       finally { Object.defineProperty(MQ, 'matches', was); }
       reset(); await settle2();
@@ -415,7 +414,7 @@
       const latin = x => x.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬,]/g, '');
       // V2-R1: every moment on the card: object and title, the rest behind "why", no "our line" numbers, nothing flies
       reset(); await settle(); let flew = 0; const spot = new MutationObserver(() => { if ($('.mfly')) flew++; }); spot.observe(document.body, { childList: true });
-      for (const [i, m] of Q.D.moments.entries()) { if (i) { $('#next').click(); } else Q.set({ T: m.time }); await settle(); await wait(60);
+      for (const [i, m] of Q.D.moments.entries()) { if (i) { Q.step(1); } else Q.set({ T: m.time }); await settle(); await wait(60);
         const c = $('#card'), word = lang === 'fa' ? 'تبار ما' : 'Our line', outer = [...c.children].filter(el => !el.matches('details.mmore')).map(el => el.textContent).join(' '); // the moment's own text behind "why" may say "our line"
         ok(`V2-R1 ${lang} ${m.id}: no "${word}" line and no blended note`, !c.querySelector('[data-n]') && !outer.includes(word) && !/درون‌یابی|Blended between/.test(outer), outer.slice(0, 120));
         ok(`V2-R1 ${lang} ${m.id}: object, title, "why" behind a fold`, c.querySelector('img.mobj')?.dataset.moment === m.id && !!c.querySelector('h2')?.textContent.trim() && !!c.querySelector('details.mmore summary')); }

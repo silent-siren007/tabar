@@ -168,7 +168,7 @@ test('S2 sheet focus, dialog Escape, resize back to desktop', async ({ page }) =
   const back = await page.evaluate(() => ({ speed: document.querySelector('#speed')!.parentElement!.id, before: document.querySelector('#speed')!.previousElementSibling?.id, rep: document.querySelector('#rep')!.parentElement!.id,
     credits: document.querySelector('#credits')!.parentElement!.id, lang: document.querySelector('#lang')!.parentElement!.id, sheet: !!document.querySelector('#sheet'),
     menu: document.querySelector('#dash')!.classList.contains('menu') }));
-  expect(back).toEqual({ speed: 'ctl', before: 'next', rep: 'ctl2', credits: 'top', lang: 'top', sheet: false, menu: false });
+  expect(back).toEqual({ speed: 'ctl', before: 'play', rep: 'ctl2', credits: 'top', lang: 'top', sheet: false, menu: false });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.waitForFunction(() => matchMedia('(max-width:640px)').matches); await page.waitForTimeout(300);
   await expect(page.locator('#card .cstrip'), 'the card does not come back open').toHaveAttribute('aria-expanded', 'false');

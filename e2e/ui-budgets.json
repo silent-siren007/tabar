@@ -11,8 +11,9 @@
       },
       "min": {
         "stageShare": 0.55,
-        "minTapPx": 44
+        "minTapPx": 32
       }
     }
-  }
+  },
+  "_minTap": "v3 (Al, 2026-12-05): 'make the phone's bottom buttons 20-30% smaller' — controls 34 px; minTapPx 44 → 32 by his request."
 }
