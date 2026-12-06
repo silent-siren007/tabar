@@ -34,9 +34,14 @@ const S = read(hasState(location.search) ? location.search : saved());
 tip.init();
 $('#dash').innerHTML = `<header id="top"><span class="brand" id="brand"></span><output id="year"></output><div id="tray" role="group"></div><button type="button" id="credits" aria-haspopup="dialog"></button><div id="lang" role="group"><button type="button" data-lang="fa" lang="fa">فا</button><button type="button" data-lang="en" lang="en">EN</button></div></header>
 <aside id="card"></aside><div id="panes"></div><section id="rail"></section><nav id="tabs"></nav>`;
-// Image credits: every source, licence and change, one quiet link away from any pane (the "؟" of a pane names only its own).
+// Credits: where the idea came from, then every picture's source, licence and change, one quiet link away from any pane
+// (the "؟" of a pane names only its own).
 const CREDITS = {
-  title: { fa: 'منابع تصویر', en: 'Image credits' },
+  title: { fa: 'منابع', en: 'Credits' },
+  idea: { fa: 'ایده‌ی آغازین تبار از پادکست «خداحافظ آفریقا» آمده است، به تهیه‌کنندگی سیاوش صفاریان‌پور و با حضور دکتر حامد وحدتی‌نسب، انسان‌دیرینه‌شناس.',
+    en: 'The idea for Tabar began with the Persian podcast «Khodahafez Afrigha» (Goodbye, Africa), produced by Siavash Safarianpour with the paleoanthropologist Dr Hamed Vahdati Nasab.' },
+  pictures: { fa: 'تصویرها', en: 'Pictures' },
+  repo: { fa: 'کد و مشارکت در GitHub', en: 'Code and contributing on GitHub' },
   rows: [
     ANATOMY_CREDIT_ROW,
     { what: { fa: 'تن‌های کوچک در پنجره‌های درخت', en: 'Small bodies in the tree windows' }, who: 'MakeHuman', lic: 'CC0 1.0', href: 'https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md',
@@ -49,7 +54,9 @@ const CREDITS = {
 document.body.insertAdjacentHTML('beforeend', '<dialog id="creditsBox" aria-labelledby="creditsT"></dialog>');
 const creditsBox = $('#creditsBox');
 function credits() {
-  creditsBox.innerHTML = `<div><h2 id="creditsT">${esc(L(CREDITS.title))}</h2><dl>${CREDITS.rows.map(r => `<dt>${esc(L(r.what))}</dt><dd><span dir="auto">${esc(typeof r.who === 'string' ? r.who : L(r.who))}</span> · <a href="${r.href}" target="_blank" rel="noopener" dir="ltr">${r.lic}</a>${r.change ? `<p class="hush" data-change>${esc(L(r.change))}</p>` : ''}</dd>`).join('')}</dl>
+  creditsBox.innerHTML = `<div><h2 id="creditsT">${esc(L(CREDITS.title))}</h2><p data-idea>${esc(L(CREDITS.idea))}</p>
+    <h3>${esc(L(CREDITS.pictures))}</h3><dl>${CREDITS.rows.map(r => `<dt>${esc(L(r.what))}</dt><dd><span dir="auto">${esc(typeof r.who === 'string' ? r.who : L(r.who))}</span> · <a href="${r.href}" target="_blank" rel="noopener" dir="ltr">${r.lic}</a>${r.change ? `<p class="hush" data-change>${esc(L(r.change))}</p>` : ''}</dd>`).join('')}</dl>
+    <p class="hush"><a href="https://github.com/silent-siren007/tabar" target="_blank" rel="noopener">${esc(L(CREDITS.repo))}</a></p>
     <button type="button" class="chip" data-act="close">${esc(L(CREDITS.close))}</button></div>`;
   creditsBox.showModal();
 }
