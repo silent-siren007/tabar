@@ -1,5 +1,6 @@
 // The dashboard: four live panes on one shared state. One pane is main, the others are side panes that can be hidden.
 // Every change goes through set(); the next animation frame draws all visible panes together.
+import '../count.js';
 import { state as lang, setLang, L, t, esc } from '../i18n.js';
 import { tip } from '../tip.js';
 import { toPos, toTime, clampT, label } from './time.js';
